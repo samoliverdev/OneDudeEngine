@@ -41,6 +41,7 @@ int main(int argc, char** argv){
     if(::testing::GTEST_FLAG(list_tests) ||
         ::testing::GTEST_FLAG(filter).find("GfxCommandDispatch.") != std::string::npos ||
         ::testing::GTEST_FLAG(filter).find("TerrainSystemDataTest.") != std::string::npos ||
+        ::testing::GTEST_FLAG(filter).find("PrefabHotReload.") != std::string::npos ||
         ::testing::GTEST_FLAG(filter).find("RenderDataCullingTest.") != std::string::npos ||
         ::testing::GTEST_FLAG(filter).find("StandingRagdollTest.") != std::string::npos ||
         ::testing::GTEST_FLAG(filter).find("StandingRagdollStrengthTest.") != std::string::npos ||
@@ -51,10 +52,12 @@ int main(int argc, char** argv){
 
     printf("Booting engine for tests...\n");
 
-    bool terrainGraphics=::testing::GTEST_FLAG(filter).find("TerrainSystemRenderTest.") != std::string::npos;
-    std::string testProjectPath=terrainGraphics?TERRAIN_TEST_PROJECT_PATH:RESOURCES_PATH;
-    if(terrainGraphics) std::filesystem::current_path(testProjectPath);
-    auto customProject=terrainGraphics?OD::CreateRef<OD::Project>():nullptr;
+    const auto& filter = ::testing::GTEST_FLAG(filter);
+    const bool isolatedGraphics = filter.find("TerrainSystemRenderTest.") != std::string::npos ||
+        filter.find("ShaderKeywordTest.") != std::string::npos;
+    std::string testProjectPath = isolatedGraphics ? TERRAIN_TEST_PROJECT_PATH : RESOURCES_PATH;
+    if(isolatedGraphics) std::filesystem::current_path(testProjectPath);
+    auto customProject = isolatedGraphics ? OD::CreateRef<OD::Project>() : nullptr;
     if(!OD::Application::Create(CreateMainModule(), GetStartAppConfig(), testProjectPath.c_str(),{},customProject)){
         printf("Application failed to create!.\n");
         return 1;

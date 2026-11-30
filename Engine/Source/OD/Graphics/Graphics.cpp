@@ -1805,8 +1805,8 @@ void Graphics::DrawLine(Matrix4 model, Vector3 start, Vector3 end, Vector3 color
     graphicsDevice->DrawLine(model, start, end, color, lineWidth); 
 }
 
-void Graphics::DrawWireCube(Matrix4 modelMatrix, Vector3 color, int lineWidth){ 
-    graphicsDevice->DrawWireCube(modelMatrix, color, lineWidth); 
+void Graphics::DrawWireCube(Matrix4 modelMatrix, Vector3 color, int lineWidth, bool overlay){
+    graphicsDevice->DrawWireCube(modelMatrix, color, lineWidth, overlay);
 }
 
 void Graphics::DrawText(Font& f, Material& s, std::string text, Matrix4 model, bool alignWithTop, const TextParams& params){

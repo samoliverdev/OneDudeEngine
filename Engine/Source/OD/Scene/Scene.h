@@ -349,7 +349,8 @@ public:
     void Draw();
 
     //TODO: Add return bool
-    void Save(const char* path, Entity root);
+    bool Save(const char* path, Entity root);
+    bool RefreshPrefab(const std::string& path, Entity source = EntityNull);
     //TODO: Add return bool
     void Load(const char* path);
 
@@ -366,6 +367,7 @@ public:
     bool LoadFromFile(const std::string& path) override;
     bool LoadFromPackage(const std::string& path, Package& package) override;
 private:
+    bool globalSystemsInitialized = false;
     bool isPrefab = false; //INFO: this is temporary, until refactoty Prefab Load
     void _AddEntityPrefab(entt::registry& registry, std::vector<entt::entity>& entities, std::vector<entt::entity>& allEntities, entt::entity root, std::string prefabPath, bool isRoot = false);
     void _Load(const char* path, entt::entity prefab);

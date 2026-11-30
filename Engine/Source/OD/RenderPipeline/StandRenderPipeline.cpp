@@ -815,7 +815,7 @@ void CameraRenderer::RenderPassNew(CameraRenderPass& inpass, RenderContext* rend
 
         CameraRenderer::Type type = renderingPath == RenderingPath::Deferred ?  CameraRenderer::Type::Deferred : CameraRenderer::Type::Forward;
 
-        auto collectForPass=[&](RenderData& data){
+        auto shouldCollectsForPass = [&](const RenderData& data){
             /*if(pass.collectSettings.collectStatic == false && data.HasFlag(RenderData::Flag::IsStatic) == true) return; 
             if(pass.collectSettings.collectDynamic == false && data.HasFlag(RenderData::Flag::IsStatic) == false) return; 
             
@@ -828,17 +828,41 @@ void CameraRenderer::RenderPassNew(CameraRenderPass& inpass, RenderContext* rend
             if(pass.collectSettings.collectParticle == false && data.HasFlag(RenderData::Flag::IsParticle) == true) return; 
             if(pass.collectSettings.collectDecal == false && data.HasFlag(RenderData::Flag::IsDecal) == true) return;*/ 
 
-            if((pass.cullingMask & LayerToMask(data.layer)) == 0) return;
+            if((pass.cullingMask & LayerToMask(data.layer)) == 0) return false;
 
-            const uint32_t f = data.flags;
-            // static/dynamic special case
-            const bool isStatic = (f & RenderData::Flag::IsStatic) != 0;
-            if(!pass.collectSettings.collectStatic  && isStatic)  return;
-            if(!pass.collectSettings.collectDynamic && !isStatic) return;
-            // all other filters in one test
-            if((f & pass.collectSettings.rejectIfAny) != 0) return;
+            const bool isStatic = data.HasFlag(RenderData::Flag::IsStatic);
+            if(!pass.collectSettings.collectStatic && isStatic) return false;
+            if(!pass.collectSettings.collectDynamic && !isStatic) return false;
+            return (data.flags & pass.collectSettings.rejectIfAny) == 0;
+        };
 
-            AddRenderData(data, type, camera.frustum);
+        auto* occlusion = BeginCpuOcclusion();
+        if(occlusion){
+            OD_PROFILE_SCOPE("CPU Occlusion Culling::Rasterize");
+            context->RenderDataLoopNew2([&](RenderData& data){
+                if(!data.HasFlag(RenderData::Flag::Occluder) || !shouldCollectsForPass(data)) return;
+                if(data.HasFlag(RenderData::Flag::BoxOccluder)){
+                    auto& registry = scene->GetRegistry();
+                    const auto entity = static_cast<entt::entity>(data.entityId);
+                    const auto& box = registry.get<ModelRendererComponent>(entity).occluderBox;
+                    auto& transform = registry.get<TransformComponent>(entity);
+                    const auto model = transform.GlobalModelMatrix();
+
+                    if(!math::all(math::greaterThan(box.size, Vector3Zero))) return;
+                    const Vector3 halfSize = box.size * 0.5f;
+                    AABB bounds = transform_aabb_optimized_abs_center_extents(
+                        AABB(box.center, halfSize.x, halfSize.y, halfSize.z), model
+                    );
+                    if(bounds.isOnFrustum(camera.frustum)) occlusion->RasterizeBox(model, box.center, box.size);
+                }else if(data.aabb.isOnFrustum(camera.frustum)){
+                    occlusion->Rasterize(data);
+                }
+            });
+        }
+
+        auto collectForPass = [&](RenderData& data){
+            if(!shouldCollectsForPass(data)) return;
+            AddRenderData(data, type, camera.frustum, occlusion);
             if(pass.settings.drawShadow){
                 shadows.AddRenderData(data);
             } 
@@ -981,11 +1005,23 @@ void CameraRenderer::RunRenderDataLoop(){
     #endif
 }
 
-void CameraRenderer::AddRenderData(RenderData& data, CameraRenderer::Type type, const Frustum& frustum){
-    //Assert(Mathf::HasNaN(camera.view) == false);
-    //Assert(HasNaN(camera.frustum) == false);
+CpuOcclusionCulling* CameraRenderer::BeginCpuOcclusion(){
+    if(camera.cpuOcclusionCulling){
+        if(!cpuOcclusion) cpuOcclusion = CpuOcclusionCulling::Create();
+        if(cpuOcclusion && cpuOcclusion->Begin(camera)) return cpuOcclusion.get();
+    }
+    return nullptr;
+}
 
-    if(data.aabb.isOnFrustum(frustum) == false && data.HasFlag(RenderData::Flag::AlwaysDraw) == false) return;
+void CameraRenderer::AddRenderData(
+    RenderData& data, CameraRenderer::Type type, const Frustum& frustum, const CpuOcclusionCulling* occlusion
+){
+    if(!data.HasFlag(RenderData::Flag::AlwaysDraw)){
+        if(!data.aabb.isOnFrustum(frustum)) return;
+        constexpr uint32_t bypassOcclusion = RenderData::Flag::Occluder | RenderData::Flag::BoxOccluder | RenderData::Flag::IsDecal | RenderData::Flag::IsParticle;
+        if(occlusion && (data.flags & bypassOcclusion) == 0 &&
+           data.instancingBuffer == INVALID_RESOURCE_ID && occlusion->IsOccluded(data.aabb)) return;
+    }
 
     switch(type){
         case CameraRenderer::Type::Forward:
@@ -2518,6 +2554,12 @@ void StandRenderPipeline::OnDrawGizmosSelected(Scene& scene, Camera& cm, Entity 
     if(scene.HasComponent<ModelRendererComponent>(e)){
         auto& c = scene.GetComponent<ModelRendererComponent>(e);
         auto& t = scene.GetComponent<TransformComponent>(e);
+        if(c.occluderType == ModelRendererComponent::OccluderType::Box &&
+           math::all(math::greaterThan(c.occluderBox.size, Vector3Zero))){
+            const auto& box = c.occluderBox;
+            const Matrix4 boxMatrix = t.GlobalModelMatrix() * Mathf::TRS(box.center, QuaternionIdentity, box.size);
+            Graphics::DrawWireCube(boxMatrix, Vector3(0.1f, 0.45f, 1.0f), 2, true);
+        }
         if(c.GetModel() != nullptr){
 
             Transform globalTransform = Transform(t.GlobalModelMatrix() /** c.localTransform.GetModelMatrix()*/);

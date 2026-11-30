@@ -2278,10 +2278,10 @@ inline void FillStaticMeshRenderData(RenderContext& ctx, RenderData& data, Stati
     data.targetMaterial = c.material->GetId();
     data.customShadowPass = c.customShadowPass == nullptr ? INVALID_RESOURCE_ID : c.customShadowPass->GetId();
     data.targetMesh = c.mesh->GetId();
-    data.targetMatrix =  s.staticDatas[0].m;
+    data.targetMatrix =  s.meshData.m;
     data.posePalette = nullptr;
     //data.aabb = c.GetGlobalAABB(t);
-    data.aabb = s.staticDatas[0].aabb;
+    data.aabb = s.meshData.aabb;
     
     /*data.perDrawData.Int_0_SetMask(0, true);
     data.perDrawData.Int_0_SetMask(1, true);
@@ -2290,6 +2290,7 @@ inline void FillStaticMeshRenderData(RenderContext& ctx, RenderData& data, Stati
 
     data.SetFlag(RenderData::Flag::IsStatic, true);
     data.SetFlag(RenderData::Flag::FromMesh, true);
+    SetPerInstanceData(data.targetMatrix, {0, 0, 0, float(info.layer)});
 
     /*if(c.useCustomData){
         data.perDrawData.Vector4_0_SetMask(0, true);//.resize(1);
@@ -2373,6 +2374,8 @@ inline void FillModelRenderData(RenderContext& ctx, RenderData& data, ModelRende
     
     data.SetFlag(RenderData::Flag::IsStatic, false);
     data.SetFlag(RenderData::Flag::FromModel, true);
+    data.SetFlag(RenderData::Flag::Occluder, c.occluderType == ModelRendererComponent::OccluderType::Mesh);
+    data.SetFlag(RenderData::Flag::BoxOccluder, c.occluderType == ModelRendererComponent::OccluderType::Box);
 
     Vector4 perInstanceData = {0, 0, 0, float(info.layer)};
     if(c.useCustomData){
@@ -2396,14 +2399,18 @@ inline void FillStaticModelRenderData(RenderContext& ctx, RenderData& data, Stat
     data.layer = info.layer;
 
     data.distance = math::distance2(ctx.GetCamera().viewPos, t.Position());
-    data.targetMaterial = model->materials[target.materialIndex]->GetId();
+    Material* material = model->materials[target.materialIndex].get();
     data.targetMesh = model->meshs[target.meshIndex]->GetId();
     data.targetMatrix =  s.staticDatas[index].m;
     data.aabb = s.staticDatas[index].aabb;
     data.posePalette = nullptr;
     if(target.materialIndex < c.GetMaterialsOverride().size() && c.GetMaterialsOverride()[target.materialIndex] != nullptr){
-        data.targetMaterial = c.GetMaterialsOverride()[target.materialIndex]->GetId();
+        material = c.GetMaterialsOverride()[target.materialIndex].get();
     }
+
+    data.targetMaterial = material->GetId();
+    data.customShadowPass = GetCustomShadowPassId(c.customShadowPass, material);
+    data.SetFlag(RenderData::Flag::RenderShadow, c.castShadow);
 
     /*data.perDrawData.Int_0_SetMask(0, true);
     data.perDrawData.Int_0_SetMask(1, true);
@@ -2412,8 +2419,14 @@ inline void FillStaticModelRenderData(RenderContext& ctx, RenderData& data, Stat
 
     data.SetFlag(RenderData::Flag::IsStatic, true);
     data.SetFlag(RenderData::Flag::FromModel, true);
+    data.SetFlag(RenderData::Flag::Occluder, c.occluderType == ModelRendererComponent::OccluderType::Mesh);
+    data.SetFlag(RenderData::Flag::BoxOccluder, c.occluderType == ModelRendererComponent::OccluderType::Box);
 
     Vector4 perInstanceData = {0, 0, 0, float(info.layer)};
+    if(c.useCustomData){
+        perInstanceData = c.customData;
+        perInstanceData.w = float(info.layer);
+    }
     SetPerInstanceData(data.targetMatrix, perInstanceData);
 
     /*if(c.useCustomData){
@@ -2591,6 +2604,7 @@ void RenderContext::UpdateRenderData(Scene& scene, RendererFeatureContext& passC
         if(c.finalPose.Size() != model->skeleton.GetBindPose().Size()) c.finalPose = model->skeleton.GetBindPose();
 
         Assert(c.GetRenderTargetVisibility().size() == model->renderTargets.size());
+        bool rasterizeBox = c.occluderType == ModelRendererComponent::OccluderType::Box;
         for(int i = 0; i < model->renderTargets.size(); i++){  //for(auto i: model->renderTargets){
             auto& target = model->renderTargets[i];
             if(c.GetRenderTargetVisibility()[i] == false) continue;
@@ -2598,6 +2612,11 @@ void RenderContext::UpdateRenderData(Scene& scene, RendererFeatureContext& passC
 
             RenderData& data = renderData.GetNew(taskIndex); 
             FillModelRenderData(*this, data, c, t, info, e, model, target);
+            if(rasterizeBox){
+                // A model can have multiple render targets but only one box proxy.
+                data.SetFlag(RenderData::Flag::Occluder, true);
+                rasterizeBox = false;
+            }
         }
     });
     scene.RunAllTaskAndSync();
@@ -2676,11 +2695,10 @@ void RenderContext::UpdateRenderData(Scene& scene, RendererFeatureContext& passC
         auto [c, t, s, info] = staticMeshView.get<MeshRendererComponent, TransformComponent, StaticRendererComponent, InfoComponent>(e);
         if(info.enable == false || c.mesh == nullptr || c.material == nullptr) return; //continue;
 
-        if(s.staticDatas.size() != 1) s.staticDatas.resize(1);
-        if(s.staticDatas[0].isDirt){
-            s.staticDatas[0].isDirt = false;
-            s.staticDatas[0].m = t.GlobalModelMatrix();
-            s.staticDatas[0].aabb = transform_aabb_optimized_abs_center_extents(c.boundingVolume, s.staticDatas[0].m);
+        if(s.meshData.isDirt){
+            s.meshData.isDirt = false;
+            s.meshData.m = t.GlobalModelMatrix();
+            s.meshData.aabb = transform_aabb_optimized_abs_center_extents(c.boundingVolume, s.meshData.m);
         }
 
         RenderData& data = renderData.GetNew(taskIndex);
@@ -2696,27 +2714,33 @@ void RenderContext::UpdateRenderData(Scene& scene, RendererFeatureContext& passC
         auto [c, t, s, info] = meshStaticRenderView.get<ModelRendererComponent, TransformComponent, StaticRendererComponent, InfoComponent>(e);
         if(info.enable == false || c.draw == false || c.model == nullptr) return; //continue;
 
-        Ref<Model> model = c.GetModel();
+        Model* model = c.model.get();
+        if(c.finalPose.Size() != model->skeleton.GetBindPose().Size()) c.finalPose = model->skeleton.GetBindPose();
 
         if(s.staticDatas.size() != model->renderTargets.size()){
             s.staticDatas.resize(model->renderTargets.size());
             for(auto& i: s.staticDatas) i.isDirt = true;
         }
 
-        int _i = 0;
+        bool rasterizeBox = c.occluderType == ModelRendererComponent::OccluderType::Box;
         for(int i = 0; i < model->renderTargets.size(); i++){  //for(auto i: model->renderTargets){
             auto& target = model->renderTargets[i];
             if(c.GetRenderTargetVisibility()[i] == false) continue;
 
-            if(s.staticDatas[_i].isDirt){
-                s.staticDatas[_i].isDirt = false;
-                s.staticDatas[_i].m = math::simdMul(t.GlobalModelMatrix(), c.finalPose.GetGlobalMatrix(target.bindPoseIndex)); //t.GlobalModelMatrix();
-                s.staticDatas[_i].aabb = transform_aabb_optimized_abs_center_extents(c.GetAABB(), s.staticDatas[_i].m);
+            if(s.staticDatas[i].isDirt){
+                s.staticDatas[i].isDirt = false;
+                s.staticDatas[i].m = math::simdMul(t.GlobalModelMatrix(), c.finalPose.GetGlobalMatrix(target.bindPoseIndex)); //t.GlobalModelMatrix();
+                // GetAABB covers the whole model in model space, as in the dynamic path.
+                s.staticDatas[i].aabb = transform_aabb_optimized_abs_center_extents(c.GetAABB(), t.GlobalModelMatrix());
             }
 
             RenderData& data = renderData.GetNew(taskIndex);
-            FillStaticModelRenderData(*this, data, s, c, t, info, e, model.get(), target, _i);
-            _i += 1;
+            FillStaticModelRenderData(*this, data, s, c, t, info, e, model, target, i);
+            if(rasterizeBox){
+                // A model can have multiple render targets but only one box proxy.
+                data.SetFlag(RenderData::Flag::Occluder, true);
+                rasterizeBox = false;
+            }
         }
     });
     scene.RunAllTaskAndSync();
@@ -2911,10 +2935,8 @@ void RenderContext::AddDrawRenderers(
     }
 
     bool isBlend = targetMaterial->IsBlend();
-    bool isInstancing = targetMaterial->EnableInstancingValid();
-    if(settings.enableIntancing == false){
-        isInstancing = false;
-    }
+    const bool isInstancing = settings.enableIntancing && targetMaterial->EnableInstancingValid() &&
+        targetMaterial->CurrentShader(targetMaterial->MainPass()).drawTypes[2] != nullptr;
     if(settings.renderQueueRange == RenderQueueRange::Transparent){
         if(isBlend == false) return;
         //isInstancing = false;
@@ -2974,10 +2996,6 @@ void RenderContext::AddDrawRenderers(
             targetMaterial->GetId(),
             targetMesh->GetId(),
             data.distance
-            /*#if EnableExperimentalPerDrawCustomData
-            data.useCustomData,
-            data.customData,
-            #endif*/
         }, data.distance);
     } 
 }
@@ -3255,10 +3273,8 @@ void RenderContext::AddDrawShadow(RenderData& data, ShadowDrawingSettings& setti
     if(shadowMaterial->DepthPass() == -1) return;
 
     bool isBlend = targetMaterial->IsBlend();
-    bool isInstancing = targetMaterial->EnableInstancingValid();
-    if(settings.enableIntancing == false){
-        isInstancing = false;
-    }
+    bool isInstancing = settings.enableIntancing && targetMaterial->EnableInstancingValid() &&
+        shadowMaterial->CurrentShader(shadowMaterial->DepthPass()).drawTypes[2] != nullptr;
 
     if(settings.renderQueueRange == RenderQueueRange::Transparent){
         if(isBlend == false) return;
@@ -3319,10 +3335,6 @@ void RenderContext::AddDrawShadow(RenderData& data, ShadowDrawingSettings& setti
             shadowMaterial->GetId(),
             targetMesh->GetId(),
             data.distance
-            /*#if EnableExperimentalPerDrawCustomData
-            data.useCustomData,
-            data.customData,
-            #endif*/
         }, data.distance);
     } 
 }

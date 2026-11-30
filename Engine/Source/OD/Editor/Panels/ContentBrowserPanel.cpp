@@ -113,6 +113,19 @@ void ContentBrowserPanel::OnGui() {
         DrawMatchingFiles(_assetsDirectory);
     } else {
         DrawDir(_curDirectory, _assetsDirectory);
+        ImVec2 remaining = ImGui::GetContentRegionAvail();
+        if (remaining.x > 0 && remaining.y > 0 && ImGui::IsDragDropActive()) {
+            ImGui::InvisibleButton("##PrefabDropArea", remaining);
+            HandleDragDrop(_curDirectory, true);
+        }
+    }
+
+    // Directory and search results are safe to rebuild once drawing has finished.
+    if (!_savedPrefabDirectory.empty()) {
+        _dirCache.erase(_savedPrefabDirectory);
+        UpdateFileCache();
+        UpdateFilteredFiles();
+        _savedPrefabDirectory.clear();
     }
 
     // Background context menu only if no other menu is open
@@ -329,41 +342,26 @@ void ContentBrowserPanel::HandleContextMenu(const std::filesystem::path& path, b
 }
 
 void ContentBrowserPanel::HandleDragDrop(const std::filesystem::path& path, bool isDirectory) {
-    auto getExtension = [](const std::filesystem::path& path) -> std::string {
-        return path.has_extension() ? path.extension().string() : "";
-    };
+    if (editor->IsEditingPrefab()) return;
+    if (!isDirectory && path.extension() != ".prefab") return;
+    if (!ImGui::BeginDragDropTarget()) return;
 
-    if (ImGui::BeginDragDropTarget()) {
-        const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("EntityMoveDragDrop");
-        if (payload != nullptr) {
-            auto relativePath = std::filesystem::relative(path, _assetsDirectory);
-            std::string pathString = relativePath.generic_string();
-            //std::replace(pathString.begin(), pathString.end(), '\\', '/');
-
-            LogWarning("Save Prefab To: {}", pathString);
-            Entity* targetEntity = (Entity*)payload->Data;
-
-            InfoComponent& info = scene->GetComponent<InfoComponent>(*targetEntity);
-
-            if (info.Type() == EntityType::Stand) {
-                std::filesystem::path updatePath;
-                if (isDirectory) {
-                    pathString = pathString + "/" + info.name + ".prefab";
-                    scene->Save(pathString.c_str(), *targetEntity);
-                    updatePath = path;
-                } else if (getExtension(relativePath) == ".prefab") {
-                    scene->Save(pathString.c_str(), *targetEntity);
-                    updatePath = path.parent_path();
+    const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("EntityMoveDragDrop");
+    if (payload != nullptr && payload->IsDelivery() && payload->DataSize == sizeof(Entity)) {
+        Entity entity = *static_cast<const Entity*>(payload->Data);
+        if (scene->IsValid(entity)) {
+            const auto& info = scene->GetComponent<InfoComponent>(entity);
+            if (info.Type() != EntityType::PrefabChild) {
+                auto destination = isDirectory ? path / (info.name + ".prefab") : path;
+                auto relativePath = std::filesystem::relative(destination, _assetsDirectory);
+                if (scene->Save(relativePath.generic_string().c_str(), entity)) {
+                    _savedPrefabDirectory = destination.parent_path();
                 }
-                UpdateFileCache(updatePath);
-                UpdateFilteredFiles();
-            } else {
-                LogError("Trying create prefab from other prefab entity");
             }
         }
-
-        ImGui::EndDragDropTarget();
     }
+
+    ImGui::EndDragDropTarget();
 }
 
 void ContentBrowserPanel::UpdateFileCache(const std::filesystem::path& path) {

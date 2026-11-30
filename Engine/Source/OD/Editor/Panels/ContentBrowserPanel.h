@@ -27,6 +27,7 @@ private:
     std::filesystem::path _selectedFile;
     std::filesystem::path _assetsDirectory;
     std::filesystem::path _goToPath;
+    std::filesystem::path _savedPrefabDirectory;
 
     std::string searchQuery; // Class member for search query
     std::string extensionFilter; // Selected extension filter (e.g., ".obj")

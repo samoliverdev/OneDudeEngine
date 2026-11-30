@@ -14,6 +14,7 @@
 #include "OD/Scene/SceneManager.h"
 #include "OD/Scene/BaseRenderPipeline.h"
 #include "OD/RenderPipeline/CameraComponent.h"
+#include "OD/RenderPipeline/LightComponent.h"
 #include "OD/RenderPipeline/StandRenderPipeline.h"
 #include "OD/RenderPipeline/ModelRendererComponent.h"
 #include "OD/Utils/File.h"
@@ -306,7 +307,9 @@ void Editor::SetPrefabAssetPreview(const std::string& path){
 
     Ref<Prefab> prefab = ResourceManager::Get().LoadByPath<Prefab>(path);
 
-    if(lastPrefabAssetPreview != prefab){
+    if(!prefab) return;
+
+    if(lastPrefabAssetPreview != prefab || lastPrefabPreviewRevision != prefab->Revision()){
         if(assetPreviewEntity != EntityNull) assetPreviewScene->DestroyEntity(assetPreviewEntity);
 
         //assetPreviewEntity = assetPreviewScene->InstantiatePrefab(prefab->Path().c_str());
@@ -320,10 +323,12 @@ void Editor::SetPrefabAssetPreview(const std::string& path){
     }
 
     lastPrefabAssetPreview = prefab;
+    lastPrefabPreviewRevision = prefab->Revision();
     lastModelAssetPreview = nullptr;
 }
 
 void Editor::OnExit(){
+    if(IsEditingPrefab()) LeavePrefabEditMode();
     assetPreviewScene = nullptr; //delete assetPreviewScene;
 
     //LogInfo("Edito::OnExit");
@@ -360,7 +365,9 @@ void Editor::OnUpdate(float deltaTime){
 
             std::vector<Entity> newEntities;
             for(auto& i: _selectedEntities){
-                newEntities.push_back(scene->DuplicateEntity(i));
+                if(scene->IsValid(i) && i != prefabEditRoot){
+                    newEntities.push_back(scene->DuplicateEntity(i));
+                }
             }
             UnselectAll();
             for(auto& i: newEntities){
@@ -530,6 +537,7 @@ void Editor::RegisterLiveCommands(){
         if(!args.empty()) return reply(false, "Usage: status");
         auto scene = SceneManager::Get().GetActiveScene();
         if(!scene) return reply(true, "mode=edit\nscene=");
+        if(IsEditingPrefab()) return reply(true, "mode=prefab\nscene=" + prefabParentScene->Path() + "\nprefab=" + prefabEditPath);
         const bool playing = scene->Running();
         const auto& path = playing && lastScene && !scene->PathIsValid() ? lastScene->Path() : scene->Path();
         reply(true, std::string(playing ? "mode=play" : "mode=edit") + "\nscene=" + path);
@@ -538,6 +546,7 @@ void Editor::RegisterLiveCommands(){
         if(!args.empty()) return reply(false, "Usage: play");
         auto scene = SceneManager::Get().GetActiveScene();
         if(!scene) return reply(false, "No scene is open");
+        if(IsEditingPrefab()) return reply(false, "Leave prefab editing before playing the scene");
         PlayScene();
         reply(true, "mode=play");
     });
@@ -553,6 +562,7 @@ void Editor::RegisterLiveCommands(){
         if(args.size() != 2 || args[0] != "open" || args[1].empty()) return reply(false, "Usage: scene open <path>");
         auto scene = SceneManager::Get().GetActiveScene();
         if(scene && scene->Running()) return reply(false, "Stop play mode before opening a scene");
+        if(IsEditingPrefab()) return reply(false, "Leave prefab editing before opening a scene");
         OpenScenePath(std::filesystem::u8path(args[1]).string());
         reply(true, "scene=" + curScenePath);
     });
@@ -571,6 +581,20 @@ void Editor::OnGUI(){
 
     DrawMainPanel();
 
+    // Switch scenes after every panel has finished using the current scene.
+    if(!prefabToEditPath.empty()){
+        std::string path;
+        path.swap(prefabToEditPath);
+        EnterPrefabEditMode(std::move(path));
+    }
+    auto action = prefabEditAction;
+    prefabEditAction = PrefabEditAction::None;
+    if(action == PrefabEditAction::Save || action == PrefabEditAction::SaveAndBack){
+        if(SavePrefabEdits() && action == PrefabEditAction::SaveAndBack) LeavePrefabEditMode();
+    } else if(action == PrefabEditAction::Discard){
+        LeavePrefabEditMode();
+    }
+
     //static bool show;
     //ImGui::ShowDemoWindow(&show);
 }
@@ -580,6 +604,7 @@ void Editor::OnResize(int width, int height){}
 //Scene* lastScene;
 
 void Editor::PlayScene(){
+    if(IsEditingPrefab()) return;
     Assert(SceneManager::Get().GetActiveScene() != nullptr);
     if(SceneManager::Get().GetActiveScene()->Running()) return;
 
@@ -622,6 +647,7 @@ void Editor::StopScene(){
 }
 
 void Editor::NewScene(){
+    if(IsEditingPrefab()) return;
     if(SceneManager::Get().GetActiveScene() != nullptr && SceneManager::Get().GetActiveScene()->Running()) return;
 
     /*if(SceneManager::Get().GetActiveScene() != nullptr){
@@ -640,6 +666,7 @@ void Editor::NewScene(){
 }   
 
 void Editor::OpenScene(){
+    if(IsEditingPrefab()) return;
     Assert(SceneManager::Get().GetActiveScene() != nullptr);
     if(SceneManager::Get().GetActiveScene()->Running()) return;
 
@@ -662,6 +689,10 @@ void Editor::OpenScenePath(const std::string& path){
 }
 
 void Editor::SaveScene(){
+    if(IsEditingPrefab()){
+        SavePrefabEdits();
+        return;
+    }
     if(SceneManager::Get().GetActiveScene()->Running()) return;
 
     Ref<Scene> scene = SceneManager::Get().GetActiveScene();
@@ -672,6 +703,7 @@ void Editor::SaveScene(){
 }
 
 void Editor::SaveAsScene(){
+    if(IsEditingPrefab()) return;
     if(SceneManager::Get().GetActiveScene()->Running()) return;
 
     std::string path = Platform::SaveFile("*.scene");
@@ -680,6 +712,101 @@ void Editor::SaveAsScene(){
         scene->Save(path.c_str(), EntityNull);
         curScenePath = path;
     } 
+}
+
+bool Editor::CanEditPrefab() const{
+    auto scene = SceneManager::Get().GetActiveScene();
+    return !IsEditingPrefab() && scene && !scene->Running();
+}
+
+void Editor::RequestPrefabEdit(const std::string& path){
+    if(CanEditPrefab() && !path.empty()) prefabToEditPath = path;
+}
+
+void Editor::EnterPrefabEditMode(std::string path){
+    if(!CanEditPrefab()) return;
+    auto parent = SceneManager::Get().GetActiveScene();
+    try{
+        auto stage = CreateRef<Scene>(true);
+        Entity root = stage->InstantiatePrefab(path.c_str());
+        if(root == EntityNull){
+            LogError("Could not open prefab for editing: {}", path);
+            return;
+        }
+        stage->UnpackPrefab(root);
+        stage->AddSystem<StandRenderPipeline>();
+        auto* pipeline = stage->GetSystem<StandRenderPipeline>();
+        pipeline->SetNewContext(CreateRef<RenderContext>());
+        pipeline->SetDefaultAmbientLight(Color{0.4f, 0.4f, 0.4f, 1.0f});
+
+        Entity previewLight = stage->AddEntity("Prefab Preview Light");
+        stage->AddComponent<DontSave>(previewLight);
+        stage->AddComponent<HideInEditor>(previewLight);
+        auto& light = stage->AddComponent<LightComponent>(previewLight);
+        light.renderShadow = false;
+        stage->GetComponent<TransformComponent>(previewLight).LocalEulerAngles({45.0f, 30.0f, 0.0f});
+
+        prefabParentSelection = selectedEntities;
+        prefabParentCamera = editorCam;
+        prefabEditPath = std::move(path);
+        prefabEditRoot = root;
+        prefabParentScene = parent;
+        prefabSaveFailed = false;
+
+        UndoManager::Get().Clear();
+        UnselectAll();
+        SceneManager::Get().SetActiveScene(stage);
+        SetSelectionEntity(root);
+
+        const auto& cameraBounds = AABB(stage->GetComponent<TransformComponent>(root).Position(), 2, 2, 2);
+        AlignCameraToAABB_Isometric(editorCam.transform, cameraBounds, 45.0f, 16.0f / 9.0f);
+        auto angles = editorCam.transform.EulerAngles();
+        editorCam.pitch = angles.x;
+        editorCam.yaw = angles.y;
+    } catch(const std::exception& error){
+        LogError("Could not edit prefab '{}': {}", path, error.what());
+    }
+}
+
+bool Editor::SavePrefabEdits(){
+    if(!IsEditingPrefab()) return false;
+    auto stage = SceneManager::Get().GetActiveScene();
+    prefabSaveFailed = true;
+    if(!stage || !stage->IsValid(prefabEditRoot)) return false;
+
+    try{
+        // Include top-level entities created by editor tools in the prefab.
+        for(Entity entity: stage->GetRegistry().view<TransformComponent, InfoComponent>(entt::exclude<DontSave>)){
+            auto& transform = stage->GetComponent<TransformComponent>(entity);
+            if(entity != prefabEditRoot && !transform.HasParent()) stage->SetParent(prefabEditRoot, entity);
+        }
+        if(stage->Save(prefabEditPath.c_str(), prefabEditRoot)){
+            prefabParentScene->RefreshPrefab(prefabEditPath);
+            prefabSaveFailed = false;
+        }
+    } catch(const std::exception& error){
+        LogError("Could not save prefab '{}': {}", prefabEditPath, error.what());
+    }
+    // Saving marks the hierarchy as a prefab instance. Keep the stage editable.
+    stage->UnpackPrefab(prefabEditRoot);
+    return !prefabSaveFailed;
+}
+
+void Editor::LeavePrefabEditMode(){
+    if(!IsEditingPrefab()) return;
+
+    UndoManager::Get().Clear();
+    UnselectAll();
+    SceneManager::Get().SetActiveScene(prefabParentScene);
+    for(Entity entity: prefabParentSelection){
+        if(prefabParentScene->IsValid(entity)) AddSelectionEntity(entity);
+    }
+    editorCam = prefabParentCamera;
+    prefabParentSelection.clear();
+    prefabParentScene.reset();
+    prefabEditRoot = EntityNull;
+    prefabEditPath.clear();
+    prefabSaveFailed = false;
 }
 
 void Editor::HandleShotcuts(){
@@ -708,7 +835,7 @@ void Editor::DrawMainPanel(){
 
     static bool workspace = true;
     static bool code = true;
-    bool isCode;
+    bool isCode = true;
 
     ImGuiViewportP* viewport = (ImGuiViewportP*)(void*)ImGui::GetMainViewport();
     ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoDecoration;
@@ -764,7 +891,7 @@ void Editor::DrawMainMenuBar(){
 
     if(ImGui::BeginMainMenuBar()){
         if(ImGui::BeginMenu("File")){
-            if(ImGui::MenuItem("OpenProject")){
+            if(ImGui::MenuItem("OpenProject", nullptr, false, !IsEditingPrefab())){
                 std::string path = Platform::OpenFolder(); 
                 if(path.empty() == false){
                     auto exe = GetAbsExePath();
@@ -781,8 +908,8 @@ void Editor::DrawMainMenuBar(){
                 }
             }
 
-            if(ImGui::MenuItem("New", "Ctrl+N")) NewScene();
-            if(ImGui::MenuItem("Open...", "Ctrl+O")) OpenScene();
+            if(ImGui::MenuItem("New", "Ctrl+N", false, !IsEditingPrefab())) NewScene();
+            if(ImGui::MenuItem("Open...", "Ctrl+O", false, !IsEditingPrefab())) OpenScene();
             if(ImGui::MenuItem("Capture Viewport...", nullptr, false,
                 drawSceneToCustomFramebuffer && viewportCapturePath.empty())){
                 std::string path = Platform::SaveFile("*.png");
@@ -792,7 +919,7 @@ void Editor::DrawMainMenuBar(){
                 }
             }
             if(ImGui::MenuItem("Save", "Ctrl+S")) SaveScene();
-            if(ImGui::MenuItem("Save As", "Ctrl+Shift+S")) SaveAsScene();
+            if(ImGui::MenuItem("Save As", "Ctrl+Shift+S", false, !IsEditingPrefab())) SaveAsScene();
             if(ImGui::MenuItem("Exit", "Alt+F4")) Application::Quit(); 
             if(ImGui::MenuItem("Undo", "Ctrl+Z")) UndoEditorSelection(*this,false);
             if(ImGui::MenuItem("Redo", "Ctrl+Y")) UndoEditorSelection(*this,true);
@@ -801,7 +928,7 @@ void Editor::DrawMainMenuBar(){
         }
 
         if(ImGui::BeginMenu("Runtime")){
-            if(ImGui::MenuItem("Play", "F1")) PlayScene();
+            if(ImGui::MenuItem("Play", "F1", false, !IsEditingPrefab())) PlayScene();
             if(ImGui::MenuItem("Stop", "F2")) StopScene();
             ImGui::EndMenu();
         }

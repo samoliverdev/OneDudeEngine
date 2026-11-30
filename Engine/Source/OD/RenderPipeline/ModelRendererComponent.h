@@ -20,7 +20,20 @@ struct OD_API StaticRendererComponent{
         AABB aabb;
         bool isDirt = true;
     };
+    StaticData meshData;
     AlignedVector<StaticData> staticDatas;
+
+    StaticRendererComponent() = default;
+    StaticRendererComponent(const StaticRendererComponent&) {}
+    StaticRendererComponent& operator=(const StaticRendererComponent& other){
+        if(this != &other){
+            meshData = {};
+            staticDatas.clear();
+        }
+        return *this;
+    }
+    StaticRendererComponent(StaticRendererComponent&&) = default;
+    StaticRendererComponent& operator=(StaticRendererComponent&&) = default;
 
     template <class Archive> void serialize(Archive& ar){}
 };
@@ -43,6 +56,20 @@ struct OD_API ModelRendererComponent{
     bool useCustomData = false;
     bool castShadow = true;
     bool draw = true;
+    enum class OccluderType{ Off, Box, Mesh };
+    struct OccluderBox{
+        Vector3 center = Vector3Zero;
+        Vector3 size = Vector3One;
+
+        template <class Archive>
+        void serialize(Archive& ar){
+            ArchiveDumpNVP(ar, center);
+            ArchiveDumpNVP(ar, size);
+        }
+    };
+
+    OccluderType occluderType = OccluderType::Off;
+    OccluderBox occluderBox;
 
     static void OnGui(Entity& e, Scene& scene);
 
@@ -84,6 +111,8 @@ struct OD_API ModelRendererComponent{
 
         ResourceRefSerialize<Material> _customShadowPass(customShadowPass);
         ArchiveDumpNamed(ar, "customShadowPass", _customShadowPass);
+        ArchiveDumpNVP(ar, occluderType);
+        ArchiveDumpNVP(ar, occluderBox);
 
         if(GetRenderTargetVisibility().size() != model->renderTargets.size()){
             renderTargetVisibility.resize(model->renderTargets.size());

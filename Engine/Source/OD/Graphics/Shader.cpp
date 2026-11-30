@@ -23,7 +23,7 @@ void _Combine_(std::vector<std::vector<std::string>> terms, std::string accum, s
     bool last = (terms.size() == 1);
     int n = terms[0].size();
     for(int i = 0; i < n; i++){
-        std::string item = accum + "_" + terms[0][i];
+        std::string item = accum + " " + terms[0][i];
         if(last){
             combinations.push_back(item);
         } else{
@@ -352,7 +352,8 @@ bool Shader::InitPass(int pass){
     _Combine_(multCompile, std::string(""), combinations);
     //LogInfo("-----------All Shader Varing-------------");
     for(std::string s: combinations){
-        std::set<std::string> keywords = Split_(s, "_");
+        std::set<std::string> keywords = Split_(s, " ");
+        keywords.erase("_");
         std::string key = GetKey_(keywords);
 
         /*for(auto j: keywords){

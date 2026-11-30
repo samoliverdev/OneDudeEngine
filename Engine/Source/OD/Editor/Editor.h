@@ -78,6 +78,8 @@ public:
     void SetModelAssetPreview(const std::string& path);
     void SetPrefabAssetPreview(Ref<Prefab> prefab);
     void SetPrefabAssetPreview(const std::string& path);
+    bool CanEditPrefab() const;
+    void RequestPrefabEdit(const std::string& path);
 
     inline bool DrawSceneToCustomFramebuffer(){ return drawSceneToCustomFramebuffer; }
 
@@ -158,12 +160,22 @@ private:
     ImVec2 viewportBounds[2];
 
     Ref<Scene> lastScene;
+    Ref<Scene> prefabParentScene;
+    std::string prefabEditPath;
+    Entity prefabEditRoot = EntityNull;
+    std::string prefabToEditPath;
+    std::vector<Entity> prefabParentSelection;
+    EditorCamera prefabParentCamera;
+    enum class PrefabEditAction { None, Save, SaveAndBack, Discard };
+    PrefabEditAction prefabEditAction = PrefabEditAction::None;
+    bool prefabSaveFailed = false;
     Ref<Scene> assetPreviewScene;
     AssetPreviewCamera assetPrevieweCam;
     Ref<Framebuffer> assetPreviewFramebuffer;
     Entity assetPreviewEntity = EntityNull;
     Ref<Model> lastModelAssetPreview;
     Ref<Prefab> lastPrefabAssetPreview;
+    unsigned lastPrefabPreviewRevision = 0;
 
     struct SnapSettings{
         bool enable = false;
@@ -210,6 +222,11 @@ private:
     void OpenScene();
     void SaveScene();
     void SaveAsScene();
+
+    bool IsEditingPrefab() const { return prefabParentScene != nullptr; }
+    void EnterPrefabEditMode(std::string path);
+    bool SavePrefabEdits();
+    void LeavePrefabEditMode();
 
     void DrawMainMenuBar();
 

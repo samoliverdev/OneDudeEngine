@@ -4,6 +4,7 @@
 #include "SceneTaskflow.h"
 #include "SceneMeta.h"
 #include "Prefab.h"
+#include <filesystem>
 #include "EntityHandle.h"
 #include "SceneManager.h"
 #include "Scripts.h"
@@ -593,6 +594,7 @@ Scene::Scene(bool withoutDefaultSystems){
     for(auto& i: SceneManager::Get().globalSystems){
         i.second->OnInit(*this);
     }
+    globalSystemsInitialized = true;
 }
 
 Scene::Scene(Scene& other){
@@ -603,6 +605,7 @@ Scene::Scene(Scene& other){
     for(auto& i: SceneManager::Get().globalSystems){
         i.second->OnInit(*this);
     }
+    globalSystemsInitialized = true;
 
     auto view = other.registry.view<entt::entity>();
     for(auto it = view.begin(); it != view.end(); ++it){
@@ -636,8 +639,10 @@ Scene::~Scene(){
     registry.clear();//INFO: Maybe this order fix same crashs
 
     //TODO: Maybe move this to scene manager, becose this will call even for no stand scene usage, like in prefab and scene preview in editor, or other possible use of scene out of scene manager
-    for(auto& i: SceneManager::Get().globalSystems){
-        i.second->OnEnd(*this);
+    if(globalSystemsInitialized){
+        for(auto& i: SceneManager::Get().globalSystems){
+            i.second->OnEnd(*this);
+        }
     }
     for(auto& i: systems){
         i.second->OnEnd(*this);
@@ -1159,12 +1164,32 @@ void Scene::_AddEntityPrefab(entt::registry& registry, std::vector<entt::entity>
     }
 }
 
-void Scene::Save(const char* path, Entity root){
-    const std::string savedPath=path?path:"";
-    if(savedPath.empty() || savedPath[0]=='#') return;
-    
+static bool SamePrefabFile(const std::string& lhs, const std::string& rhs){
+    if(lhs == rhs) return true;
+    std::error_code error;
+    return std::filesystem::equivalent(lhs, rhs, error);
+}
+
+bool Scene::Save(const char* path, Entity root){
+    const std::string savedPath = path ? path : "";
+    if(savedPath.empty() || savedPath[0] == '#') return false;
+
+    if(root != EntityNull){
+        if(!IsValid(root) || registry.any_of<DontSave>(root)) return false;
+
+        // A nested instance of the destination would make the saved prefab recursive.
+        for(Entity entity: registry.view<InfoComponent, TransformComponent>()){
+            const auto& info = registry.get<InfoComponent>(entity);
+            if(entity != root && info.Type() == EntityType::PrefabRoot &&
+               SamePrefabFile(info.PrefabPath(), savedPath) && IsChildOf(root, entity)){
+                LogError("Cannot save a prefab containing an instance of itself: {}", savedPath);
+                return false;
+            }
+        }
+    }
+
     std::ofstream os(savedPath);
-    if(!os){LogError("Could not save scene: {}",savedPath);return;}
+    if(!os){LogError("Could not save scene: {}",savedPath);return false;}
     {
     //os << std::setprecision(std::numeric_limits<float>::max_digits10);
     ODOutputArchive archive(os, cereal::JSONOutputArchive::Options(9)); //TODO: Add this option for all cereal::JSONOutputArchive usages in all the engine
@@ -1220,9 +1245,45 @@ void Scene::Save(const char* path, Entity root){
         i.second.snapshotOut(archive, entities, registry, std::string(i.first));
     }
     }
-    os.flush();
-    if(!os.good()){LogError("Could not finish saving scene: {}",savedPath);return;}
-    if(root==EntityNull) this->path=savedPath;
+    os.close();
+    if(!os){LogError("Could not finish saving scene: {}",savedPath);return false;}
+    if(root == EntityNull){
+        this->path = savedPath;
+    } else {
+        ResourceManager::Get().RefreshPrefab(savedPath);
+        RefreshPrefab(savedPath, root);
+    }
+    return true;
+}
+
+bool Scene::RefreshPrefab(const std::string& path, Entity source){
+    std::vector<Entity> instances;
+    for(Entity entity: registry.view<InfoComponent, TransformComponent>()){
+        const auto& info = registry.get<InfoComponent>(entity);
+        if(entity != source && info.Type() == EntityType::PrefabRoot &&
+           SamePrefabFile(info.PrefabPath(), path)){
+            instances.push_back(entity);
+        }
+    }
+
+    for(Entity entity: instances){
+        if(!IsValid(entity) || (source != EntityNull && IsChildOf(entity, source))) continue;
+
+        auto& transform = registry.get<TransformComponent>(entity);
+        for(Entity child: transform.children) _DestroyEntity(child);
+        transform.children.clear();
+
+        auto removeComponents = [&](const auto& serializers){
+            for(const auto& [name, serializer]: serializers){
+                if(serializer.hasComponent(entity, *this)) serializer.removeComponent(entity, *this);
+            }
+        };
+        removeComponents(SceneManager::Get().componentsSerializer);
+        removeComponents(SceneManager::Get().coreComponentsSerializer);
+        _Load(path.c_str(), entity);
+        transform.UpdateGlobalTransformCacheIfNeeded();
+    }
+    return !instances.empty();
 }
 
 void Scene::_LoadTransform(ODInputArchive& archive, std::unordered_map<entt::entity,entt::entity>& loadLookup, entt::registry& registry, std::string componentName, bool handleRootPrefab){
@@ -1246,14 +1307,16 @@ void Scene::_LoadTransform(ODInputArchive& archive, std::unordered_map<entt::ent
                 trans.parent = entt::null;
             
             trans.children.clear();
-            for(auto j: components[i].children){
-                trans.children.push_back(loadLookup[j]);
+            for(Entity child: components[i].children){
+                auto loadedChild = loadLookup.find(child);
+                if(loadedChild != loadLookup.end()) trans.children.push_back(loadedChild->second);
             }
         } else {
             TransformComponent& trans = registry.get<TransformComponent>(loadLookup[componentsEntities[i]]);
             trans.children.clear();
-            for(auto j: components[i].children){
-                trans.children.push_back(loadLookup[j]);
+            for(Entity child: components[i].children){
+                auto loadedChild = loadLookup.find(child);
+                if(loadedChild != loadLookup.end()) trans.children.push_back(loadedChild->second);
             }
         }
     }
@@ -1310,6 +1373,7 @@ void Scene::_Load(const char* path, entt::entity prefab){
     //Assert(false);
 
     ResourceStream as(path, ResourceManager::Get().GetPackages());
+    if(!as.IsOpen()) throw std::runtime_error(std::string("Cannot open prefab: ") + path);
     ODInputArchive archive(as.GetStream());
 
     //std::ifstream is(path);
@@ -1361,13 +1425,15 @@ Entity Scene::InstantiatePrefab(const char* path){
     //Assert(false);
 
     std::ifstream is(path);
+    if(!is) return EntityNull;
     ODInputArchive archive(is);
 
     std::unordered_map<entt::entity, entt::entity> loadLookup;
     std::vector<entt::entity> entities;
     archive(cereal::make_nvp("Entities", entities));
+    if(entities.empty()) return EntityNull;
 
-    Entity root;
+    Entity root = EntityNull;
 
     for(auto i: entities){
         loadLookup[i] = registry.create();
@@ -1493,6 +1559,9 @@ void Scene::_Unpack(Entity e, bool all, bool unpackRoot){
 
     for(auto& child: trans.children){
         InfoComponent& chInfo = GetComponent<InfoComponent>(child);
+        if(chInfo.entityType == EntityType::PrefabRoot && !all){
+            continue;
+        }
         if(chInfo.entityType == EntityType::PrefabChild){
             _Unpack(child, all, true);
         } else if(chInfo.entityType == EntityType::PrefabRoot && all == true){

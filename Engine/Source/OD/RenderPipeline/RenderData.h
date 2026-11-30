@@ -46,6 +46,8 @@ struct OD_API alignas(16) RenderData{
         FromSkinnedModel         = 1 << 8,
         FromSkinnedMesh          = 1 << 9,
         FromCluster          = 1 << 10,
+        Occluder             = 1 << 11,
+        BoxOccluder          = 1 << 12,
     };
 
     Matrix4 targetMatrix = Matrix4(1.0f);

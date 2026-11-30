@@ -32,6 +32,27 @@ void SceneHierarchyPanel::OnGui(){
 
     //if(ImGui::Begin("Scene Hierarchy")){
     ImGui::Begin("Scene Hierarchy");
+        if(editor->IsEditingPrefab()){
+            ImGui::TextUnformatted(std::filesystem::path(editor->prefabEditPath).filename().string().c_str());
+            if(ImGui::Button("Back to Scene")) ImGui::OpenPopup("Leave Prefab Editing");
+            ImGui::SameLine();
+            if(ImGui::Button("Save Prefab")) editor->prefabEditAction = Editor::PrefabEditAction::Save;
+            ImGui::SameLine();
+            if(ImGui::Button("Save & Back")) editor->prefabEditAction = Editor::PrefabEditAction::SaveAndBack;
+            if(editor->prefabSaveFailed) ImGui::TextUnformatted("Could not save prefab. See the log for details.");
+
+            if(ImGui::BeginPopupModal("Leave Prefab Editing", nullptr, ImGuiWindowFlags_AlwaysAutoResize)){
+                ImGui::TextUnformatted("Return to the scene? Changes since the last save will be discarded.");
+                if(ImGui::Button("Discard and Return")){
+                    editor->prefabEditAction = Editor::PrefabEditAction::Discard;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if(ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
+            }
+            ImGui::Separator();
+        }
         /*_scene->GetRegistry().sort<InfoComponent>([](const auto &lhs, const auto &rhs) {
             return lhs.id() < rhs.id();
         });*/
@@ -92,11 +113,17 @@ void SceneHierarchyPanel::OnGui(){
 
         if(ImGui::BeginPopupContextWindow(0, ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems)){
             if(ImGui::MenuItem("Create Empty Entity")){
-                scene->AddEntity("Empty Entity");
+                auto entity = scene->AddEntity("Empty Entity");
+                if(editor->IsEditingPrefab()) scene->SetParent(editor->prefabEditRoot, entity);
             }
             if(ImGui::MenuItem("Add Prefab")){
                 std::string path = Platform::OpenFile("*.prefab");
-                if(path.empty() == false) scene->InstantiatePrefab(path.c_str());
+                if(!path.empty()){
+                    auto entity = scene->InstantiatePrefab(path.c_str());
+                    if(editor->IsEditingPrefab() && entity != EntityNull){
+                        scene->SetParent(editor->prefabEditRoot, entity);
+                    }
+                }
             }
             ImGui::EndPopup();
         }
@@ -112,7 +139,7 @@ void SceneHierarchyPanel::OnGui(){
             ImGui::EndDragDropTarget();
         }*/
 
-        if(ImGui::IsDragDropActive()){
+        if(ImGui::IsDragDropActive() && !editor->IsEditingPrefab()){
 
             ImGui::BeginChild("BottomBar", ImVec2(0,0), false, 0); // Use avail width/height
             //ImGui::Text("Footer");
@@ -169,7 +196,7 @@ void SceneHierarchyPanel::OnGui(){
 
     if(Input::IsKeyDown(KeyCode::Delete) && editor->SelectedEntitiesCount() > 0){
         for(auto& i: editor->_selectedEntities){
-            scene->DestroyEntity(i);
+            if(i != editor->prefabEditRoot && scene->IsValid(i)) scene->DestroyEntity(i);
         }
         editor->UnselectAll();
     }
@@ -204,16 +231,33 @@ void SceneHierarchyPanel::DrawEntityNode(Entity entity, bool root){
     ImGuiTreeNodeFlags flags = 
         (editor->_selectedEntities.count(entity)? ImGuiTreeNodeFlags_Selected : 0) | 
         (validChildren > 0 ? ImGuiTreeNodeFlags_OpenOnArrow : ImGuiTreeNodeFlags_Leaf);
+    const bool stageRoot = entity == editor->prefabEditRoot;
+    const bool canAddChildren = !editor->IsEditingPrefab() || entityType == EntityType::Stand;
+    const bool canEditPrefab = entityType == EntityType::PrefabRoot && !info.PrefabPath().empty() &&
+        !scene->Running() && !editor->IsEditingPrefab();
     flags |= ImGuiTreeNodeFlags_SpanAvailWidth;
+    if(stageRoot) ImGui::SetNextItemOpen(true, ImGuiCond_Once);
 
     if(entityType == EntityType::PrefabRoot) ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(ImColor(55, 125, 205)));
     if(entityType == EntityType::PrefabChild) ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(ImColor(55, 155, 205)));
 
-    bool opened = ImGui::TreeNodeEx((void*)(uint64_t)(uint32_t)entity, flags, info.name.c_str());
+    float prefabButtonX = 0.0f;
+    if(canEditPrefab){
+        const float width = ImGui::CalcTextSize(">").x + 2.0f * ImGui::GetStyle().FramePadding.x;
+        const float offset = ImGui::GetContentRegionAvail().x - width;
+        prefabButtonX = ImGui::GetCursorPosX() + offset;
+
+        // Keep the row selectable up to the edit button.
+        ImRect labelClip = ImGui::GetCurrentWindow()->ClipRect;
+        labelClip.Max.x = ImGui::GetCursorScreenPos().x + offset;
+        ImGui::PushClipRect(labelClip.Min, labelClip.Max, true);
+    }
+    bool opened = ImGui::TreeNodeEx((void*)(uint64_t)(uint32_t)entity, flags, "%s", info.name.c_str());
+    if(canEditPrefab) ImGui::PopClipRect();
     
     if(entityType != EntityType::Stand) ImGui::PopStyleColor();
     
-    if(scene->IsValid(entity) && ImGui::BeginDragDropSource()){
+    if(!stageRoot && scene->IsValid(entity) && ImGui::BeginDragDropSource()){
         ImGui::SetDragDropPayload("EntityMoveDragDrop", &entity, sizeof(Entity), ImGuiCond_Once);
         ImGui::EndDragDropSource();
     }
@@ -231,17 +275,15 @@ void SceneHierarchyPanel::DrawEntityNode(Entity entity, bool root){
 
     if(ImGui::BeginDragDropTarget()){
         const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("EntityMoveDragDrop");
-        if(payload != nullptr){
+        if(payload != nullptr && payload->IsDelivery()){
             Entity* targetEntity = (Entity*)payload->Data;
-            LogInfo("this: {} to: {}", scene->GetComponent<InfoComponent>(entity).name, scene->GetComponent<InfoComponent>(*targetEntity).name);
             if(scene->IsValid(entity) && scene->IsValid(*targetEntity) && entity != *targetEntity){
                 children = *targetEntity;
             }
         }
-        ImGui::EndDragDropTarget();
 
         const ImGuiPayload* payload2 = ImGui::AcceptDragDropPayload("FILE_MOVE_PAYLOAD");
-        if(payload2 != nullptr){
+        if(payload2 != nullptr && payload2->IsDelivery() && canAddChildren){
             std::filesystem::path* path = (std::filesystem::path*)payload2->Data;
 
             auto getExtension = [](const std::filesystem::path& path) -> std::string {
@@ -265,7 +307,7 @@ void SceneHierarchyPanel::DrawEntityNode(Entity entity, bool root){
 
             if(getExtension(*path) == ".prefab"){
                 auto instance = scene->InstantiatePrefab(path->string().c_str());
-                scene->SetParent(entity, instance);
+                if(instance != EntityNull) scene->SetParent(entity, instance);
             }
 
             LogInfo("Reciving File: {}", path->string());
@@ -291,24 +333,40 @@ void SceneHierarchyPanel::DrawEntityNode(Entity entity, bool root){
             }
         }
 
-        if(ImGui::MenuItem("Create Empty Entity")){
+        if(ImGui::MenuItem("Create Empty Entity", nullptr, false, canAddChildren)){
             auto emptyEntity = scene->AddEntity("Empty Entity");
             scene->SetParent(entity, emptyEntity);
         }
 
-        if(ImGui::MenuItem("Add Prefab")){
+        if(ImGui::MenuItem("Add Prefab", nullptr, false, canAddChildren)){
             std::string path = Platform::OpenFile("*.prefab");
             if(path.empty() == false){
                 auto emptyEntity = scene->InstantiatePrefab(path.c_str());
-                scene->SetParent(entity, emptyEntity);
+                if(emptyEntity != EntityNull) scene->SetParent(entity, emptyEntity);
             }
         }
 
 
-        if(info.Type() != EntityType::PrefabChild && ImGui::MenuItem("Delete Entity")){
+        if(!stageRoot && info.Type() != EntityType::PrefabChild && ImGui::MenuItem("Delete Entity")){
             entityDeleted = true;
             //_toDestroy = true;
             //_toDestroyEntity = entity.id();
+        }
+
+        const bool setStatic = ImGui::MenuItem("Set Static (Include Children)");
+        const bool unsetStatic = ImGui::MenuItem("Unset Static (Include Children)");
+        if(setStatic || unsetStatic){
+            auto applyStatic = [&](Entity target){
+                if(!scene->IsValid(target)) return;
+                if(setStatic) scene->AddComponentRecursive<StaticRendererComponent>(target);
+                else scene->RemoveComponentRecursive<StaticRendererComponent>(target);
+            };
+
+            if(editor->_selectedEntities.count(entity)){
+                for(Entity selected: editor->_selectedEntities) applyStatic(selected);
+            } else {
+                applyStatic(entity);
+            }
         }
 
         if(info.Type() == EntityType::Stand && ImGui::MenuItem("Select All Childres")){
@@ -326,11 +384,11 @@ void SceneHierarchyPanel::DrawEntityNode(Entity entity, bool root){
             scene->UnpackPrefab(entity, true);
         }
 
-        if(ImGui::MenuItem("Duplicate Entity")){
+        if(!stageRoot && ImGui::MenuItem("Duplicate Entity")){
             scene->DuplicateEntity(entity);
         }
 
-        if(scene->GetComponent<InfoComponent>(entity).Type() == EntityType::Stand && ImGui::MenuItem("Save Prefab")){
+        if(!editor->IsEditingPrefab() && info.Type() == EntityType::Stand && ImGui::MenuItem("Save Prefab")){
             std::string path = Platform::SaveFile("*.prefab");
             if(path.empty() == false){
                 auto relativePath = std::filesystem::relative(path, std::filesystem::current_path());
@@ -342,6 +400,15 @@ void SceneHierarchyPanel::DrawEntityNode(Entity entity, bool root){
             } 
         }
         ImGui::EndPopup();
+    }
+
+    if(canEditPrefab){
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(prefabButtonX);
+        ImGui::PushID(static_cast<int>(entity));
+        if(ImGui::SmallButton(">")) editor->RequestPrefabEdit(info.PrefabPath());
+        ImGui::SetItemTooltip("Edit Prefab");
+        ImGui::PopID();
     }
 
     if(opened){

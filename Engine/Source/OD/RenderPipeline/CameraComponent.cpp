@@ -11,6 +11,7 @@
 namespace OD{
 
 Camera CameraComponent::GetCamera(){ 
+    camera.cpuOcclusionCulling = cpuOcclusionCulling;
     return camera; 
 }
 
@@ -143,6 +144,10 @@ void CameraComponent::OnGui(Entity& e, Scene& scene){
 
     IMGUI_GlobalTableRow("projection", ImGui::DrawEnumCombo<CameraComponent::Type>("##projection", &cam.type));
     IMGUI_GlobalTableRow("IsMain", ImGui::Checkbox("#IsMain", &cam.isMain));
+    IMGUI_GlobalTableRow("CPU Occlusion Culling", {
+        ImGui::Checkbox("##cpuOcclusionCulling", &cam.cpuOcclusionCulling);
+        ImGui::SetItemTooltip("Requires a perspective camera and an x64 build.");
+    });
     IMGUI_GlobalTableRow("renderingPath", ImGui::DrawEnumCombo<RenderingPath>("##renderingPath", &cam.renderingPath));
     if(cam.type == CameraComponent::Type::Orthographic){
         IMGUI_GlobalTableRow("size", ImGui::DragFloat("##size", &cam.orthographicSize));

@@ -1,5 +1,6 @@
 #include "OD/pch.h"
 #include "ResourceManager.h"
+#include "OD/Scene/Prefab.h"
 #include <execution>
 #include <filesystem>
 #include <efsw/efsw.hpp>
@@ -129,6 +130,17 @@ void ResourceManager::StartHotReload(){
 void ResourceManager::StopHotReload(){
     delete listener;
     delete fileWatcher;
+}
+
+void ResourceManager::RefreshPrefab(const std::string& path){
+    // Loading components can add entries to the resource cache.
+    std::vector<Ref<Prefab>> prefabs;
+    for(const auto& entry: GetDB(GetType<Prefab>())){
+        if(auto asset = entry.second.lock()){
+            prefabs.push_back(std::static_pointer_cast<Prefab>(asset));
+        }
+    }
+    for(const auto& prefab: prefabs) prefab->Refresh(path);
 }
 
 void ResourceManager::ApplyHotReload(){

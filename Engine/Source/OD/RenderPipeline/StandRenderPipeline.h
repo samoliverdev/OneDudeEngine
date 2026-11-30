@@ -9,6 +9,7 @@
 #include "RendererList.h"
 #include "RendererFeature.h"
 #include "RenderContext.h"
+#include "CpuOcclusionCulling.h"
 
 #define UseAsGlobal 1
 
@@ -291,7 +292,9 @@ private:
     GamaCorrectionPass gamaCorrectionPass;
 
     void RunRenderDataLoop();
-    void AddRenderData(RenderData& data, Type type, const Frustum& frustum);
+    std::unique_ptr<CpuOcclusionCulling> cpuOcclusion;
+    CpuOcclusionCulling* BeginCpuOcclusion();
+    void AddRenderData(RenderData& data, Type type, const Frustum& frustum, const CpuOcclusionCulling* occlusion = nullptr);
     void RenderVisibleGeometry(EnvironmentSettings& environmentSettings);
     void RenderVisibleGeometryNew(EnvironmentSettings& environmentSettings);
     void RenderSprites();
@@ -345,6 +348,7 @@ public:
     }
 
     inline void SetNewContext(Ref<RenderContext> ctx){ renderContext = ctx; }
+    void SetDefaultAmbientLight(Color ambient){ defaultEnvironmentSettings.ambient = ambient; }
 
 private:
     ShadowSettings shadow;

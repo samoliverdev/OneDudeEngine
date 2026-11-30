@@ -317,6 +317,28 @@ target_precompile_headers(Engine
     PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/Engine/Source/OD/pch.h>
     #PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/Engine/Source/OD/GlmPch.h>
 ) #INTERFACE
+if(NOT EMSCRIPTEN AND NOT ANDROID AND CMAKE_SIZEOF_VOID_P EQUAL 8
+   AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64|X86_64)$"
+   AND NOT CMAKE_GENERATOR_PLATFORM MATCHES "^[Aa][Rr][Mm]"
+   AND NOT CMAKE_OSX_ARCHITECTURES MATCHES "arm64"
+)
+    set(MOC_DIR Engine/ThirdParty/MaskedOcclusionCulling)
+    add_library(od_masked_occlusion_culling STATIC
+        ${MOC_DIR}/MaskedOcclusionCulling.cpp
+        ${MOC_DIR}/MaskedOcclusionCullingAVX2.cpp
+        ${MOC_DIR}/MaskedOcclusionCullingAVX512.cpp
+    )
+    set_target_properties(od_masked_occlusion_culling PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    if(MSVC)
+        set_source_files_properties(${MOC_DIR}/MaskedOcclusionCullingAVX2.cpp PROPERTIES COMPILE_OPTIONS "/arch:AVX2")
+    else()
+        set_source_files_properties(${MOC_DIR}/MaskedOcclusionCulling.cpp PROPERTIES COMPILE_OPTIONS "-msse4.1")
+        set_source_files_properties(${MOC_DIR}/MaskedOcclusionCullingAVX2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma")
+    endif()
+    target_link_libraries(Engine PRIVATE od_masked_occlusion_culling)
+    target_compile_definitions(Engine PRIVATE OD_HAS_MOC=1)
+endif()
+
 target_compile_definitions(Engine PUBLIC OD_BUILD_DLL)
 target_compile_definitions(Engine PUBLIC OPENGL_SUPPORT)
 if(OD_SUPPORT_WEBGPU)
@@ -525,6 +547,7 @@ if(On)
     target_include_directories(Tests PRIVATE Engine/Source/)
     target_link_libraries(Tests Engine)
     target_compile_definitions(Tests PRIVATE RESOURCES_PATH="${DEFAULT_PROJECT_PATH}")
+    target_compile_definitions(Tests PRIVATE TEST_SHADER_PATH="${CMAKE_CURRENT_SOURCE_DIR}/Tests/Shaders")
     target_compile_definitions(Tests PRIVATE TERRAIN_TEST_PROJECT_PATH="${CMAKE_CURRENT_BINARY_DIR}/terrain-system-runtime/")
 
     #target_include_directories(Tests PUBLIC Engine/Source/)

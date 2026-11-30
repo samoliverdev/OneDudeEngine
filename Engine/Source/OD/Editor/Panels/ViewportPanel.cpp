@@ -234,6 +234,7 @@ void ViewportPanel::OnGui(){
                 Entity mEntity = scene->AddEntity(getFileNameWithoutExtension(*path));
                 ModelRendererComponent& mRenderer = scene->AddComponent<ModelRendererComponent>(mEntity);
                 mRenderer.SetModel(model);
+                if(editor->IsEditingPrefab()) scene->SetParent(editor->prefabEditRoot, mEntity);
             }
 
             LogInfo("Reciving File: {}", path->string());

@@ -2113,7 +2113,7 @@ void OpenGLGraphicsDevice::DrawLine(Matrix4 model, Vector3 start, Vector3 end, V
     //glCheckError();
 }
 
-void OpenGLGraphicsDevice::DrawWireCube(Matrix4 modelMatrix, Vector3 color, int lineWidth){
+void OpenGLGraphicsDevice::DrawWireCube(Matrix4 modelMatrix, Vector3 color, int lineWidth, bool overlay){
     stats.drawCalls += 1;
     stats.vertices += 8;
     stats.tris += 24;
@@ -2141,7 +2141,15 @@ void OpenGLGraphicsDevice::DrawWireCube(Matrix4 modelMatrix, Vector3 color, int 
     
     glLineWidth(lineWidth);
     OnDrawAssetsTest();
+    if(overlay){
+        SetDepthTest(DepthTest::DISABLE);
+        SetDepthMask(false);
+    }
     glDrawElements(GL_LINES, 24, GL_UNSIGNED_INT, nullptr);
+    if(overlay){
+        SetDepthTest(lastShader->GetDepthTest());
+        SetDepthMask(lastShader->IsDepthMask());
+    }
     glCheckError();
 
     //glBindVertexArray(0);

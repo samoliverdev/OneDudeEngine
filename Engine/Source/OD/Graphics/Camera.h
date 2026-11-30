@@ -22,6 +22,7 @@ struct OD_API Camera {
     Frustum frustum = {};
     Vector4 viewportRect = Vector4(0, 0, 1, 1);
     Type type = Type::Stand;
+    bool cpuOcclusionCulling = false;
 
     void LookAt(Vector3 eye, Vector3 center,Vector3 up);
     void SetOrtho(float scale, float near, float far, int width, int height);

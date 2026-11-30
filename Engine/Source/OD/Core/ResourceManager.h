@@ -89,6 +89,7 @@ public:
     void StartHotReload();
     void StopHotReload();
     void ApplyHotReload();
+    void RefreshPrefab(const std::string& path);
 
     void Mount(Package* p);
     void UnMount(Package* p);

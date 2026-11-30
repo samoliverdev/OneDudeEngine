@@ -30,7 +30,7 @@ void HeadlessGraphicsDevice::DrawLinesComamnd(Vector3 color, int lineWidth){}
 
 void HeadlessGraphicsDevice::DrawLine(Vector3 start, Vector3 end, Vector3 color, int lineWidth){}
 void HeadlessGraphicsDevice::DrawLine(Matrix4 model, Vector3 start, Vector3 end, Vector3 color, int lineWidth){}
-void HeadlessGraphicsDevice::DrawWireCube(Matrix4 modelMatrix, Vector3 color, int lineWidth){}
+void HeadlessGraphicsDevice::DrawWireCube(Matrix4 modelMatrix, Vector3 color, int lineWidth, bool overlay){}
 
 void HeadlessGraphicsDevice::DrawFullScreenQuad(Material& mat, Matrix4 modelMatrix){}
 

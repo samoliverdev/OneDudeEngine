@@ -61,6 +61,19 @@ void ModelRendererComponent::OnGui(Entity& e, Scene& scene){
     ImGui::DrawAsset<Material>("customShadowPass", mesh.customShadowPass);
     ImGui::Checkbox("CastShadow", &mesh.castShadow);
     ImGui::Checkbox("Draw", &mesh.draw);
+    ImGui::DrawEnumCombo<OccluderType>("Occluder Type", &mesh.occluderType);
+    ImGui::SetItemTooltip("Use opaque geometry. A box should fit inside the solid part of the model.");
+    if(mesh.occluderType == OccluderType::Box){
+        ImGui::DragFloat3("Occluder Center", &mesh.occluderBox.center.x, 0.05f);
+        ImGui::DragFloat3("Occluder Size", &mesh.occluderBox.size.x, 0.05f, 0.001f, 100000.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::BeginDisabled(mesh.model == nullptr);
+        if(ImGui::Button("Fit to Model AABB")){
+            const AABB bounds = mesh.GetAABB();
+            mesh.occluderBox.center = bounds.center;
+            mesh.occluderBox.size = bounds.extents * 2.0f;
+        }
+        ImGui::EndDisabled();
+    }
 
     /*ImGui::Spacing(); ImGui::Spacing(); 
 

@@ -85,7 +85,7 @@ public:
 
     virtual void DrawLine(Vector3 start, Vector3 end, Vector3 color, int lineWidth){}
     virtual void DrawLine(Matrix4 model, Vector3 start, Vector3 end, Vector3 color, int lineWidth){}
-    virtual void DrawWireCube(Matrix4 modelMatrix, Vector3 color, int lineWidth){}
+    virtual void DrawWireCube(Matrix4 modelMatrix, Vector3 color, int lineWidth, bool overlay = false){}
 
     virtual void DrawFullScreenQuad(Material& mat, Matrix4 modelMatrix){}
 

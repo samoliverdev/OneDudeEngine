@@ -1,5 +1,6 @@
 #include "OD/pch.h"
 #include "Prefab.h"
+#include <filesystem>
 #include "OD/Core/Application.h"
 #include "OD/Core/ImGui.h"
 #include "OD/Graphics/Framebuffer.h"
@@ -16,30 +17,43 @@ Prefab::~Prefab(){
 }
 
 void Prefab::OnGui(){
-    if(path.empty() == false || path != "Memory"){
-		auto* editor = Application::GetModuleByType<Editor>();
-		Ref<Framebuffer> framebuffer = editor->AssetPreviewFramebuffer();
-		editor->SetPrefabAssetPreview(path);
+    if(!PathIsValid() || path == "Memory"){
+        ImGui::TextUnformatted("This prefab has no asset path to preview.");
+        return;
+    }
 
-		ImVec2 viewportPanelSize = ImGui::GetContentRegionAvail();
+    auto* editor = Application::GetModuleByType<Editor>();
+    if(editor){
+        ImGui::BeginDisabled(!editor->CanEditPrefab());
+        if(ImGui::Button("Edit Prefab")) editor->RequestPrefabEdit(path);
+        ImGui::EndDisabled();
+    }
 
-		float aspect = framebuffer->Width() / framebuffer->Height();
-		ImGui::Image(framebuffer->ColorAttachmentId(0), ImVec2(viewportPanelSize.x, viewportPanelSize.x * aspect), ImVec2(0, 1), ImVec2(1, 0));
-	} else {
-		ImGui::Text("Can not preview this model!!!");
-	}
+    Ref<Framebuffer> framebuffer = editor ? editor->AssetPreviewFramebuffer() : nullptr;
+    if(!framebuffer || !framebuffer->IsValid() || framebuffer->Width() == 0 || framebuffer->Height() == 0){
+        ImGui::TextUnformatted("Prefab preview unavailable.");
+        return;
+    }
+
+    editor->SetPrefabAssetPreview(path);
+    const float width = ImGui::GetContentRegionAvail().x;
+    const float aspect = static_cast<float>(framebuffer->Height()) / framebuffer->Width();
+    ImGui::Image(framebuffer->ColorAttachmentId(0), ImVec2(width, width * aspect), ImVec2(0, 1), ImVec2(1, 0));
 }
 
 //TODO: Create a base scene and load from this base scene
 bool Prefab::LoadFromFile(const std::string& inpath){
+    auto replacement = std::make_unique<Scene>(true);
+    replacement->isPrefab = true;
+    Entity replacementRoot = replacement->InstantiatePrefab(inpath.c_str());
+    if(replacementRoot == EntityNull) return false;
+
     path = inpath;
-    if(scene != nullptr) delete scene;
-
-    scene = new Scene(true);
-	scene->isPrefab = true;
-    root = scene->InstantiatePrefab(path.c_str());
-
-    return root != EntityNull; //return true;
+    delete scene;
+    scene = replacement.release();
+    root = replacementRoot;
+    ++revision;
+    return true;
 }
 
 bool Prefab::LoadFromPackage(const std::string& inpath, Package& package){
@@ -53,6 +67,15 @@ bool Prefab::LoadFromPackage(const std::string& inpath, Package& package){
     root = scene->InstantiatePrefab(path.c_str(), package);
 
     return root != EntityNull; //true;
+}
+
+void Prefab::Refresh(const std::string& savedPath){
+    std::error_code error;
+    if(path == savedPath || std::filesystem::equivalent(path, savedPath, error)){
+        LoadFromFile(path);
+    } else if(scene != nullptr && scene->RefreshPrefab(savedPath)){
+        ++revision;
+    }
 }
 
 std::vector<std::string> Prefab::GetFileAssociations(){

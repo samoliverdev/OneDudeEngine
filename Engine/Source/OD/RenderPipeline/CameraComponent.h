@@ -20,6 +20,7 @@ struct OD_API CameraComponent{
     Type type = Type::Perspective;
 
     bool isMain = true;
+    bool cpuOcclusionCulling = false;
 
     float orthographicSize = 5;
     float fieldOfView = 45;
@@ -63,6 +64,7 @@ struct OD_API CameraComponent{
         ArchiveDump(ar, CEREAL_NVP(renderingPath));
         ArchiveDump(ar, CEREAL_NVP(passRenderSettings));
         ArchiveDump(ar, CEREAL_NVP(collectSettings));
+        ArchiveDumpNVP(ar, cpuOcclusionCulling);
     }
 
 private:
