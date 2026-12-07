@@ -583,6 +583,8 @@ void Graphics::End(){
     graphicsDevice->End(); 
 }
 
+std::uint64_t Graphics::FrameIndex(){ return graphicsFrameIndex; }
+
 void Graphics::_Begin(){
     graphicsDevice->_Begin(); 
 #ifdef TestNewGPU_API
@@ -1654,7 +1656,7 @@ void Graphics::DrawMeshSkinned(Mesh& mesh, Material& mat, Matrix4 model, Uniform
         gfxGraphicsStats.tris += static_cast<int>(mesh.indiceCount / 3);
     }
     #else
-    graphicsDevice->DrawMeshSkinned(mesh, mat, model, data, count, perDrawData); 
+    graphicsDevice->DrawMeshSkinned(mesh, mat, model, data, count, perDrawData);
     #endif
 }
 

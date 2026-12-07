@@ -4,7 +4,8 @@
 #include "OD/Graphics/Material.h"
 #include "OD/Serialization/CerealImGui.h"
 #include "RenderContext.h"
-#include <magic_enum/magic_enum.hpp>
+#include <algorithm>
+#include <cmath>
 
 namespace OD{
 
@@ -15,6 +16,7 @@ ToneMappingFeature::ToneMappingFeature(){
     toneMappingReinhardPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/ToneMappingReinhardPostFX.glsl"));
     toneMappingNeutralPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/ToneMappingNeutralPostFX.glsl"));
     toneMappingACESPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/ToneMappingACESPostFX.glsl"));
+    toneMappingAgXPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/ToneMappingAgXPostFX.glsl"));
 }
 
 void ToneMappingFeature::AddRenderPasses(IRenderer& renderer, RenderContext& context){
@@ -30,6 +32,15 @@ void ToneMappingFeature::Execute(Scene& scene, RenderContext& context, RenderFra
     if(mode == Mode::Reinhard){
         toneMappingReinhardPass->SetFloat("exposure", exposure);
     }
+    if(mode == Mode::AgX){
+        constexpr float inputMidGrey = 0.18f;
+        const float contrast = std::clamp(agxContrast, 0.5f, 3.0f);
+        const float midGrey = std::clamp(agxMidGrey, 0.10f, 0.30f);
+        const float toe = std::pow(inputMidGrey, contrast) * (1.0f - midGrey) / midGrey;
+        const float slope = contrast * midGrey * (1.0f - midGrey) / inputMidGrey;
+        toneMappingAgXPass->SetVector4("agxCurve", Vector4(contrast, midGrey, toe, slope));
+        pass = toneMappingAgXPass;
+    }
 
     //Graphics::DrawQuadPostProcessing(src, dst, *pass);
     Graphics::BeginFramebuffer(*data.dst);
@@ -40,7 +51,13 @@ void ToneMappingFeature::Execute(Scene& scene, RenderContext& context, RenderFra
 
 void ToneMappingFeature::OnGui(){
     cereal::ImGuiArchive ar;
-    ar(*this);
+    ar(CEREAL_NVP(enable), CEREAL_NVP(mode));
+    if(mode == Mode::AgX){
+        ImGui::SliderFloat("Contrast", &agxContrast, 0.5f, 3.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Mid Grey", &agxMidGrey, 0.10f, 0.30f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+    }else{
+        ar(CEREAL_NVP(exposure));
+    }
 }
 
 }

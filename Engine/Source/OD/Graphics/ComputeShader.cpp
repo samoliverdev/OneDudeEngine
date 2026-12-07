@@ -14,7 +14,7 @@ ComputeShader::ComputeShader(){
 }
 
 ComputeShader::~ComputeShader(){
-
+    if(graphicsDevice) graphicsDevice->ComputeShaderDestroy(*this);
 }
 
 bool ComputeShader::LoadFromFile(const std::string& path){

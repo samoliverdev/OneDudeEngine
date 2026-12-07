@@ -12,6 +12,7 @@ namespace OD{
 
 Camera CameraComponent::GetCamera(){ 
     camera.cpuOcclusionCulling = cpuOcclusionCulling;
+    camera.gpuHiZOcclusionCulling = gpuHiZOcclusionCulling;
     return camera; 
 }
 
@@ -91,19 +92,19 @@ void CameraComponent::OnGui(Entity& e, Scene& scene){
         "CameraProperties", ImGui::GlobalTableID, 2,
         ImGuiTableFlags_NoSavedSettings |
         ImGuiTableFlags_Resizable |                    // Permite redimensionar colunas manualmente
-        //ImGuiTableFlags_SizingStretchSame |            // Faz com que as colunas preencham o espaço igualmente
+        //ImGuiTableFlags_SizingStretchSame |            // Faz com que as colunas preencham o espaÃ§o igualmente
         ImGuiTableFlags_SizingStretchProp |
         ImGuiTableFlags_NoPadOuterX | 
         ImGuiTableFlags_BordersInnerV
     );
 
     // Configura as colunas com comportamento Unreal-like
-    //ImGui::TableSetupColumn("Property", ImGuiTableColumnFlags_None, 90.0f);  // Não usar WidthFixed!
+    //ImGui::TableSetupColumn("Property", ImGuiTableColumnFlags_None, 90.0f);  // NÃ£o usar WidthFixed!
     //ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);    // Stretch permite expandir o restante
     ImGui::TableSetupColumn("Property", ImGuiTableColumnFlags_WidthStretch, 1.0f);
     ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 1.0f);
 
-    // Função auxiliar para adicionar linha
+    // FunÃ§Ã£o auxiliar para adicionar linha
     auto AddTableRow = [&](const char* label, const char* id, auto&& renderControl) {
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
@@ -147,6 +148,10 @@ void CameraComponent::OnGui(Entity& e, Scene& scene){
     IMGUI_GlobalTableRow("CPU Occlusion Culling", {
         ImGui::Checkbox("##cpuOcclusionCulling", &cam.cpuOcclusionCulling);
         ImGui::SetItemTooltip("Requires a perspective camera and an x64 build.");
+    });
+    IMGUI_GlobalTableRow("GPU Hi-Z Occlusion Culling", {
+        ImGui::Checkbox("##gpuHiZOcclusionCulling", &cam.gpuHiZOcclusionCulling);
+        ImGui::SetItemTooltip("Experimental. Uses marked Mesh and Box occluders to cull GPU-driven opaque instances.");
     });
     IMGUI_GlobalTableRow("renderingPath", ImGui::DrawEnumCombo<RenderingPath>("##renderingPath", &cam.renderingPath));
     if(cam.type == CameraComponent::Type::Orthographic){

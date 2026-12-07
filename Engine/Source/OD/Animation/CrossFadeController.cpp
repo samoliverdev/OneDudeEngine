@@ -83,6 +83,19 @@ void CrossFadeController::FadeTo2(ClipT* target, float fadeTime) {
 }
 
 void CrossFadeController::Update(float dt){
+    Update(dt, true);
+}
+
+bool CrossFadeController::FinishesClip(float dt) const{
+    if(!stopNoLoopAnim || !clip) return false;
+    for(const auto& target: targets){
+        if(target.elapsed >= target.duration)
+            return !target.clip->GetLooping() && target.time + dt >= target.clip->GetEndTime();
+    }
+    return !clip->GetLooping() && time + dt >= clip->GetEndTime();
+}
+
+void CrossFadeController::Update(float dt, bool samplePose){
     internalTime += dt;
     if(clip == nullptr || !wasSkeletonSet) return;
 
@@ -91,7 +104,6 @@ void CrossFadeController::Update(float dt){
         if(targets[i].elapsed >= targets[i].duration){
             clip = targets[i].clip;
             time = targets[i].time;
-            pose = targets[i].pose;
             targets.erase(targets.begin() + i);
             break;
         }
@@ -102,10 +114,14 @@ void CrossFadeController::Update(float dt){
     }*/
 
     numTargets = targets.size();
-    pose = skeleton.GetRestPose();
-
     Transform currRoot;
-    time = clip->Sample(pose, time + dt, rootMotionIndex, rootMotionPosMask, &currRoot);
+    if(samplePose){
+        pose = skeleton.GetRestPose();
+        time = clip->Sample(pose, time + dt, rootMotionIndex, rootMotionPosMask, &currRoot);
+    } else {
+        time = clip->AdjustTimeToFitRange(time + dt);
+        currRoot = clip->SampleRootMotion(skeleton.GetRestPose(), time, rootMotionIndex, rootMotionPosMask);
+    }
 
     float newTime = time;
     bool looped = clip->GetLooping() && newTime < prevTime; // wrapped end → start
@@ -122,8 +138,12 @@ void CrossFadeController::Update(float dt){
 
     for(unsigned int i = 0; i < numTargets; i++){
         CrossFadeTarget& target = targets[i];
-        target.time = target.clip->Sample(target.pose, target.time + dt, rootMotionIndex, rootMotionPosMask);
         target.elapsed += dt;
+        if(!samplePose){
+            target.time = target.clip->AdjustTimeToFitRange(target.time + dt);
+            continue;
+        }
+        target.time = target.clip->Sample(target.pose, target.time + dt, rootMotionIndex, rootMotionPosMask);
         float t = target.elapsed / target.duration;
         if(t > 1.0f){ t = 1.0f; }
         Blend(pose, pose, target.pose, t, -1);

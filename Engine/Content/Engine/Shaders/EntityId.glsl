@@ -1,7 +1,7 @@
 #pragma BeginPassDef
     Name MainPass
     SupportInstancing false
-    DrawType _ SKINNED
+    DrawType _ SKINNED SKINNED2
     RenderPass EntityId
 #pragma EndPassDef
 

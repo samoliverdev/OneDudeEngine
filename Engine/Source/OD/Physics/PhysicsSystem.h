@@ -24,6 +24,7 @@ namespace OD{
 class Mesh;
 
 struct SkinnedModelRendererComponent;
+struct VehiclePhysicData;
 
 //struct PhysicObject;
 //struct JointObject;
@@ -800,11 +801,15 @@ struct OD_API VehiclePhysic{
     float brakeInput = 0;
     float handBrakeInput = 0;
 
-    bool handleDebugInputs = false;
-    float previousForward = 0;
+    // Runtime handling adjustments used by the wheeled controller.
+    float clutchReleaseTime = 0.30f;
+    float gearSwitchTime = 0.50f;
+    float driveTorqueScale = 1.0f;
+    float rearLateralGripScale = 1.0f;
 
     Transform GetWheelWorldTransform(int wheelIndex, Vector3 up, Vector3 right);
     Transform GetWheelLocalTransform(int wheelIndex, Vector3 up, Vector3 right);
+    void SetHardRollLimitEnabled(bool enabled);
 
     VehiclePhysic() = default;
 
@@ -841,7 +846,25 @@ struct OD_API VehiclePhysic{
     });*/
 
 private:
-    class VehiclePhysicData* data = nullptr;
+    bool handleDebugInputs = false; // Serialized for compatibility with existing scenes and prefabs.
+    bool hardRollLimitEnabled = true;
+    struct RuntimeData{
+        VehiclePhysicData* pointer = nullptr;
+
+        RuntimeData() = default;
+        // A copy belongs to a different entity or scene. Assignment keeps
+        // any live handle already associated with the destination.
+        RuntimeData(const RuntimeData&) {}
+        RuntimeData& operator=(const RuntimeData&){ return *this; }
+        RuntimeData(RuntimeData&& other) noexcept: pointer(other.pointer){ other.pointer = nullptr; }
+        RuntimeData& operator=(RuntimeData&& other) noexcept{
+            if(this != &other){
+                pointer = other.pointer;
+                other.pointer = nullptr;
+            }
+            return *this;
+        }
+    } runtimeData;
 };
 
 // Add to a static or kinematic body in Jolt to suppress impacts at or above minClosingSpeed.
@@ -907,6 +930,10 @@ struct OD_API PhysicsSystem: public System{
 
     void _PostPhysicsUpdate(bool onlyPostSync, bool canInterpolate);
 #if defined(OD_PHYSICS_BACKEND_JOLT)
+    // Called by Jolt worker threads during contact processing. Keep the callback read-only.
+    using ImpactYieldOverride = bool(*)(const entt::registry&, Entity hitter, Entity target);
+    void SetImpactYieldOverride(ImpactYieldOverride callback) { impactYieldOverride = callback; }
+
     void UpdateHipsMotor(RagdollComponent& ragdoll, SkinnedModelRendererComponent& skinned, TransformComponent& trans, JPH::BodyInterface& bodyInterface);
 #endif
 
@@ -973,6 +1000,7 @@ private:
     void RemoveJoint(Entity entity, JointComponent& c);
     void SetJointsAsDirtyIfBodyIsDirty(Entity e);
 #if defined(OD_PHYSICS_BACKEND_JOLT)
+    ImpactYieldOverride impactYieldOverride = nullptr;
     void SyncHeightmapColliders();
 #endif
 

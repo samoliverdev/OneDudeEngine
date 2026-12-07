@@ -1,6 +1,6 @@
 #pragma BeginPassDef
     Name DepthPass
-    DrawType _ SKINNED INSTANCING INSTANCINGMATRIX43 SKINNED2
+    DrawType _ SKINNED INSTANCING INSTANCINGMATRIX43 SKINNED2 INDIRECT INDIRECTSKINNED
     RenderPass DirectionalShadow OtherShadow
     CullFace BACK
     DepthTest LESS

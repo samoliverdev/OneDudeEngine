@@ -86,7 +86,7 @@ OD::Module* CreateMainModule(){
         return sceneSample.release();
     }
 
-    int i = 23; //10; //-1; //35;
+    int i = 10; //10; //-1; //35;
 
     #ifdef TestNewGPU_API
     i = 10; //34; //22; //10; //-4; //-3; //-2;

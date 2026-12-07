@@ -201,7 +201,7 @@ public:
     void RenderDataLoop(Scene& scene, std::function<void(RenderData&)> onReciveRenderData);
     void RenderDataLoop2(Scene& scene, std::function<void(RenderData&)> onReciveRenderData);
 
-    void UpdateRenderData(Scene& scene, RendererFeatureContext& passCtx);
+    void UpdateRenderData(Scene& scene, RendererFeatureContext& passCtx, int lodBiasPercent = 100);
     void RenderDataLoopNew(std::function<void(RenderData&)> onReciveRenderData);
 
     template<typename Func>
@@ -211,6 +211,13 @@ public:
                 //func(rd);
                 std::forward<Func>(func)(rd);
             }
+        }
+    }
+
+    template<typename Func>
+    void ForEachGpuCandidate(Func&& func) const{
+        for(size_t chunk = 0; chunk < gpuCandidates.chunk_count(); ++chunk){
+            for(size_t index: gpuCandidates[chunk]) func(renderData[chunk][index]);
         }
     }
 
@@ -344,7 +351,7 @@ private:
     //Scene* scene;
 
     ChunkedVector<RenderData> renderData;
-
+    ChunkedVector<size_t> gpuCandidates;
     Ref<ComputeShader> screenSpaceShadow = nullptr;
     Ref<UniformBuffer> screenSpaceShadowData = nullptr;
     Ref<Framebuffer> screenSpaceShadowOutput = nullptr;

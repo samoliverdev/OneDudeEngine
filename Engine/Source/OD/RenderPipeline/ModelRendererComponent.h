@@ -1,4 +1,5 @@
 #pragma once
+#include "SkinnedPalette.h"
 #include "OD/Defines.h"
 #include "OD/Graphics/Culling.h"
 #include "OD/Graphics/Model.h"
@@ -19,9 +20,27 @@ struct OD_API StaticRendererComponent{
         Matrix4 m;
         AABB aabb;
         bool isDirt = true;
+        int gpuBindPoseIndex = -1;
     };
     StaticData meshData;
     AlignedVector<StaticData> staticDatas;
+    struct GpuSource{
+        uint32_t resource = INVALID_RESOURCE_ID;
+        uint32_t revision = 0;
+        Vector3 center = Vector3Zero;
+        Vector3 extents = Vector3Zero;
+
+        bool Update(uint32_t id, uint32_t version, const AABB& bounds){
+            if(resource == id && revision == version && center == bounds.center && extents == bounds.extents) return false;
+            resource = id;
+            revision = version;
+            center = bounds.center;
+            extents = bounds.extents;
+            return true;
+        }
+    };
+    GpuSource gpuMeshSource;
+    GpuSource gpuModelSource;
 
     StaticRendererComponent() = default;
     StaticRendererComponent(const StaticRendererComponent&) {}
@@ -29,6 +48,8 @@ struct OD_API StaticRendererComponent{
         if(this != &other){
             meshData = {};
             staticDatas.clear();
+            gpuMeshSource = {};
+            gpuModelSource = {};
         }
         return *this;
     }
@@ -70,6 +91,11 @@ struct OD_API ModelRendererComponent{
 
     OccluderType occluderType = OccluderType::Off;
     OccluderBox occluderBox;
+
+    bool useLods = false;
+    // Minimum screen height in tenths of a percent (500 = 50%). The last level extends to zero.
+    std::vector<int> lodThresholdsPermille;
+    Vector2 GetLodRange(int level) const;
 
     static void OnGui(Entity& e, Scene& scene);
 
@@ -113,8 +139,9 @@ struct OD_API ModelRendererComponent{
         ArchiveDumpNamed(ar, "customShadowPass", _customShadowPass);
         ArchiveDumpNVP(ar, occluderType);
         ArchiveDumpNVP(ar, occluderBox);
+        SerializeLods(ar);
 
-        if(GetRenderTargetVisibility().size() != model->renderTargets.size()){
+        if(model && GetRenderTargetVisibility().size() != model->renderTargets.size()){
             renderTargetVisibility.resize(model->renderTargets.size());
             for(int i = 0; i < renderTargetVisibility.size(); i++){
                 renderTargetVisibility[i] = true;
@@ -122,6 +149,20 @@ struct OD_API ModelRendererComponent{
         }
     }
 protected:
+    void DrawLodControls();
+    int GetLodThresholdPermille(size_t index) const;
+
+    template<class Archive> void SerializeLods(Archive& ar){
+        if constexpr(Archive::is_loading::value){
+            useLods = false;
+            lodThresholdsPermille.clear();
+        }else if(!useLods && lodThresholdsPermille.empty()){
+            return;
+        }
+        ArchiveDumpNVP(ar, useLods);
+        ArchiveDumpNVP(ar, lodThresholdsPermille);
+    }
+
     AABB boundingVolume;
     std::vector<bool> renderTargetVisibility;
     std::vector<Ref<Material>> materialsOverride;
@@ -131,7 +172,7 @@ protected:
     bool boundingVolumeIsDirty = true;
 };
 
-struct OD_API SkinnedModelRendererComponent: public ModelRendererComponent{
+struct OD_API SkinnedModelRendererComponent: public ModelRendererComponent, public SkinnedPalette{
     friend class StandRenderPipeline;
     friend class RenderContext;
     
@@ -141,8 +182,6 @@ struct OD_API SkinnedModelRendererComponent: public ModelRendererComponent{
     std::vector<Entity> skeletonEntities;
     std::vector<Entity> skeletonEntities2;
     std::vector<int> skeletonSockets;
-    Ref<UniformBuffer> skinnedData = nullptr;
-    bool useSkinnedData = false;
     bool postUpdatePosePalette = false;
     bool updateWhenOffscreen = false;
 
@@ -181,6 +220,7 @@ struct OD_API SkinnedModelRendererComponent: public ModelRendererComponent{
 
         ResourceRefSerialize<Material> _customShadowPass(customShadowPass);
         ArchiveDumpNamed(ar, "customShadowPass", _customShadowPass);
+        SerializeLods(ar);
     }
 };
 

@@ -41,6 +41,19 @@ public:
     virtual void Scissor(unsigned int x, unsigned int y, int w, int h) override;
 
     virtual void DrawMesh(Mesh& mesh, Material& shader, Matrix4 modelMatrix, PerDrawData* perDrawData) override;
+    bool SupportsGpuDrivenRendering() const override;
+    bool CanDrawGpuDrivenMesh(Mesh& mesh) override;
+    Ref<SubShader> ResolveIndirectShader(Material& material, int pass, const char* lightingMode, Shader::DrawType type) override;
+    Ref<ComputeShader> CreateGpuDrivenCullShader() override;
+    void ClearOccluderDepth(Framebuffer& depthSource) override;
+    Ref<GpuDepthPyramid> BuildGpuDepthPyramid(Framebuffer& depthSource, const Ref<GpuDepthPyramid>& previous) override;
+    void DispatchGpuDrivenCull(
+        ComputeShader& shader, ComputeBuffer& instances, ComputeBuffer& candidates,
+        ComputeBuffer& commands, ComputeBuffer& visibleIndices, const Frustum& frustum, uint32_t candidateCount,
+        const GpuDepthPyramid* occlusion = nullptr
+    ) override;
+    void DrawGpuDriven(ComputeBuffer& instances, ComputeBuffer& visibleIndices, ComputeBuffer& commands, const std::vector<IndirectMeshDraw>& draws, ComputeBuffer* bonePalettes) override;
+    void CopyUniformToStorage(UniformBuffer& source, ComputeBuffer& dest, size_t destOffset, size_t bytes) override;
     virtual void DrawMeshSkinned(Mesh& mesh, Material& shader, Matrix4 model, Matrix4* animMatrix, int count, PerDrawData* perDrawData) override;
     virtual void DrawMeshSkinned(Mesh& mesh, Material& shader, Matrix4 model, UniformBuffer* data, int count, PerDrawData* perDrawData) override;
     virtual void DrawMeshInstancing(Mesh& mesh, Material& shader, Matrix4* animMatrixs, int count) override;
@@ -181,6 +194,7 @@ public:
     virtual void ImGuiRenderDrawData(unsigned int x, unsigned int y, unsigned int w, unsigned int h) override;
 
     void BindMaterial(Material& mat, int drawType = 0);
+    void BindMaterial(Material& mat, SubShader& shader);
 
     void SetColorMask(Vector4 mask);
     void SetRenderMode(RenderMode mode);

@@ -173,5 +173,7 @@ int glCheckError_(const char *file, int line, std::function<void()> callback = n
 #define ShaderDataGL 
 #define MaterialDataGL
 #define UniformBufferDataGL
+#define ComputeBufferDataGL
+#define ComputeShaderDataGL
 
 #endif

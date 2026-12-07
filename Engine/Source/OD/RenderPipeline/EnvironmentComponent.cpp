@@ -61,6 +61,12 @@ void EnvironmentComponent::OnGui(Entity& e, Scene& scene){
 
     ImGui::Spacing();ImGui::Spacing();
 
+    float lodBias = environment.settings.lodBiasPercent / 100.0f;
+    if(ImGui::DragFloat("LOD Bias", &lodBias, 0.01f, 0.01f, 100.0f, "%.2fx", ImGuiSliderFlags_AlwaysClamp)){
+        environment.settings.lodBiasPercent = static_cast<int>(std::lround(lodBias * 100.0f));
+    }
+    ImGui::SetItemTooltip("Scales model screen height for all cameras. Above 1 keeps finer detail longer.");
+
     ImGui::DrawEnumCombo<ShadowQuality>("directionalshadowQuality", &environment.settings.directionalshadowQuality);
     ImGui::DrawEnumCombo<ShadowQuality>("othershadowQuality", &environment.settings.othershadowQuality);
     ImGui::DragFloat4("directinalShadowCascade", &environment.settings.directinalShadowCascade[0]);

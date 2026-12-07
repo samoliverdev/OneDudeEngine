@@ -1,4 +1,5 @@
 #include "OD/pch.h"
+#include "OD/Graphics/GraphicsDevice.h"
 #include "OD/Core/ResourceManager.h"
 #include "StandRenderPipeline.h"
 #include "OD/Core/Application.h"
@@ -165,6 +166,7 @@ void StandRenderPipelineModuleInit(){
     SceneManager::Get().RegisterCoreComponent<CameraComponent>("CameraComponent", "Renderer");
     SceneManager::Get().RegisterCoreComponent<LightComponent>("LightComponent", "Renderer");
     SceneManager::Get().RegisterCoreComponent<StaticRendererComponent>("StaticRendererComponent", "Renderer");
+    SceneManager::Get().RegisterCoreComponent<GpuDrivenRendererComponent>("GpuDrivenRendererComponent", "Renderer");
     SceneManager::Get().RegisterCoreComponent<MeshRendererComponent>("MeshRendererComponent", "Renderer");
     SceneManager::Get().RegisterCoreComponent<SkinnedMeshRendererComponent>("SkinnedMeshRendererComponent", "Renderer");
     SceneManager::Get().RegisterCoreComponent<SkinnedBoneSocket>("SkinnedBoneSocket", "Renderer");
@@ -344,6 +346,8 @@ void Shadows::AddRenderData(RenderData& data){
     if(data.HasFlag(RenderData::Flag::RenderShadow) == false) return;
     //TODO: Check Split data Culling
 
+    Assert(data.HasFlag(RenderData::Flag::GpuDrivenCandidate) == false);
+
     ShadowDrawingSettings s = {};
     s.renderQueueRange = RenderQueueRange::All;
     s.sortType = SortType::None;
@@ -372,7 +376,8 @@ void Shadows::AddRenderData(RenderData& data){
     } 
 }
 
-void Shadows::Render(){
+void Shadows::Render(GpuDrivenRenderer* indirect){
+    indirectShadows = indirect;
     OD_PROFILE_SCOPE("Shadows::Render");
 
     //if(shadowedDirectionalLightCount > 0) 
@@ -419,7 +424,14 @@ void Shadows::RenderDirectionalShadows(){
     for(int i = 0; i < shadowedDirectionalLightCount; i++){
         for(int j = 0; j < settings.directional.cascadeCount; j++){
             context->BeginDrawShadow(*context->GetDirectionalShadowAtlas(), index);
+
+            Camera cam = {};
+            cam.projection = shadowDirectionalLightsSplits[index].projViewMatrix;
+            cam.view = Matrix4Identity;
+            Graphics::SetCamera(cam);
+
             context->DrawShadows(shadowDirectionalLightsBuffers[index], shadowDirectionalLightsSplits[index], shadowPass);
+            if(indirectShadows) indirectShadows->DrawShadows(shadowDirectionalLightsSplits[index].frustum);
             context->EndDrawShadow();
 
             index += 1;
@@ -468,6 +480,7 @@ void Shadows::RenderSpotShadows(int index, int split, int tileSize){
     ShadowedOtherLight light = shadowedOtherLights[index];
     context->BeginDrawShadow(*context->GetOtherShadowAtlas(), index);
     context->DrawShadows(shadowOtherLightsBuffers[index], shadowOtherLightsSplits[index], shadowPass);
+    if(indirectShadows) indirectShadows->DrawShadows(shadowOtherLightsSplits[index].frustum);
     context->EndDrawShadow();
 }
 
@@ -477,6 +490,7 @@ void Shadows::RenderPointShadows(int index, int split, int tileSize){
     for(int i = 0; i < 6; i++){
         context->BeginDrawShadow(*context->GetOtherShadowAtlas(), index+i);
         context->DrawShadows(shadowOtherLightsBuffers[index+i], shadowOtherLightsSplits[index+i], shadowPass);
+        if(indirectShadows) indirectShadows->DrawShadows(shadowOtherLightsSplits[index+i].frustum);
         context->EndDrawShadow();
     }
 }
@@ -816,18 +830,6 @@ void CameraRenderer::RenderPassNew(CameraRenderPass& inpass, RenderContext* rend
         CameraRenderer::Type type = renderingPath == RenderingPath::Deferred ?  CameraRenderer::Type::Deferred : CameraRenderer::Type::Forward;
 
         auto shouldCollectsForPass = [&](const RenderData& data){
-            /*if(pass.collectSettings.collectStatic == false && data.HasFlag(RenderData::Flag::IsStatic) == true) return; 
-            if(pass.collectSettings.collectDynamic == false && data.HasFlag(RenderData::Flag::IsStatic) == false) return; 
-            
-            if(pass.collectSettings.collectMesh == false && data.HasFlag(RenderData::Flag::FromMesh) == true) return;
-            if(pass.collectSettings.collectModel == false && data.HasFlag(RenderData::Flag::FromModel) == true) return; 
-            if(pass.collectSettings.collectSkinnedMesh == false && data.HasFlag(RenderData::Flag::FromSkinnedMesh) == true) return;
-            if(pass.collectSettings.collectSkinnedModel == false && data.HasFlag(RenderData::Flag::FromSkinnedModel) == true) return; 
-
-            if(pass.collectSettings.collectCluster == false && data.HasFlag(RenderData::Flag::FromCluster) == true) return; 
-            if(pass.collectSettings.collectParticle == false && data.HasFlag(RenderData::Flag::IsParticle) == true) return; 
-            if(pass.collectSettings.collectDecal == false && data.HasFlag(RenderData::Flag::IsDecal) == true) return;*/ 
-
             if((pass.cullingMask & LayerToMask(data.layer)) == 0) return false;
 
             const bool isStatic = data.HasFlag(RenderData::Flag::IsStatic);
@@ -836,12 +838,20 @@ void CameraRenderer::RenderPassNew(CameraRenderPass& inpass, RenderContext* rend
             return (data.flags & pass.collectSettings.rejectIfAny) == 0;
         };
 
+        gpuDrivenRenderer.Prepare(pass, shadows.GetDefaultShadowMaterial());
+        cameraOccluders.clear();
+        const bool collectGpuOccluders = camera.gpuHiZOcclusionCulling && !context->GetSettings().enableWireframe &&
+            gpuDrivenRenderer.HasCameraDraws();
         auto* occlusion = BeginCpuOcclusion();
-        if(occlusion){
-            OD_PROFILE_SCOPE("CPU Occlusion Culling::Rasterize");
+        if(occlusion || collectGpuOccluders){
+            OD_PROFILE_SCOPE("CameraRenderer::CollectOccluders");
+            uint32_t lastBoxEntity = UINT32_MAX;
             context->RenderDataLoopNew2([&](RenderData& data){
-                if(!data.HasFlag(RenderData::Flag::Occluder) || !shouldCollectsForPass(data)) return;
+                if(!data.HasFlag(RenderData::Flag::Occluder) || !shouldCollectsForPass(data) || !data.MatchesLod(camera)) return;
                 if(data.HasFlag(RenderData::Flag::BoxOccluder)){
+                    // A model's targets are contiguous within its render-data chunk.
+                    if(data.entityId == lastBoxEntity) return;
+                    lastBoxEntity = data.entityId;
                     auto& registry = scene->GetRegistry();
                     const auto entity = static_cast<entt::entity>(data.entityId);
                     const auto& box = registry.get<ModelRendererComponent>(entity).occluderBox;
@@ -853,30 +863,62 @@ void CameraRenderer::RenderPassNew(CameraRenderPass& inpass, RenderContext* rend
                     AABB bounds = transform_aabb_optimized_abs_center_extents(
                         AABB(box.center, halfSize.x, halfSize.y, halfSize.z), model
                     );
-                    if(bounds.isOnFrustum(camera.frustum)) occlusion->RasterizeBox(model, box.center, box.size);
+                    if(!bounds.isOnFrustum(camera.frustum)) return;
+                    if(occlusion) occlusion->RasterizeBox(model, box.center, box.size);
+                    if(collectGpuOccluders){
+                        Vector3 size = box.size;
+                        if(math::determinant(model) < 0) size.x = -size.x;
+                        cameraOccluders.push_back({nullptr, nullptr, model * math::translate(box.center) * math::scale(size)});
+                    }
                 }else if(data.aabb.isOnFrustum(camera.frustum)){
-                    occlusion->Rasterize(data);
+                    if(occlusion) occlusion->Rasterize(data);
+                    if(collectGpuOccluders){
+                        auto& resources = ResourceManager::Get();
+                        Mesh* mesh = resources.GetAllocatorView<Mesh>()->Get(data.targetMesh);
+                        Material* mat = resources.GetAllocatorView<Material>()->Get(data.targetMaterial);
+                        if(!mesh || !mat || mesh->drawMode != MeshDrawMode::TRIANGLES || mat->MainPass() < 0) return;
+                        const auto& shader = mat->CurrentShader(mat->MainPass()).drawTypes[0];
+                        if(!shader || shader->IsBlend() || !shader->IsDepthMask() ||
+                           (shader->GetDepthTest() != DepthTest::LESS && shader->GetDepthTest() != DepthTest::LESS_EQUAL)) return;
+                        cameraOccluders.push_back({mesh, mat, data.targetMatrix});
+                    }
                 }
             });
         }
 
-        auto collectForPass = [&](RenderData& data){
-            if(!shouldCollectsForPass(data)) return;
-            AddRenderData(data, type, camera.frustum, occlusion);
-            if(pass.settings.drawShadow){
-                shadows.AddRenderData(data);
-            } 
+        auto collectForPass = [&](RenderData& data, bool allowGpuOwnership){
+            if(!shouldCollectsForPass(data) || !data.MatchesLod(camera)) return;
+            const bool gpuOwnsOpaque = allowGpuOwnership && data.HasFlag(RenderData::Flag::GpuDrivenCandidate) && gpuDrivenRenderer.OwnsOpaqueDraw(data);
+            AddRenderData(data, type, camera.frustum, occlusion, gpuOwnsOpaque);
         };
-        context->RenderDataLoopNew2(collectForPass);
-        std::vector<RenderData> cameraFeatureData;
-        for(auto* feature:passCtx->cachedRenderFeatures){
-            if(feature->enable) if(auto* cameraFeature=dynamic_cast<CameraRenderDataFeature*>(feature))
-                cameraFeature->OnCollectCameraRenderData(*scene,*context,camera,cameraFeatureData);
+        {
+            OD_PROFILE_SCOPE("CameraRenderer::CollectCpuDraws");
+            context->RenderDataLoopNew2([&](RenderData& data){ collectForPass(data, true); });
         }
-        for(auto& data:cameraFeatureData) collectForPass(data);
+        auto collectShadow = [&](RenderData& data, bool allowGpuOwnership){
+            if(!data.HasFlag(RenderData::Flag::RenderShadow) || !shouldCollectsForPass(data) || !data.MatchesLod(camera)) return;
+            const bool gpuOwnsShadow = allowGpuOwnership && data.HasFlag(RenderData::Flag::GpuDrivenCandidate) && gpuDrivenRenderer.OwnsShadowDraw(data);
+            if(!gpuOwnsShadow) shadows.AddRenderData(data);
+        };
+        if(pass.settings.drawShadow){
+            OD_PROFILE_SCOPE("CameraRenderer::CollectCpuShadows");
+            context->RenderDataLoopNew2([&](RenderData& data){ collectShadow(data, true); });
+        }
+        {
+            OD_PROFILE_SCOPE("CameraRenderer::CollectFeatureDraws");
+            std::vector<RenderData> cameraFeatureData;
+            for(auto* feature:passCtx->cachedRenderFeatures){
+                if(feature->enable) if(auto* cameraFeature=dynamic_cast<CameraRenderDataFeature*>(feature))
+                    cameraFeature->OnCollectCameraRenderData(*scene,*context,camera,cameraFeatureData);
+            }
+            for(auto& data:cameraFeatureData){
+                collectForPass(data, false);
+                if(pass.settings.drawShadow) collectShadow(data, false);
+            }
+        }
     }
 
-    shadows.Render();
+    shadows.Render(pass.settings.drawShadow ? &gpuDrivenRenderer : nullptr);
     lighting.UpdateGlobalShaders();
     renderContext->SetCustomFinalColor(pass.target, pass.targetFace);
     RenderVisibleGeometryNew(environmentSettings);
@@ -897,7 +939,7 @@ void CameraRenderer::Render(Camera inCam, RenderContext* inRenderContext, Shadow
     // ----------- Build Render Datas Loop ----------- 
     // Get All RenderData and Building CommandsBuffer to Post Renderer
     // Building the Render Graph
-    RunRenderDataLoop();
+    RunRenderDataLoop(environmentSettings.lodBiasPercent);
     
     // ----------- Rendering ------------
     shadows.Render();
@@ -905,7 +947,7 @@ void CameraRenderer::Render(Camera inCam, RenderContext* inRenderContext, Shadow
     RenderVisibleGeometry(environmentSettings);
 }
 
-void CameraRenderer::RunRenderDataLoop(){
+void CameraRenderer::RunRenderDataLoop(int lodBiasPercent){
     OD_PROFILE_SCOPE("CameraRenderer::RunRenderDataLoop");
 
     opaqueDrawTarget.Clean();
@@ -976,8 +1018,9 @@ void CameraRenderer::RunRenderDataLoop(){
         if(data.HasFlag(RenderData::Flag::RenderShadow) == true) shadows.AddRenderData(data); 
     });*/
 
-    context->UpdateRenderData(*scene, *passCtx);
+    context->UpdateRenderData(*scene, *passCtx, lodBiasPercent);
     context->RenderDataLoopNew([&](RenderData& data){
+        if(!data.MatchesLod(camera)) return;
         AddRenderData(data, CameraRenderer::Type::Deferred, camera.frustum);
         //if(data.HasFlag(RenderData::Flag::RenderShadow) == true){
             shadows.AddRenderData(data);
@@ -1014,8 +1057,11 @@ CpuOcclusionCulling* CameraRenderer::BeginCpuOcclusion(){
 }
 
 void CameraRenderer::AddRenderData(
-    RenderData& data, CameraRenderer::Type type, const Frustum& frustum, const CpuOcclusionCulling* occlusion
+    RenderData& data, CameraRenderer::Type type, const Frustum& frustum,
+    const CpuOcclusionCulling* occlusion, bool gpuOwnsOpaque
 ){
+    // GPU-owned draws are already known to be opaque, with shadows collected separately.
+    if(gpuOwnsOpaque) return;
     if(!data.HasFlag(RenderData::Flag::AlwaysDraw)){
         if(!data.aabb.isOnFrustum(frustum)) return;
         constexpr uint32_t bypassOcclusion = RenderData::Flag::Occluder | RenderData::Flag::BoxOccluder | RenderData::Flag::IsDecal | RenderData::Flag::IsParticle;
@@ -1080,6 +1126,47 @@ glm::mat4 captureViews[] = {
     float InvDepthTextureSize[2];
 };*/
 
+void CameraRenderer::RasterizeGpuOccluders(){
+    if(cameraOccluders.empty() || camera.width <= 0 || camera.height <= 0) return;
+    OD_PROFILE_SCOPE("CameraRenderer::RasterizeGpuOccluders");
+    if(!occluderDepth){
+        FrameBufferSpecification spec{};
+        spec.width = camera.width;
+        spec.height = camera.height;
+        spec.depthAttachment.colorFormat = FramebufferTextureFormat::DEPTH_COMPONENT32F;
+        occluderDepth = CreateRef<Framebuffer>(spec);
+        occluderDepth->name = "Marked Occluder Depth";
+    }else{
+        occluderDepth->Resize(camera.width, camera.height);
+    }
+    if(!occluderDepth->IsValid()) return;
+    Graphics::BeginFramebuffer(*occluderDepth, false);
+    Graphics::GetGraphicsDevice()->ClearOccluderDepth(*occluderDepth);
+    for(const auto& draw: cameraOccluders){
+        if(draw.mesh){
+            // Run the material's regular vertex and fragment stages to preserve cutouts.
+            const int savedPass = draw.material->GetPass();
+            if(savedPass != draw.material->MainPass()) draw.material->SetPass(draw.material->MainPass());
+            Graphics::DrawMesh(*draw.mesh, *draw.material, draw.model);
+            if(savedPass != draw.material->MainPass()) draw.material->SetPass(savedPass);
+        }else{
+            if(!occluderBoxMesh){
+                occluderBoxMesh = ResourceManager::Get().Create<Mesh>();
+                occluderBoxMesh->vertices = {
+                    {-0.5f,-0.5f,-0.5f},{0.5f,-0.5f,-0.5f},{0.5f,0.5f,-0.5f},{-0.5f,0.5f,-0.5f},
+                    {-0.5f,-0.5f,0.5f},{0.5f,-0.5f,0.5f},{0.5f,0.5f,0.5f},{-0.5f,0.5f,0.5f}
+                };
+                occluderBoxMesh->indices = {0,2,1,0,3,2,4,5,6,4,6,7,0,4,7,0,7,3,
+                                            1,2,6,1,6,5,0,1,5,0,5,4,3,7,6,3,6,2};
+                occluderBoxMesh->Submit();
+            }
+            Graphics::DrawMesh(*occluderBoxMesh, *shadows.GetDefaultShadowMaterial(), draw.model);
+        }
+    }
+    gpuDrivenRenderer.CullWithHiZ(*occluderDepth, camera);
+    Graphics::EndFramebuffer();
+}
+
 void CameraRenderer::RenderVisibleGeometryNew(EnvironmentSettings& environmentSettings){
     OD_PROFILE_SCOPE("CameraRenderer::RenderVisibleGeometry");
     //OD_GPU_PROFILE_SCOPE("CameraRenderer::RenderVisibleGeometry");
@@ -1127,6 +1214,8 @@ void CameraRenderer::RenderVisibleGeometryNew(EnvironmentSettings& environmentSe
     context->pipelineDataBuffer->SetData(&context->pipelineData, sizeof(PipelineData), 0);
     Material::SetGlobalUniformBuffer("PipelineData", context->pipelineDataBuffer, 0);
 
+    RasterizeGpuOccluders();
+
     if(renderingPath == RenderingPath::Forward){
         context->CleanSSS();
         context->BeginForwardPass();
@@ -1134,6 +1223,7 @@ void CameraRenderer::RenderVisibleGeometryNew(EnvironmentSettings& environmentSe
         if(context->GetSettings().enableWireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
         
         context->DrawRenderersBuffer(opaqueDrawTarget, true);//TODO: Maybe remove sort on here
+        gpuDrivenRenderer.Draw();
         context->DrawRenderersBuffer(opaqueForwardOnlyDrawTarget, true);//TODO: Maybe remove sort on here
         
         if(context->GetSettings().enableWireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
@@ -1148,6 +1238,7 @@ void CameraRenderer::RenderVisibleGeometryNew(EnvironmentSettings& environmentSe
         context->BeginDeferredPass();
         //if(context->GetSettings().enableWireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
         context->DrawRenderersBuffer(opaqueDrawTarget, true, true);//TODO: Maybe remove sort on here
+        gpuDrivenRenderer.Draw();
         //if(context->GetSettings().enableWireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
         context->EndDeferredPass();
 
@@ -1224,6 +1315,7 @@ void CameraRenderer::RenderVisibleGeometryNew(EnvironmentSettings& environmentSe
         context->BeginForwardPass(false);
 
         context->DrawRenderersBuffer(opaqueForwardOnlyDrawTarget, true);
+        gpuDrivenRenderer.Draw(true);
         if(environmentSettings.environmentSky != EnvironmentSky::None) context->RenderSkyboxLater(*scene);
 
         context->DrawRenderersBuffer(blendDrawTarget, true);
@@ -1887,6 +1979,7 @@ void CameraRenderer::RenderEntityIds(Camera cam, RenderContext* renderContext){
     entityIdDrawSettings.renderQueueRange = RenderQueueRange::All;
     entityIdDrawSettings.sortType = SortType::None;
     context->RenderDataLoopNew2([&](RenderData& data){
+        if(!data.MatchesLod(cam)) return;
         AddRenderData(data, CameraRenderer::Type::EntityIdDraw, cam.frustum);
     });
 
@@ -1915,6 +2008,7 @@ void StandRenderPipeline::OnInit(Scene& scene){
 }
 
 void StandRenderPipeline::OnEnd(Scene& scene){
+    cameraRenderer.gpuDrivenRenderer.Reset();
     //delete renderContext;
 }
 
@@ -2112,7 +2206,8 @@ void StandRenderPipeline::RenderNew(Scene& scene){
         break;
     }
 
-    renderContext->UpdateRenderData(scene, passCtx);
+    renderContext->UpdateRenderData(scene, passCtx, environmentSettings->lodBiasPercent);
+    cameraRenderer.gpuDrivenRenderer.UpdateSources(*renderContext);
 
     //----------Scene Render-------------
     renderContext->Begin();

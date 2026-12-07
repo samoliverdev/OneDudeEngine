@@ -1,5 +1,6 @@
 #include "OD/pch.h"
 #include "UniformBuffer.h"
+#include <atomic>
 #include "OD/Core/ResourceManager.h"
 #include "Graphics.h"
 #include "GraphicsDevice.h"
@@ -67,7 +68,7 @@ bool UniformBuffer::IsValid(){
     glCheckError();*/ 
 //}
 
-void UniformBuffer::SetData(const void* data, size_t size, size_t offset){
+void UniformBuffer::Upload(const void* data, size_t size, size_t offset){
     #ifdef TestNewGPU_API
     Assert(data != nullptr);
     /*Assert(offset + size <= cpuData.size());
@@ -78,12 +79,34 @@ void UniformBuffer::SetData(const void* data, size_t size, size_t offset){
     graphicsDevice->UniformBufferSetData(*this, data, size, offset);
     #endif
 
-    /*Assert(IsValid() == true);
+}
 
-    glBindBuffer(GL_UNIFORM_BUFFER, rendererId);
-    glCheckError();
-    glBufferData(GL_UNIFORM_BUFFER, size, data, GL_DYNAMIC_DRAW);
-    glCheckError();*/
+static uint64_t NextBufferRevision(){
+    static std::atomic<uint64_t> nextRevision{1};
+    return nextRevision.fetch_add(1, std::memory_order_relaxed);
+}
+
+void UniformBuffer::SetData(const void* data, size_t size, size_t offset){
+    if(pendingUpload && (offset != 0 || size < staged.size())) FlushStagedData();
+    staged.clear();
+    pendingUpload = false;
+    Upload(data, size, offset);
+    contentRevision = NextBufferRevision();
+    writtenBytes = std::max(writtenBytes, offset + size);
+}
+
+void UniformBuffer::StageData(const void* data, size_t size){
+    staged.resize(size);
+    std::memcpy(staged.data(), data, size);
+    writtenBytes = size;
+    contentRevision = NextBufferRevision();
+    pendingUpload = true;
+}
+
+void UniformBuffer::FlushStagedData(){
+    if(!pendingUpload) return;
+    Upload(staged.data(), staged.size(), 0);
+    pendingUpload = false;
 }
 
 }

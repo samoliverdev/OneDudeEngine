@@ -26,6 +26,24 @@ struct OD_API AnimatorComponent{
     Layer& GetLayer(int layer);
     int LayerCount();
 
+    struct AnimationLod{
+        bool enabled = false;
+        int mediumDistance = 15, farDistance = 40;
+        int mediumFps = 30, farFps = 15;
+
+        int UpdateRate(float distanceSquared) const;
+
+        template<class Archive> void serialize(Archive& ar){
+            ArchiveDumpNVP(ar, enabled);
+            ArchiveDumpNVP(ar, mediumDistance);
+            ArchiveDumpNVP(ar, farDistance);
+            ArchiveDumpNVP(ar, mediumFps);
+            ArchiveDumpNVP(ar, farFps);
+        }
+    } animationLod;
+
+    bool HoldingLodPose() const { return enable && animationLod.enabled && holdingPose; }
+    float PoseDeltaTime(float frameDt) const { return enable && animationLod.enabled ? frameDt + heldTime : frameDt; }
     inline bool Enable(){ return enable; }
     inline void Enable(bool v){ enable = v; }
 
@@ -38,9 +56,23 @@ struct OD_API AnimatorComponent{
 
         ArchiveDumpNVP(ar, _toPlay);
         ArchiveDumpNVP(ar, testRootMotion);
+        if constexpr(Archive::is_loading::value){
+            animationLod = {};
+            previousRate = -1;
+            holdingPose = false;
+            samplePhase = 0;
+            heldTime = 0;
+            pendingTime = 0;
+        }
+        ArchiveDumpNVP(ar, animationLod);
     }
 
 private:
+    bool SchedulePose(int rate, float dt);
+    float samplePhase = 0;
+    float heldTime = 0, pendingTime = 0;
+    int previousRate = -1;
+    bool holdingPose = false;
     std::vector<Layer> layers = {{}};
     int toPlay = -1;
     std::string _toPlay = "";

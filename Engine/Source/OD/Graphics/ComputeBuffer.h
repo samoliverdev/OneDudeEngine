@@ -16,7 +16,7 @@ public:
     template<typename T> void GetData(T* data, unsigned int count){ GetData(data, sizeof(T) * count, 0); }
     size_t VRamUsage(){ return vramUsage; }
 private:
-    size_t vramUsage;
+    size_t vramUsage = 0;
     ComputeBufferDataGL;
 };
 

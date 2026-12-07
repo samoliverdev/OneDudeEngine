@@ -254,7 +254,7 @@ void PhysicsSystem::OnStart(Scene& inScene) {
     auto ragdolls = inScene.GetRegistry().view<RagdollComponent>();
     for (auto [e, ragdoll] : ragdolls.each()) { ragdoll.data = nullptr; ragdoll.isDirty = true; }
     auto vehicles = inScene.GetRegistry().view<VehiclePhysic>();
-    for (auto [e, vehicle] : vehicles.each()) vehicle.data = nullptr;
+    for (auto [e, vehicle] : vehicles.each()) vehicle.runtimeData.pointer = nullptr;
     auto heightmaps = inScene.GetRegistry().view<HeightmapColliderComponent>();
     for (auto [e, heightmap] : heightmaps.each()) heightmap.data = nullptr;
     hasStarted = true;
@@ -278,7 +278,7 @@ void PhysicsSystem::PrePhysicsUpdate(Scene& inScene) {
     }
     auto vehicles = registry.view<VehiclePhysic, RigidbodyComponent, TransformComponent, InfoComponent>();
     for (auto [entity, vehicle, rb, transform, info] : vehicles.each()) {
-        if (!vehicle.data && rb.data) AddVehicle(entity, vehicle, rb, transform, info);
+        if (!vehicle.runtimeData.pointer && rb.data) AddVehicle(entity, vehicle, rb, transform, info);
     }
     auto joints = registry.view<JointComponent, TransformComponent, InfoComponent>();
     for (auto [entity, joint, transform, info] : joints.each()) {
@@ -335,7 +335,7 @@ void PhysicsSystem::FixedPhysicsUpdate(Scene& inScene) {
     }
     auto vehicleView = inScene.GetRegistry().view<VehiclePhysic>();
     for (auto [entity, vehicle] : vehicleView.each()) {
-        auto* data = static_cast<VehiclePhysicData*>(vehicle.data);
+        auto* data = static_cast<VehiclePhysicData*>(vehicle.runtimeData.pointer);
         if (!data) continue;
         for (size_t i = 0; i < data->wheelJoints.size(); ++i) {
             const b3JointId joint = data->wheelJoints[i];
@@ -812,9 +812,13 @@ Vector3 JointComponent::GetWorldSpacePoint2Pos() {
     return FromB3Pos(b3Body_GetWorldPoint(body->body, ToB3(local)));
 }
 
+void VehiclePhysic::SetHardRollLimitEnabled(bool enabled) {
+    hardRollLimitEnabled = enabled;
+}
+
 Transform VehiclePhysic::GetWheelWorldTransform(int wheelIndex, Vector3, Vector3) {
     Transform out;
-    auto* data = static_cast<VehiclePhysicData*>(this->data);
+    auto* data = runtimeData.pointer;
     if (!data || wheelIndex < 0 || size_t(wheelIndex) >= data->wheelBodies.size()) return out;
     const b3WorldTransform transform = b3Body_GetTransform(data->wheelBodies[size_t(wheelIndex)]);
     out.Position(FromB3Pos(transform.p));
@@ -1053,15 +1057,15 @@ void PhysicsSystem::AddVehicle(Entity entity, VehiclePhysic& vehicle, RigidbodyC
         if (!B3_IS_NULL(joint)) { data->wheelJoints.push_back(joint); data->wheelBodies.push_back(wheelBody); }
         else b3DestroyBody(wheelBody);
     }
-    vehicle.data = data;
+    vehicle.runtimeData.pointer = data;
 }
 void PhysicsSystem::RemoveVehicle(Entity, VehiclePhysic& vehicle) {
-    auto* data = static_cast<VehiclePhysicData*>(vehicle.data);
+    auto* data = static_cast<VehiclePhysicData*>(vehicle.runtimeData.pointer);
     if (!data) return;
     for (auto joint : data->wheelJoints) if (!B3_IS_NULL(joint)) b3DestroyJoint(joint, true);
     for (auto body : data->wheelBodies) if (b3Body_IsValid(body)) b3DestroyBody(body);
     delete data;
-    vehicle.data = nullptr;
+    vehicle.runtimeData.pointer = nullptr;
 }
 void PhysicsSystem::OnRemoveRigidbody(entt::registry& r, entt::entity e) { if (auto* p = r.ctx().find<PhysicsSystem*>()) { auto& rb = r.get<RigidbodyComponent>(e); (*p)->RemoveRigidbody(e, rb); } }
 void PhysicsSystem::OnRemoveJoint(entt::registry& r, entt::entity e) { if (auto* p = r.ctx().find<PhysicsSystem*>()) { auto& c = r.get<JointComponent>(e); (*p)->RemoveJoint(e, c); } }

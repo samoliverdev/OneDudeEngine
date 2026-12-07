@@ -5,7 +5,6 @@
 #include "OD/Core/Application.h"
 #include "OD/Core/ImGui.h"
 #include "OD/Core/Time.h"
-#include "OD/Core/Input.h"
 #include "OD/Core/Instrumentor.h"
 #include "OD/Core/GlobalSettings.h"
 #include "OD/Scene/SceneManager.h"
@@ -865,11 +864,17 @@ Ref<MeshShapeData> CreateMeshShapeData(const std::vector<Vector3>& vertices, con
 	*/
 }
 
+struct VehiclePhysicData{
+	JPH::Ref<VehicleConstraint> vehicleConstraint;
+	float rearLateralGripScale = 1.0f;
+};
+
 struct PhysicsWorld{
     BPLayerInterfaceImpl broadPhaseLayerInterface;
     ObjectVsBroadPhaseLayerFilterImpl objectVsBroadPhaseLayerFilter;
     ObjectLayerPairFilterImpl objectVsObjectLayerFilter;
     JPH::PhysicsSystem physicsSystem;
+    std::unordered_map<Entity, std::unique_ptr<VehiclePhysicData>> vehicles;
 	//MyGroupFilter groupFilter;
 	JPH::Ref<MyGroupFilter> groupFilter;
 	MyContactListener* contactListener;
@@ -975,10 +980,15 @@ public:
 
 		if(yieldSettings){
 			const float closingSpeed = -math::dot(collision.relativeVelocity, collision.normal);
-			if(closingSpeed > 0.0f && closingSpeed >= yieldSettings->minClosingSpeed){
+			const Entity hitter = firstYields ? collision.e2 : collision.e1;
+			const Entity target = firstYields ? collision.e1 : collision.e2;
+			const bool forceYield = (closingSpeed > 0.0f || collision.penetrationDepth >= 0.0f) &&
+				physic->impactYieldOverride &&
+				physic->impactYieldOverride(registry, hitter, target);
+			if(forceYield || (closingSpeed > 0.0f && closingSpeed >= yieldSettings->minClosingSpeed)){
 				// Suppress the solver impulse for this contact and report the hit to gameplay.
 				ioSettings.mIsSensor = true;
-				collision.yieldingEntity = firstYields ? collision.e1 : collision.e2;
+				collision.yieldingEntity = target;
 				collision.impactVelocity = FromJolt(firstYields ? v2 : v1) * math::clamp(yieldSettings->velocityTransfer, 0.0f, 1.0f);
 			}
 		}
@@ -1052,11 +1062,6 @@ public:
 class JointObject{
 public:
 	Constraint* constraint = nullptr;
-};
-
-class VehiclePhysicData{
-public:
-	VehicleConstraint* vehicleConstraint = nullptr;
 };
 
 struct RagdollObject{
@@ -2462,17 +2467,8 @@ void RigidbodyComponent::Constraints(RigidbodyConstraints inconstraints){
 
 void PhysicsSystem::OnRemoveRigidbody(entt::registry& r, entt::entity e){
     RigidbodyComponent& rb = r.get<RigidbodyComponent>(e);
-    if(rb.data == nullptr) return;
-
-	if(r.any_of<VehiclePhysic>(e)){
-		OnRemoveVehicle(r, e);
-	}
-
     PhysicsSystem* physicsSystem = r.ctx().get<PhysicsSystem*>();
-	physicsSystem->RemoveRigidbody(e, rb);
-
-	rb.data = nullptr;
-	rb.isDirt = true;
+    physicsSystem->RemoveRigidbody(e, rb);
 }
 
 /*
@@ -3018,6 +3014,12 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
 }
 
 void PhysicsSystem::RemoveRigidbody(Entity entity, RigidbodyComponent& rb){
+	// The vehicle constraint references this body. Detach it on rebuilds as
+	// well as on entity destruction, before Jolt can release the body.
+	if(auto* vehicle = scene->GetRegistry().try_get<VehiclePhysic>(entity)){
+		RemoveVehicle(entity, *vehicle);
+	}
+
 	if(rb.data == nullptr) return;
 
 	SetJointsAsDirtyIfBodyIsDirty(entity);
@@ -3443,12 +3445,8 @@ void PhysicsSystem::SetJointsAsDirtyIfBodyIsDirty(Entity e){
 #pragma region VehiclePhysic
 
 void PhysicsSystem::OnRemoveVehicle(entt::registry& r, entt::entity e){
-	VehiclePhysic& rb = r.get<VehiclePhysic>(e);
-    if(rb.data == nullptr) return;
-
     PhysicsSystem* physicsSystem = r.ctx().get<PhysicsSystem*>();
-    physicsSystem->RemoveVehicle(e, rb);
-    delete rb.data;
+    physicsSystem->RemoveVehicle(e, r.get<VehiclePhysic>(e));
 }
 
 void PhysicsSystem::AddVehicle(Entity entity, VehiclePhysic& veh, RigidbodyComponent& c, TransformComponent& t, InfoComponent& info){
@@ -3465,7 +3463,6 @@ void PhysicsSystem::AddVehicle(Entity entity, VehiclePhysic& veh, RigidbodyCompo
 	const float half_vehicle_height = 0.2f;
 
 	const float			sInitialRollAngle = 0;
-	const float			sMaxRollAngle = DegreesToRadians(60.0f);
 	const float			sMaxSteeringAngle = DegreesToRadians(30.0f);
 	const int			sCollisionMode = 2;
 	const bool			sFourWheelDrive = false;
@@ -3507,12 +3504,14 @@ void PhysicsSystem::AddVehicle(Entity entity, VehiclePhysic& veh, RigidbodyCompo
 	float						mBrake = 0.0f;
 	float						mHandBrake = 0.0f;
 
-	veh.data = new VehiclePhysicData();
+	auto data = std::make_unique<VehiclePhysicData>();
 
 	// Create vehicle constraint
 	VehicleConstraintSettings vehicle;
 	vehicle.mDrawConstraintSize = 0.1f;
-	vehicle.mMaxPitchRollAngle = math::radians(veh.maxRollAngle); sMaxRollAngle;
+	if(veh.hardRollLimitEnabled){
+		vehicle.mMaxPitchRollAngle = math::radians(veh.maxRollAngle);
+	}
 
 	// Suspension direction
 	Vec3 front_suspension_dir = Vec3(Tan(sFrontSuspensionSidewaysAngle), -1, Tan(sFrontSuspensionForwardAngle)).Normalized();
@@ -3633,7 +3632,7 @@ void PhysicsSystem::AddVehicle(Entity entity, VehiclePhysic& veh, RigidbodyCompo
 		vehicle.mAntiRollBars[1].mStiffness = veh.antiRollBarsStiffness;
 	}
 
-	veh.data->vehicleConstraint = new VehicleConstraint(mCarBody, vehicle);
+	data->vehicleConstraint = new VehicleConstraint(mCarBody, vehicle);
 
 	float longMult = veh.longitudinalImpulseMultplier;
 	float latMult  = veh.lateralImpulseMultplier;
@@ -3641,36 +3640,59 @@ void PhysicsSystem::AddVehicle(Entity entity, VehiclePhysic& veh, RigidbodyCompo
 	// The vehicle settings were tweaked with a buggy implementation of the longitudinal tire impulses, this meant that PhysicsSettings::mNumVelocitySteps times more impulse
 	// could be applied than intended. To keep the behavior of the vehicle the same we increase the max longitudinal impulse by the same factor. In a future version the vehicle
 	// will be retweaked.
-	static_cast<WheeledVehicleController *>(veh.data->vehicleConstraint->GetController())->SetTireMaxImpulseCallback(
-		[longMult, latMult]
-		(uint, float &outLongitudinalImpulse, float &outLateralImpulse, float inSuspensionImpulse, float inLongitudinalFriction, float inLateralFriction, float, float, float){
+	static_cast<WheeledVehicleController *>(data->vehicleConstraint->GetController())->SetTireMaxImpulseCallback(
+		[longMult, latMult, vehicleData = data.get()]
+		(uint wheelIndex, float &outLongitudinalImpulse, float &outLateralImpulse, float inSuspensionImpulse, float inLongitudinalFriction, float inLateralFriction, float, float, float){
 			outLongitudinalImpulse = /*10.0f **/ longMult * inLongitudinalFriction * inSuspensionImpulse;
-			outLateralImpulse = /*2 **/ latMult * inLateralFriction * inSuspensionImpulse;
+			const float gripScale = wheelIndex >= 2 ? vehicleData->rearLateralGripScale : 1.0f;
+			outLateralImpulse = latMult * gripScale * inLateralFriction * inSuspensionImpulse;
 		}
 	);
 
 	//TODO: Add A enum to select the wheel collsion type
 	VehicleCollisionTester* vehicle_tester = new VehicleCollisionTesterRay(info.layer);
 	//VehicleCollisionTester* vehicle_tester = new  VehicleCollisionTesterCastCylinder(info.layer); 
-	veh.data->vehicleConstraint->SetVehicleCollisionTester(vehicle_tester);
+	data->vehicleConstraint->SetVehicleCollisionTester(vehicle_tester);
 
-	physicsWorld->physicsSystem.AddConstraint(veh.data->vehicleConstraint);
-	physicsWorld->physicsSystem.AddStepListener(veh.data->vehicleConstraint);
+	auto [entry, added] = physicsWorld->vehicles.emplace(entity, std::move(data));
+	if(!added) return;
+
+	veh.runtimeData.pointer = entry->second.get();
+	auto* constraint = entry->second->vehicleConstraint.GetPtr();
+	physicsWorld->physicsSystem.AddConstraint(constraint);
+	physicsWorld->physicsSystem.AddStepListener(constraint);
 }
 
 void PhysicsSystem::RemoveVehicle(Entity entity, VehiclePhysic& c){
-	physicsWorld->physicsSystem.RemoveStepListener(c.data->vehicleConstraint);
-	physicsWorld->physicsSystem.RemoveConstraint(c.data->vehicleConstraint);
+	// Unregister only the constraint owned by this world for this entity.
+	c.runtimeData.pointer = nullptr;
+	if(physicsWorld == nullptr) return;
+
+	auto entry = physicsWorld->vehicles.find(entity);
+	if(entry == physicsWorld->vehicles.end()) return;
+
+	auto* constraint = entry->second->vehicleConstraint.GetPtr();
+	physicsWorld->physicsSystem.RemoveStepListener(constraint);
+	physicsWorld->physicsSystem.RemoveConstraint(constraint);
+	physicsWorld->vehicles.erase(entry);
 }
 
 #pragma endregion
 
 #pragma region PhysicsSystem
 
-Transform VehiclePhysic::GetWheelWorldTransform(int wheelIndex, Vector3 up, Vector3 right){
-	if(data == nullptr) return Transform();
+void VehiclePhysic::SetHardRollLimitEnabled(bool enabled){
+	if(hardRollLimitEnabled == enabled) return;
+	hardRollLimitEnabled = enabled;
+	if(runtimeData.pointer != nullptr){
+		runtimeData.pointer->vehicleConstraint->SetMaxPitchRollAngle(enabled ? math::radians(maxRollAngle) : JPH_PI);
+	}
+}
 
-	Mat44 wheelmat = data->vehicleConstraint->GetWheelWorldTransform(wheelIndex, ToJolt(right), ToJolt(up));
+Transform VehiclePhysic::GetWheelWorldTransform(int wheelIndex, Vector3 up, Vector3 right){
+	if(runtimeData.pointer == nullptr) return Transform();
+
+	Mat44 wheelmat = runtimeData.pointer->vehicleConstraint->GetWheelWorldTransform(wheelIndex, ToJolt(right), ToJolt(up));
 	Transform out;
 	out.Position(FromJolt(wheelmat.GetTranslation()));
 	out.Rotation(FromJolt(wheelmat.GetQuaternion()));
@@ -3678,9 +3700,9 @@ Transform VehiclePhysic::GetWheelWorldTransform(int wheelIndex, Vector3 up, Vect
 }
 
 Transform VehiclePhysic::GetWheelLocalTransform(int wheelIndex, Vector3 up, Vector3 right){
-	if(data == nullptr) return Transform();
+	if(runtimeData.pointer == nullptr) return Transform();
 
-	Mat44 wheelmat = data->vehicleConstraint->GetWheelLocalTransform(wheelIndex, ToJolt(right), ToJolt(up));
+	Mat44 wheelmat = runtimeData.pointer->vehicleConstraint->GetWheelLocalTransform(wheelIndex, ToJolt(right), ToJolt(up));
 	Transform out;
 	out.Position(FromJolt(wheelmat.GetTranslation()));
 	out.Rotation(FromJolt(wheelmat.GetQuaternion()));
@@ -3967,7 +3989,7 @@ void PhysicsSystem::OnStart(Scene& scene){
 
 	auto vehicleView = scene.GetRegistry().view<VehiclePhysic>();
 	for(auto [e, comp]: vehicleView.each()){
-		comp.data = nullptr;
+		comp.runtimeData.pointer = nullptr;
 	}
 
 	//CreateTestBodies(physicsWorld->physicsSystem);
@@ -4853,6 +4875,31 @@ void PhysicsSystem::FixedPhysicsUpdate(Scene& inscene){
 	scene->RunAllTaskAndSync();
 
 	if(scene->Running() == true && skipUpdate == false){
+		// Apply the latest driver inputs before the vehicle constraints step.
+		auto vehicleView = scene->GetRegistry().view<VehiclePhysic, RigidbodyComponent>();
+		for(auto [entity, veh, rb] : vehicleView.each()){
+			if(rb.data == nullptr) continue;
+			auto entry = physicsWorld->vehicles.find(entity);
+			if(entry == physicsWorld->vehicles.end()) continue;
+			auto* data = entry->second.get();
+			veh.runtimeData.pointer = data;
+
+			auto* controller = static_cast<WheeledVehicleController*>(data->vehicleConstraint->GetController());
+			const bool handBrakePressed = veh.handBrakeInput > 0.0f && controller->GetHandBrakeInput() == 0.0f;
+			if(veh.rightInput != 0.0f || veh.forwardInput != 0.0f || veh.brakeInput != 0.0f || handBrakePressed){
+				bodyInterface.ActivateBody(rb.data->bodyID);
+			}
+
+			controller->GetEngine().mMaxTorque = veh.maxEngineTorque * veh.driveTorqueScale;
+			auto& transmission = controller->GetTransmission();
+			transmission.mClutchStrength = veh.clutchStrength;
+			transmission.mClutchReleaseTime = veh.clutchReleaseTime;
+			transmission.mSwitchTime = veh.gearSwitchTime;
+			data->rearLateralGripScale = veh.rearLateralGripScale;
+
+			controller->SetDriverInput(veh.forwardInput, veh.rightInput, veh.brakeInput, veh.handBrakeInput);
+		}
+
 		if(EnableInterpolation) PreInterpolate();
 
         physicsWorld->physicsSystem.Update(
@@ -4995,6 +5042,7 @@ void PhysicsSystem::_PostPhysicsUpdate(bool onlyPostSync, bool canInterpolate){
 	};
 
 	auto SyncRbToTrans = [&](RigidbodyComponent& rb, TransformComponent& trans){
+		OD_PROFILE_SCOPE("PostPhysics::RigidBodyTransformSync");
 		Assert(rb.data != nullptr);
 
 		RVec3 pos;
@@ -5014,17 +5062,120 @@ void PhysicsSystem::_PostPhysicsUpdate(bool onlyPostSync, bool canInterpolate){
 	};
 
 	if(onlyPostSync){
-		auto rbView = scene->GetRegistry().view<RigidbodyComponent, TransformComponent, InfoComponent>();
-		for(auto [e, rb, transform, info]: rbView.each()){
-			Assert(rb.data != nullptr);
+		{
+			OD_PROFILE_SCOPE("PostPhysics::RigidBodyScan");
+			auto rbView = scene->GetRegistry().view<RigidbodyComponent, TransformComponent, InfoComponent>();
+			for(auto [e, rb, transform, info]: rbView.each()){
+				Assert(rb.data != nullptr);
 
-			if(rb.data && (rb.GetType() == RigidbodyComponent::Type::Dynamic || rb.GetType() == RigidbodyComponent::Type::Kinematic)){
-				SyncRbToTrans(rb, transform);
+				if(rb.data && (rb.GetType() == RigidbodyComponent::Type::Dynamic || rb.GetType() == RigidbodyComponent::Type::Kinematic)){
+					SyncRbToTrans(rb, transform);
+				}
 			}
 		}
 
+		{
+			OD_PROFILE_SCOPE("PostPhysics::RagdollSetupAndQueue");
+			auto ragdollModelView = scene->GetRegistry().view<SkinnedModelRendererComponent, RagdollComponent, TransformComponent, InfoComponent>();
+			for(auto [entity, skinned, ragdoll, trans, info]: ragdollModelView.each()){
+				if(ragdoll.data != nullptr && scene->Running() == true && ragdoll.type == RagdollComponent::Type::Dynamic){
+					/*scene->GetTaskflow().emplace([&skinned, &ragdoll, &trans, &info, &bodyInterface, canInterpolate, SyncRagdollToPose, this](){
+						SyncRagdollToPose(skinned, ragdoll, trans, info, bodyInterface, canInterpolate);
+					});*/
+					scene->GetTaskflow().emplace(
+						_SyncRagdollToPose2{*scene, skinned, ragdoll, trans, info, bodyInterface, canInterpolate}
+					);
+				}
+			}
+		}
+
+		//Info: Just for safety
+		{
+			OD_PROFILE_SCOPE("PostPhysics::WaitForTasks");
+			scene->RunAllTaskAndSync();
+		}
+
+		return;
+	}
+
+	{
+		OD_PROFILE_SCOPE("PostPhysics::RigidBodyScan");
+		auto& registry = scene->GetRegistry();
+		auto rbView = registry.view<RigidbodyComponent, TransformComponent, InfoComponent>();
+		for(auto e: rbView){
+			auto& rb = rbView.get<RigidbodyComponent>(e);
+			const auto type = rb.GetType();
+
+			if(rb.shape.type == CollisionShape::Type::Mesh && rb.shape.meshData == nullptr){
+				if(auto* renderer = registry.try_get<ModelRendererComponent>(e)){
+					if(auto model = renderer->GetModel()){
+						OD_PROFILE_SCOPE("PostPhysics::MeshShapePreparation");
+						rb.shape.meshData = model->modelShapeData == nullptr ? CreateMeshShapeData(*model) : model->modelShapeData;
+					}
+				}
+			}
+
+			if(rb.isDirt){
+				OD_PROFILE_SCOPE("PostPhysics::RigidBodyRebuild");
+				RemoveRigidbody(e, rb);
+				AddRigidbody(e, rb, rbView.get<TransformComponent>(e), rbView.get<InfoComponent>(e));
+			} else if(type != RigidbodyComponent::Type::Disable && rb.data == nullptr){
+				LogError("Entity {}, {} Bugged", rbView.get<InfoComponent>(e).name, (uint32_t)e);
+				Assert(rb.data != nullptr);
+			}
+
+			if(rb.data && (type == RigidbodyComponent::Type::Dynamic || type == RigidbodyComponent::Type::Kinematic)){
+				SyncRbToTrans(rb, rbView.get<TransformComponent>(e));
+			}
+		}
+	}
+
+	{
+		OD_PROFILE_SCOPE("PostPhysics::MotorSetup");
+		auto rbMotorView = scene->GetRegistry().view<RigidbodyComponent, MotorTest, TransformComponent>();
+		for(auto [entity, rb, motor, trans]: rbMotorView.each()){
+			if(rb.data == nullptr) continue;
+			if(motor.inited == true) continue;
+
+			motor.inited = true;
+
+			JPH::HingeConstraintSettings settings;
+			settings.mPoint1 = settings.mPoint2 = ToJolt(trans.Position());   // pivot point
+			settings.mHingeAxis1 = settings.mHingeAxis2 = Vec3::sAxisY(); // Y axis
+
+			//settings.mMotorSettings.mFrequency = 60.0f; // stiffness
+			//settings.mMotorSettings.mDamping = 1.0f;   // damping
+			settings.mMotorSettings.mMinTorqueLimit = -10000.0f;
+			settings.mMotorSettings.mMaxTorqueLimit =  10000.0f;
+			settings.mMotorSettings.mSpringSettings.mFrequency = 120 * 3; //60.0f;
+			settings.mMotorSettings.mSpringSettings.mDamping = 0.5f; //1.0f;
+
+			BodyLockWrite lock(physicsWorld->physicsSystem.GetBodyLockInterfaceNoLock(), rb.data->bodyID);
+			JPH::Body& body = lock.GetBody();
+
+			JPH::Ref<JPH::HingeConstraint> hinge = static_cast<JPH::HingeConstraint*>(settings.Create(body, JPH::Body::sFixedToWorld));
+
+			hinge->SetMotorState(EMotorState::Velocity);
+			hinge->SetTargetAngularVelocity(JPH::DegreesToRadians(90.0f * 5));
+			physicsWorld->physicsSystem.AddConstraint(hinge);
+		}
+	}
+
+	{
+		OD_PROFILE_SCOPE("PostPhysics::RagdollSetupAndQueue");
 		auto ragdollModelView = scene->GetRegistry().view<SkinnedModelRendererComponent, RagdollComponent, TransformComponent, InfoComponent>();
 		for(auto [entity, skinned, ragdoll, trans, info]: ragdollModelView.each()){
+			if(ragdoll.isDirty && skinned.GetModel() != nullptr){
+				RemoveRagdoll(entity, ragdoll);
+				AddRagdoll(entity, ragdoll, trans, info, skinned);
+			}
+		
+			if(ragdoll.type != RagdollComponent::Type::Dynamic && skinned.finalPose.Size() > 0 && ragdoll.type != RagdollComponent::Type::Disable){
+				scene->GetTaskflow().emplace([&](){
+					SyncPoseToRagdoll(skinned, ragdoll, trans, bodyInterface);
+				});
+			}
+		
 			if(ragdoll.data != nullptr && scene->Running() == true && ragdoll.type == RagdollComponent::Type::Dynamic){
 				/*scene->GetTaskflow().emplace([&skinned, &ragdoll, &trans, &info, &bodyInterface, canInterpolate, SyncRagdollToPose, this](){
 					SyncRagdollToPose(skinned, ragdoll, trans, info, bodyInterface, canInterpolate);
@@ -5034,197 +5185,33 @@ void PhysicsSystem::_PostPhysicsUpdate(bool onlyPostSync, bool canInterpolate){
 				);
 			}
 		}
-
-		//Info: Just for safety
-		scene->RunAllTaskAndSync();
-
-		return;
 	}
 
-	auto rbModelView = scene->GetRegistry().view<RigidbodyComponent, ModelRendererComponent, TransformComponent>();
-    for(auto e: rbModelView){
-		RigidbodyComponent& rb = rbModelView.get<RigidbodyComponent>(e);
-        TransformComponent& transform = rbModelView.get<TransformComponent>(e);
-        ModelRendererComponent& mesh = rbModelView.get<ModelRendererComponent>(e);
+	{
+		OD_PROFILE_SCOPE("PostPhysics::JointUpdate");
+		auto jointView = scene->GetRegistry().view<JointComponent, TransformComponent, InfoComponent>();
+		for(auto [entity, joint, trans, info]: jointView.each()){
+			if(joint.isDirty){
+				//TODO: Review this later, i dont know is the best way to avoid create invalid joint
+				if(!scene->IsValid(joint.bodyA) || !scene->IsValid(joint.bodyB)) continue;
 
-		if(rb.shape.type == CollisionShape::Type::Mesh && rb.shape.meshData == nullptr){
-			rb.shape.meshData = mesh.GetModel()->modelShapeData == nullptr ? CreateMeshShapeData(*mesh.GetModel()) : mesh.GetModel()->modelShapeData;
-		}
-	}
-
-	/*auto rbMeshView = scene->GetRegistry().view<RigidbodyComponent, MeshRendererComponent, TransformComponent>();
-    for(auto e: rbMeshView){
-		RigidbodyComponent& rb = rbMeshView.get<RigidbodyComponent>(e);
-        TransformComponent& transform = rbMeshView.get<TransformComponent>(e);
-        MeshRendererComponent& mesh = rbMeshView.get<MeshRendererComponent>(e);
-	}*/
-
-    auto rbView = scene->GetRegistry().view<RigidbodyComponent, TransformComponent, InfoComponent>();
-    for(auto e: rbView){
-        RigidbodyComponent& rb = rbView.get<RigidbodyComponent>(e);
-        TransformComponent& transform = rbView.get<TransformComponent>(e);
-        InfoComponent& info = rbView.get<InfoComponent>(e);
-
-		if(rb.type != RigidbodyComponent::Type::Disable && rb.isDirt == false && rb.data == nullptr){
-			LogError("Entity {}, {} Bugged", info.name, (uint32_t)e);
-			Assert(rb.data != nullptr);
-		}
-
-		//if(rb.isDirt){
-		if(rb.isDirt){
-			//Assert(rb.data == nullptr);
-			RemoveRigidbody(e, rb);
-			AddRigidbody(e, rb, transform, info);
-		}
-
-        //Assert(rb.data != nullptr);//This is true now becose i can have none rigidbody type
-
-        if(rb.data && (rb.GetType() == RigidbodyComponent::Type::Dynamic || rb.GetType() == RigidbodyComponent::Type::Kinematic)){
-            SyncRbToTrans(rb, transform);
-        }
-    }
-
-	auto rbMotorView = scene->GetRegistry().view<RigidbodyComponent, MotorTest, TransformComponent>();
-	for(auto [entity, rb, motor, trans]: rbMotorView.each()){
-		if(rb.data == nullptr) continue;
-		if(motor.inited == true) continue;
-
-		motor.inited = true;
-
-		JPH::HingeConstraintSettings settings;
-		settings.mPoint1 = settings.mPoint2 = ToJolt(trans.Position());   // pivot point
-		settings.mHingeAxis1 = settings.mHingeAxis2 = Vec3::sAxisY(); // Y axis
-
-		//settings.mMotorSettings.mFrequency = 60.0f; // stiffness
-		//settings.mMotorSettings.mDamping = 1.0f;   // damping
-		settings.mMotorSettings.mMinTorqueLimit = -10000.0f;
-		settings.mMotorSettings.mMaxTorqueLimit =  10000.0f;
-		settings.mMotorSettings.mSpringSettings.mFrequency = 120 * 3; //60.0f;
-		settings.mMotorSettings.mSpringSettings.mDamping = 0.5f; //1.0f;
-
-		BodyLockWrite lock(physicsWorld->physicsSystem.GetBodyLockInterfaceNoLock(), rb.data->bodyID);
-		JPH::Body& body = lock.GetBody();
-
-		JPH::Ref<JPH::HingeConstraint> hinge = static_cast<JPH::HingeConstraint*>(settings.Create(body, JPH::Body::sFixedToWorld));
-
-		hinge->SetMotorState(EMotorState::Velocity);
-		hinge->SetTargetAngularVelocity(JPH::DegreesToRadians(90.0f * 5));
-		physicsWorld->physicsSystem.AddConstraint(hinge);
-	}
-
-	auto ragdollModelView = scene->GetRegistry().view<SkinnedModelRendererComponent, RagdollComponent, TransformComponent, InfoComponent>();
-	for(auto [entity, skinned, ragdoll, trans, info]: ragdollModelView.each()){
-		if(ragdoll.isDirty && skinned.GetModel() != nullptr){
-			RemoveRagdoll(entity, ragdoll);
-			AddRagdoll(entity, ragdoll, trans, info, skinned);
-		}
-		
-		if(ragdoll.type != RagdollComponent::Type::Dynamic && skinned.finalPose.Size() > 0 && ragdoll.type != RagdollComponent::Type::Disable){
-			scene->GetTaskflow().emplace([&](){
-				SyncPoseToRagdoll(skinned, ragdoll, trans, bodyInterface);
-			});
-		}
-		
-		if(ragdoll.data != nullptr && scene->Running() == true && ragdoll.type == RagdollComponent::Type::Dynamic){
-			/*scene->GetTaskflow().emplace([&skinned, &ragdoll, &trans, &info, &bodyInterface, canInterpolate, SyncRagdollToPose, this](){
-				SyncRagdollToPose(skinned, ragdoll, trans, info, bodyInterface, canInterpolate);
-			});*/
-			scene->GetTaskflow().emplace(
-				_SyncRagdollToPose2{*scene, skinned, ragdoll, trans, info, bodyInterface, canInterpolate}
-			);
-		}
-	}
-
-
-	auto jointView = scene->GetRegistry().view<JointComponent, TransformComponent, InfoComponent>();
-	for(auto [entity, joint, trans, info]: jointView.each()){
-		if(joint.isDirty){
-			//TODO: Review this later, i dont know is the best way to avoid create invalid joint
-			if(!scene->IsValid(joint.bodyA) || !scene->IsValid(joint.bodyB)) continue;
-
-			joint.isDirty = false;
-			RemoveJoint(entity, joint);
-			AddJoint(scene, entity, joint, trans, info);
-		}
-	}
-
-	auto vehicleView = scene->GetRegistry().view<VehiclePhysic, RigidbodyComponent, TransformComponent, InfoComponent>();
-	for(auto [entity, veh, rb, trans, info]: vehicleView.each()){
-		if(rb.data != nullptr && veh.data == nullptr){
-			AddVehicle(entity, veh, rb, trans, info);
-		}
-
-		static bool sLimitedSlipDifferentials = true;
-
-		if(rb.data != nullptr && veh.data != nullptr){
-			BodyLockWrite lock(physicsWorld->physicsSystem.GetBodyLockInterfaceNoLock(), rb.data->bodyID);
-			if(!lock.Succeeded()) continue;
-
-			Body& mCarBody = lock.GetBody();
-
-			// On user input, assure that the car is active
-			if(veh.rightInput != 0.0f || veh.forwardInput != 0.0f || veh.brakeInput != 0.0f || veh.brakeInput != 0.0f)
-				bodyInterface.ActivateBody(mCarBody.GetID());
-
-			WheeledVehicleController *controller = static_cast<WheeledVehicleController *>(veh.data->vehicleConstraint->GetController());
-
-			// Update vehicle statistics
-			controller->GetEngine().mMaxTorque = veh.maxEngineTorque;// sMaxEngineTorque;
-			controller->GetTransmission().mClutchStrength = veh.clutchStrength;// sClutchStrength;
-
-			// Set slip ratios to the same for everything
-			float limited_slip_ratio = sLimitedSlipDifferentials? 1.4f : FLT_MAX;
-			controller->SetDifferentialLimitedSlipRatio(limited_slip_ratio);
-			for (VehicleDifferentialSettings &d : controller->GetDifferentials())
-				d.mLimitedSlipRatio = limited_slip_ratio;
-
-			// Pass the input on to the constraint
-			controller->SetDriverInput(veh.forwardInput, veh.rightInput, veh.brakeInput, veh.handBrakeInput);
-		}
-	
-		if(rb.data != nullptr && veh.data != nullptr && veh.handleDebugInputs){
-			BodyLockWrite lock(physicsWorld->physicsSystem.GetBodyLockInterfaceNoLock(), rb.data->bodyID);
-			if(!lock.Succeeded()) continue;
-
-			Body& mCarBody = lock.GetBody();
-
-			// Determine acceleration and brake
-			veh.forwardInput = 0.0f;
-			if(Input::IsKey(KeyCode::W))
-				veh.forwardInput = 1.0f;
-			else if(Input::IsKey(KeyCode::S))
-				veh.forwardInput = -1.0f;
-
-			// Check if we're reversing direction
-			veh.brakeInput = 0.0f;
-			if(veh.previousForward * veh.forwardInput < 0.0f){
-				// Get vehicle velocity in local space to the body of the vehicle
-				float velocity = (mCarBody.GetRotation().Conjugated() * mCarBody.GetLinearVelocity()).GetZ();
-				if((veh.forwardInput > 0.0f && velocity < -0.1f) || (veh.forwardInput < 0.0f && velocity > 0.1f)){
-					// Brake while we've not stopped yet
-					veh.forwardInput = 0.0f;
-					veh.brakeInput = 1.0f;
-				} else {
-					// When we've come to a stop, accept the new direction
-					veh.previousForward = veh.forwardInput;
-				}
+				joint.isDirty = false;
+				RemoveJoint(entity, joint);
+				AddJoint(scene, entity, joint, trans, info);
 			}
-
-			// Hand brake will cancel gas pedal
-			veh.handBrakeInput = 0.0f;
-			if(Input::IsKey(KeyCode::Space)){
-				veh.forwardInput = 0.0f;
-				veh.handBrakeInput = 1.0f;
-			}
-
-			// Steering
-			veh.rightInput = 0.0f;
-			if(Input::IsKey(KeyCode::A))
-				veh.rightInput = -1.0f;
-			else if(Input::IsKey(KeyCode::D))
-				veh.rightInput = 1.0f;
 		}
 	}
+
+	{
+		OD_PROFILE_SCOPE("PostPhysics::VehicleCreation");
+		auto vehicleView = scene->GetRegistry().view<VehiclePhysic, RigidbodyComponent, TransformComponent, InfoComponent>();
+		for(auto [entity, veh, rb, trans, info]: vehicleView.each()){
+			if(rb.data != nullptr && physicsWorld->vehicles.find(entity) == physicsWorld->vehicles.end()){
+				AddVehicle(entity, veh, rb, trans, info);
+			}
+		}
+	}
+
 }	
 
 void PhysicsSystem::OnDrawGizmos(Scene& inScene, Camera& cam){

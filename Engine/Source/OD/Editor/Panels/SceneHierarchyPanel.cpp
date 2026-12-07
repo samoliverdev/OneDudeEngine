@@ -5,6 +5,7 @@
 #include "OD/Core/Input.h"
 #include "OD/Scene/Scripts.h"
 #include "OD/RenderPipeline/CameraComponent.h"
+#include "OD/RenderPipeline/GpuDrivenRenderer.h"
 #include "OD/RenderPipeline/LightComponent.h"
 #include "OD/RenderPipeline/MeshRendererComponent.h"
 #include "OD/RenderPipeline/ModelRendererComponent.h"
@@ -353,20 +354,40 @@ void SceneHierarchyPanel::DrawEntityNode(Entity entity, bool root){
             //_toDestroyEntity = entity.id();
         }
 
+        auto applyToContextEntities = [&](auto apply){
+            if(editor->_selectedEntities.count(entity)){
+                for(Entity selected: editor->_selectedEntities){
+                    if(scene->IsValid(selected)) apply(selected);
+                }
+            }else if(scene->IsValid(entity)){
+                apply(entity);
+            }
+        };
+
         const bool setStatic = ImGui::MenuItem("Set Static (Include Children)");
         const bool unsetStatic = ImGui::MenuItem("Unset Static (Include Children)");
         if(setStatic || unsetStatic){
-            auto applyStatic = [&](Entity target){
-                if(!scene->IsValid(target)) return;
+            applyToContextEntities([&](Entity target){
                 if(setStatic) scene->AddComponentRecursive<StaticRendererComponent>(target);
                 else scene->RemoveComponentRecursive<StaticRendererComponent>(target);
-            };
+            });
+        }
 
-            if(editor->_selectedEntities.count(entity)){
-                for(Entity selected: editor->_selectedEntities) applyStatic(selected);
-            } else {
-                applyStatic(entity);
+        if(ImGui::BeginMenu("GPU-Driven Rendering (Include Children)")){
+            const bool enable = ImGui::MenuItem("Enable GPU-Driven");
+            const bool disable = ImGui::MenuItem("Disable GPU-Driven");
+            const bool enableStatic = ImGui::MenuItem("Enable GPU-Driven and Static");
+            const bool disableStatic = ImGui::MenuItem("Disable GPU-Driven and Static");
+            if(enable || disable || enableStatic || disableStatic){
+                applyToContextEntities([&](Entity target){
+                    if(enable || enableStatic) scene->AddComponentRecursive<GpuDrivenRendererComponent>(target);
+                    else scene->RemoveComponentRecursive<GpuDrivenRendererComponent>(target);
+
+                    if(enableStatic) scene->AddComponentRecursive<StaticRendererComponent>(target);
+                    if(disableStatic) scene->RemoveComponentRecursive<StaticRendererComponent>(target);
+                });
             }
+            ImGui::EndMenu();
         }
 
         if(info.Type() == EntityType::Stand && ImGui::MenuItem("Select All Childres")){

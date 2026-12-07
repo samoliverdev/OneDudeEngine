@@ -12,7 +12,7 @@ ComputeBuffer::ComputeBuffer(size_t size){
 }
 
 ComputeBuffer::~ComputeBuffer(){
-    graphicsDevice->ComputeBufferDestroy(*this);
+    if(graphicsDevice) graphicsDevice->ComputeBufferDestroy(*this);
 }
 
 bool ComputeBuffer::IsValid(){

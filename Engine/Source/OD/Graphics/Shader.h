@@ -38,11 +38,13 @@ public:
         InstancingDraw = 2,
         InstancingDraw43 = 3,
         SkinnedDraw2 = 4,
-        Count = 5
+        IndirectDraw = 5,
+        IndirectSkinned = 6,
+        Count = 7
     };
 
     struct SubShaderTarget{
-        Ref<SubShader> drawTypes[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
+        Ref<SubShader> drawTypes[static_cast<int>(DrawType::Count)]{};
     };
 
     inline int PassesCount(){return passes.size(); }

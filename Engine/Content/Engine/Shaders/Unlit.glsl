@@ -9,7 +9,8 @@
     SupportInstancing true
     CullFace BACK
     Tags ForwardOnly
-    DrawType _ SKINNED INSTANCING INSTANCINGMATRIX43
+    DrawType _ SKINNED INSTANCING INSTANCINGMATRIX43 INDIRECT SKINNED2 INDIRECTSKINNED
+    HiZOcclusion true
     RenderPass DefaultWindows Forward 
 #pragma EndPassDef
 

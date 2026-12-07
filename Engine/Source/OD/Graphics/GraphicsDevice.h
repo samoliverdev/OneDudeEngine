@@ -8,6 +8,8 @@
 //#include "Framebuffer.h"
 #include "Texture.h"
 #include "SubShader.h"
+#include "Shader.h"
+#include <vector>
 //#include "InstancingBuffer.h"
 
 namespace OD{
@@ -31,6 +33,28 @@ struct GraphicsDebug;
 struct GPUMemoryStats;
 struct PerDrawData;
 struct TextParams;
+struct Frustum;
+
+class GpuDepthPyramid{
+public:
+    virtual ~GpuDepthPyramid() = default;
+};
+
+struct IndexedIndirectCommand{
+    uint32_t indexCount;
+    uint32_t instanceCount;
+    uint32_t firstIndex;
+    int32_t baseVertex;
+    uint32_t baseInstance;
+};
+static_assert(sizeof(IndexedIndirectCommand) == 20);
+
+struct IndirectMeshDraw{
+    Mesh* mesh;
+    Material* material;
+    SubShader* shader;
+    size_t commandOffset;
+};
 
 struct GraphicsDeviceInfo{
     std::string apiName;
@@ -201,6 +225,18 @@ public:
 
     virtual bool SupportCompute(){ return false; }
 
+    virtual bool SupportsGpuDrivenRendering() const { return false; }
+    virtual bool CanDrawGpuDrivenMesh(Mesh& mesh){ return false; }
+    virtual Ref<SubShader> ResolveIndirectShader(Material& material, int pass, const char* lightingMode, Shader::DrawType type){ return nullptr; }
+    virtual Ref<ComputeShader> CreateGpuDrivenCullShader(){ return nullptr; }
+    virtual void ClearOccluderDepth(Framebuffer& depthSource){}
+    virtual Ref<GpuDepthPyramid> BuildGpuDepthPyramid(Framebuffer& depthSource, const Ref<GpuDepthPyramid>& previous){ return nullptr; }
+    virtual void DispatchGpuDrivenCull(ComputeShader& shader, ComputeBuffer& instances, ComputeBuffer& candidates,
+        ComputeBuffer& commands, ComputeBuffer& visibleIndices, const Frustum& frustum, uint32_t candidateCount,
+        const GpuDepthPyramid* occlusion = nullptr){}
+    virtual void DrawGpuDriven(ComputeBuffer& instances, ComputeBuffer& visibleIndices, ComputeBuffer& commands,
+        const std::vector<IndirectMeshDraw>& draws, ComputeBuffer* bonePalettes){}
+
     virtual void BeginGPUTime(){}
     virtual double EndGPUTime(){ return 0; }
 
@@ -212,6 +248,7 @@ public:
     virtual bool ImGuiSupport(){ return false; }
     virtual void ImGuiNewFrame(){}
     virtual void ImGuiRenderDrawData(unsigned int x, unsigned int y, unsigned int w, unsigned int h){}
+    virtual void CopyUniformToStorage(UniformBuffer& source, ComputeBuffer& dest, size_t destOffset, size_t bytes){}
 };
 
 }

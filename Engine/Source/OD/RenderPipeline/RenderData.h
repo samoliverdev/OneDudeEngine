@@ -2,6 +2,7 @@
 #include "OD/Defines.h"
 #include "OD/Core/AlignedAllocator.h"
 #include "OD/Graphics/Culling.h"
+#include "OD/Graphics/Camera.h"
 #include "OD/Core/Resource.h"
 #include <vector>
 
@@ -48,6 +49,7 @@ struct OD_API alignas(16) RenderData{
         FromCluster          = 1 << 10,
         Occluder             = 1 << 11,
         BoxOccluder          = 1 << 12,
+        GpuDrivenCandidate   = 1 << 13,
     };
 
     Matrix4 targetMatrix = Matrix4(1.0f);
@@ -64,6 +66,17 @@ struct OD_API alignas(16) RenderData{
     uint32_t flags = Flag::RenderShadow | Flag::IsValid;//  0;//INFO: This very simple otimization give 2x more performace!!!!!!!!!!!!!!!!!!
     int layer = 0;
     uint32_t entityId = UINT32_MAX;
+    int gpuTargetIndex = -1;
+    Vector2 lodRange = {-1, 0};
+
+    bool MatchesLod(const Camera& camera) const{
+        if(lodRange.x < 0) return true;
+        const auto viewCenter = camera.view * Vector4(aabb.center, 1.0f);
+        const float clipW = camera.projection[2][3] * viewCenter.z + camera.projection[3][3];
+        const float halfSize = std::max({aabb.extents.x, aabb.extents.y, aabb.extents.z});
+        const float height = halfSize * std::abs(camera.projection[1][1]) / std::max(std::abs(clipW), 0.00001f);
+        return height >= lodRange.x && height < lodRange.y;
+    }
 
     inline void SetFlag(RenderData::Flag flag, bool enabled){
         if(enabled){

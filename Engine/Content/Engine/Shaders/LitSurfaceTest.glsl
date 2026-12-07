@@ -17,7 +17,7 @@
 #pragma BeginPassDef
     Name MainPass
     SupportInstancing true
-    DrawType _ SKINNED INSTANCING INSTANCINGMATRIX43
+    DrawType _ SKINNED INSTANCING INSTANCINGMATRIX43 INDIRECT SKINNED2 INDIRECTSKINNED
     MultiCompile Opaque Blend
     MultiCompile Forward Deferred
 

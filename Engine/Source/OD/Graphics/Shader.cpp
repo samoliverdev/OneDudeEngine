@@ -325,6 +325,10 @@ bool Shader::InitPass(int pass){
                 if(i[j] == "INSTANCING") drawTypes.insert(Shader::DrawType::InstancingDraw);
                 if(i[j] == "INSTANCINGMATRIX43") drawTypes.insert(Shader::DrawType::InstancingDraw43);
                 if(i[j] == "SKINNED2") drawTypes.insert(Shader::DrawType::SkinnedDraw2);
+                #if defined(OPENGL_SUPPORT) && !defined(__EMSCRIPTEN__) && !defined(TestNewGPU_API)
+                if(i[j] == "INDIRECTSKINNED") drawTypes.insert(Shader::DrawType::IndirectSkinned);
+                if(i[j] == "INDIRECT") drawTypes.insert(Shader::DrawType::IndirectDraw);
+                #endif
             }
         }
 
@@ -475,6 +479,8 @@ std::string DrawTypeToString(Shader::DrawType type){
         case Shader::DrawType::InstancingDraw: return "INSTANCING";
         case Shader::DrawType::InstancingDraw43: return "INSTANCING43";
         case Shader::DrawType::SkinnedDraw2: return "SKINNED2";
+        case Shader::DrawType::IndirectSkinned: return "INDIRECTSKINNED";
+        case Shader::DrawType::IndirectDraw: return "INDIRECT";
     }
     return "UNKNOWN";
 }
@@ -594,11 +600,15 @@ void Shader::AddShaderVaring(std::string key, const std::set<std::string>& keywo
         std::string instancingKeyworld = "#define INSTANCING\n";
         std::string instancing43Keyworld = "#define INSTANCINGMATRIX43\n";
         std::string skinned2Keyworld = "#define SKINNED2\n";
+        std::string indirectDefine;
+        if(drawType == Shader::DrawType::IndirectDraw || drawType == Shader::DrawType::IndirectSkinned) indirectDefine += "#define INDIRECT\n";
+        if(drawType == Shader::DrawType::IndirectSkinned) indirectDefine += "#define SKINNED2\n";
 
         if(drawType == Shader::DrawType::SkinnedDraw) shaderSourceData.baseSource.insert(0, skinnedKeyworld);
         if(drawType == Shader::DrawType::InstancingDraw) shaderSourceData.baseSource.insert(0, instancingKeyworld);
         if(drawType == Shader::DrawType::InstancingDraw43) shaderSourceData.baseSource.insert(0, instancing43Keyworld);
         if(drawType == Shader::DrawType::SkinnedDraw2) shaderSourceData.baseSource.insert(0, skinned2Keyworld);
+        if(!indirectDefine.empty()) shaderSourceData.baseSource.insert(0, indirectDefine);
 
         Ref<SubShader> shader = ResourceManager::Get().Create<SubShader>();
 
@@ -607,6 +617,11 @@ void Shader::AddShaderVaring(std::string key, const std::set<std::string>& keywo
         std::string drawTypeStr = DrawTypeToString(drawType);
         shader->name = baseName + "_" + keywordStr + "_" + drawTypeStr;
         shader->pipeline = shaderSourceData.passes[pass].pipeline;
+        for(const auto& property: shaderSourceData.passes[pass].properties){
+            if(property.size() == 2 && property[0] == "HiZOcclusion"){
+                shader->supportsHiZOcclusion = property[1] == "true";
+            }
+        }
 
         #ifdef TestNewGPU_API
         for(auto& i: shader->_pipelines) i = Gfx::InvalidID;
@@ -728,6 +743,7 @@ void Shader::AddShaderVaring(std::string key, const std::set<std::string>& keywo
         if(drawType == Shader::DrawType::InstancingDraw) shaderSourceData.baseSource.erase(0, instancingKeyworld.size());
         if(drawType == Shader::DrawType::InstancingDraw43) shaderSourceData.baseSource.erase(0, instancing43Keyworld.size());
         if(drawType == Shader::DrawType::SkinnedDraw2) shaderSourceData.baseSource.erase(0, skinned2Keyworld.size());
+        if(!indirectDefine.empty()) shaderSourceData.baseSource.erase(0, indirectDefine.size());
 
         _shader.drawTypes[(int)drawType] = shader;
     }

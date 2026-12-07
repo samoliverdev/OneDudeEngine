@@ -75,6 +75,17 @@ float TClip<TRACK>::Sample(Pose& outPose, float time, int rootMotionIndex, Vecto
 }
 
 template<typename TRACK>
+Transform TClip<TRACK>::SampleRootMotion(Pose& restPose, float adjustedTime, int index, Vector3 mask){
+    Transform root;
+    if(hasRootMotion && GetDuration() > 0 && index >= 0 && size_t(index) < tracks.size()){
+        auto& track = tracks[index];
+        Transform local = restPose.GetLocalTransform(track.GetId());
+        root.Position(track.Sample(local, adjustedTime, looping).Position() * mask);
+    }
+    return root;
+}
+
+template<typename TRACK>
 TRACK& TClip<TRACK>::operator[](unsigned int joint){
     /*if(_tracks.size() < joint+1){
         _tracks.resize(joint+1);

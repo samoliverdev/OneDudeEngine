@@ -51,6 +51,26 @@ layout(location = 6) in vec4 weights;
     #endif
 //#endif
 
+#if defined(INDIRECT) && defined(OpenGL_API) && !defined(GFX_API) && __VERSION__ >= 460
+#define OD_GPU_DRIVEN_VERTEX
+struct GpuDrivenInstance {
+    mat4 modelMatrix;
+    vec4 boundsCenter;
+    vec4 boundsExtents;
+};
+layout(std430, binding = 0) readonly buffer GpuDrivenInstances {
+    GpuDrivenInstance gpuDrivenInstances[];
+};
+layout(std430, binding = 3) readonly buffer GpuDrivenVisibleIndices {
+    uint gpuDrivenVisibleIndices[];
+};
+
+mat4 GetGpuDrivenModelMatrix(){
+    uint instance = gpuDrivenVisibleIndices[gl_BaseInstance + gl_InstanceID];
+    return gpuDrivenInstances[instance].modelMatrix;
+}
+#endif
+
 #if defined(OpenGL_API) && !defined(GFX_API)
 
 #if defined(SKINNED)
@@ -58,9 +78,20 @@ layout(location = 6) in vec4 weights;
 #endif
 
 #if defined(SKINNED2)
+#ifdef OD_GPU_DRIVEN_VERTEX
+layout(std430, binding = 4) readonly buffer GpuDrivenBones {
+    mat4 boneMatrices[];
+};
+mat4 LoadBoneMatrix(int bone){
+    uint slot = gpuDrivenVisibleIndices[gl_BaseInstance + gl_InstanceID];
+    int firstBone = int(gpuDrivenInstances[slot].boundsExtents.w);
+    return boneMatrices[firstBone + bone];
+}
+#else
 layout(std140) uniform PerDrawData {
     mat4 animated[MAX_BONES];
 };
+#endif
 #endif
 
 #endif
@@ -73,7 +104,10 @@ layout(std140) uniform PerDrawData {
 */
 
 vec4 GetPerInstanceData(){
-    #if !defined(OpenGL_API)
+    #if defined(OD_GPU_DRIVEN_VERTEX)
+        mat4 instance = GetGpuDrivenModelMatrix();
+        return vec4(instance[0][3], instance[1][3], instance[2][3], instance[3][3]);
+    #elif !defined(OpenGL_API)
         return vec4(model[0][3], model[1][3], model[2][3], model[3][3]);
     #else
 
@@ -113,7 +147,11 @@ mat4 GetModelMatrix(){
         scaleMat[2][2] = 5;
         return model * scaleMat; // or scaleMat * model (see below)
     #else*/
+        #ifdef OD_GPU_DRIVEN_VERTEX
+        mat4 result = GetGpuDrivenModelMatrix();
+        #else
         mat4 result = model;
+        #endif
         result[0][3] = 0;
         result[1][3] = 0;
         result[2][3] = 0;
@@ -124,12 +162,16 @@ mat4 GetModelMatrix(){
 #endif
 }
 
+#if (defined(SKINNED) || defined(SKINNED2)) && !(defined(OD_GPU_DRIVEN_VERTEX) && defined(SKINNED2))
+#define LoadBoneMatrix(index) animated[index]
+#endif
+
 vec4 GetLocalPos(){
 #if defined(SKINNED) || defined(SKINNED2)
-    mat4 skin = animated[boneIds.x] * weights.x +
-    animated[boneIds.y] * weights.y +
-    animated[boneIds.z] * weights.z +
-    animated[boneIds.w] * weights.w;
+    mat4 skin = LoadBoneMatrix(boneIds.x) * weights.x +
+    LoadBoneMatrix(boneIds.y) * weights.y +
+    LoadBoneMatrix(boneIds.z) * weights.z +
+    LoadBoneMatrix(boneIds.w) * weights.w;
     return skin * vec4(pos, 1.0);
 #else
     return vec4(pos, 1.0);
@@ -138,10 +180,10 @@ vec4 GetLocalPos(){
 
 vec3 GetLocalNormal(){
 #if defined(SKINNED) || defined(SKINNED2)
-    mat3 skinNormalMatrix = mat3(animated[boneIds.x]) * weights.x +
-                        mat3(animated[boneIds.y]) * weights.y +
-                        mat3(animated[boneIds.z]) * weights.z +
-                        mat3(animated[boneIds.w]) * weights.w;
+    mat3 skinNormalMatrix = mat3(LoadBoneMatrix(boneIds.x)) * weights.x +
+                        mat3(LoadBoneMatrix(boneIds.y)) * weights.y +
+                        mat3(LoadBoneMatrix(boneIds.z)) * weights.z +
+                        mat3(LoadBoneMatrix(boneIds.w)) * weights.w;
     return normalize(skinNormalMatrix * normal);
 #else
     return normalize(normal);
@@ -150,10 +192,10 @@ vec3 GetLocalNormal(){
 
 vec3 GetLocalTangent(){
 #if defined(SKINNED) || defined(SKINNED2)
-    mat3 skinTangentMatrix = mat3(animated[boneIds.x]) * weights.x +
-                             mat3(animated[boneIds.y]) * weights.y +
-                             mat3(animated[boneIds.z]) * weights.z +
-                             mat3(animated[boneIds.w]) * weights.w;
+    mat3 skinTangentMatrix = mat3(LoadBoneMatrix(boneIds.x)) * weights.x +
+                             mat3(LoadBoneMatrix(boneIds.y)) * weights.y +
+                             mat3(LoadBoneMatrix(boneIds.z)) * weights.z +
+                             mat3(LoadBoneMatrix(boneIds.w)) * weights.w;
 
     return normalize(skinTangentMatrix * tangents);
 #else

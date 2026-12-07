@@ -8,6 +8,142 @@
 
 namespace OD{
 
+int ModelRendererComponent::GetLodThresholdPermille(size_t index) const{
+    int previous = 1000;
+    for(size_t i = 0; i <= index; ++i){
+        const int height = i < lodThresholdsPermille.size() ? lodThresholdsPermille[i] : previous / 2;
+        previous = std::clamp(height, 0, previous);
+    }
+    return previous;
+}
+
+Vector2 ModelRendererComponent::GetLodRange(int level) const{
+    if(!useLods || level < 0 || !model) return {-1, 0};
+    const auto& levels = model->GetLodLevels();
+    if(levels.size() < 2) return {-1, 0};
+    const auto it = std::lower_bound(levels.begin(), levels.end(), level);
+    if(it == levels.end() || *it != level) return {-1, 0};
+    const size_t index = it - levels.begin();
+    return {index + 1 == levels.size() ? 0.0f : GetLodThresholdPermille(index) / 1000.0f,
+            index == 0 ? std::numeric_limits<float>::infinity() : GetLodThresholdPermille(index - 1) / 1000.0f};
+}
+
+void ModelRendererComponent::DrawLodControls(){
+    ImGui::Checkbox("Use model LODs", &useLods);
+    if(!useLods) return;
+    if(!model || model->GetLodLevels().size() < 2){
+        ImGui::TextDisabled("Name model nodes or meshes with _LOD0, _LOD1, ...");
+        return;
+    }
+    const auto& levels = model->GetLodLevels();
+    const int count = static_cast<int>(levels.size());
+    // Edges run from 100% on the left to 0% on the right.
+    std::vector<int> edges(count + 1, 0);
+    edges.front() = 1000;
+    for(int i = 1; i < count; ++i) edges[i] = GetLodThresholdPermille(i - 1);
+    auto moveEdge = [&](int edge, int height){
+        height = std::clamp(height, edges[edge + 1], edges[edge - 1]);
+        if(height == edges[edge]) return;
+        edges[edge] = height;
+        // Freeze the other displayed boundaries, including implicit defaults.
+        if(lodThresholdsPermille.size() < levels.size() - 1) lodThresholdsPermille.resize(levels.size() - 1);
+        std::copy(edges.begin() + 1, edges.end() - 1, lodThresholdsPermille.begin());
+    };
+
+    ImGui::PushID(this);
+    ImGui::PushID(model.get());
+    ImGuiStorage* state = ImGui::GetStateStorage();
+    const ImGuiID selectionKey = ImGui::GetID("selected level");
+    const ImGuiID dragKey = ImGui::GetID("dragged edge");
+    const ImGuiID startKey = ImGui::GetID("initial height");
+    int selected = std::clamp(state->GetInt(selectionKey), 0, count - 1);
+    const float width = std::max(1.0f, ImGui::GetContentRegionAvail().x);
+    const float height = ImGui::GetTextLineHeight() * 2.0f + ImGui::GetStyle().FramePadding.y * 3.0f;
+    const ImVec2 top = ImGui::GetCursorScreenPos();
+    auto edgeX = [&](int index){ return top.x + width * (1000 - edges[index]) / 1000.0f; };
+    ImGui::InvisibleButton("##LOD bar", ImVec2(width, height));
+    int nearest = -1;
+    if(ImGui::IsItemHovered()){
+        float hitRadius = ImGui::GetFontSize() * 0.4f;
+        for(int i = 1; i < count; ++i){
+            const float distance = std::abs(ImGui::GetMousePos().x - edgeX(i));
+            if(distance < hitRadius){
+                hitRadius = distance;
+                nearest = i;
+            }
+        }
+        if(ImGui::IsItemClicked()){
+            state->SetInt(dragKey, nearest);
+            if(nearest > 0){
+                selected = nearest - 1;
+                state->SetInt(startKey, edges[nearest]);
+            }else{
+                selected = 0;
+                while(selected + 1 < count && ImGui::GetMousePos().x >= edgeX(selected + 1)) ++selected;
+            }
+        }
+    }
+    const int dragged = ImGui::IsItemActive() ? state->GetInt(dragKey, -1) : -1;
+    if(nearest > 0 || dragged > 0) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+    if(dragged > 0 && dragged < count && ImGui::IsMouseDragging(ImGuiMouseButton_Left)){
+        const float delta = ImGui::GetMouseDragDelta(ImGuiMouseButton_Left).x / width;
+        moveEdge(dragged, state->GetInt(startKey) - static_cast<int>(std::lround(delta * 1000)));
+    }
+
+    static constexpr ImU32 colors[] = {
+        IM_COL32(52, 113, 68, 255), IM_COL32(51, 96, 142, 255), IM_COL32(133, 91, 46, 255),
+        IM_COL32(111, 79, 131, 255), IM_COL32(44, 111, 112, 255)
+    };
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    for(int i = 0; i < count; ++i){
+        const float left = edgeX(i), right = edgeX(i + 1);
+        if(right <= left) continue;
+        draw->AddRectFilled({left, top.y}, {right, top.y + height}, ImGui::GetColorU32(colors[i % IM_ARRAYSIZE(colors)]));
+        const std::string label = "LOD" + std::to_string(levels[i]);
+        char percentLabel[16];
+        std::snprintf(percentLabel, sizeof(percentLabel), "%g%%", edges[i + 1] / 10.0);
+        auto centerText = [&](const char* text, float y, ImU32 color){
+            const float textWidth = ImGui::CalcTextSize(text).x;
+            if(right - left >= textWidth + 4.0f){
+                draw->AddText({(left + right - textWidth) * 0.5f, y}, ImGui::GetColorU32(color), text);
+            }
+        };
+        const float labelY = top.y + ImGui::GetStyle().FramePadding.y;
+        centerText(label.c_str(), labelY, IM_COL32_WHITE);
+        centerText(percentLabel, labelY + ImGui::GetTextLineHeight(), IM_COL32(255, 255, 255, 210));
+        if(i == selected) draw->AddRectFilled({left, top.y + height - 2}, {right, top.y + height}, ImGui::GetColorU32(ImGuiCol_Text));
+    }
+    for(int i = 1; i < count; ++i){
+        const ImU32 color = ImGui::GetColorU32(i == dragged || i == nearest ? ImGuiCol_Text : ImGuiCol_Border);
+        draw->AddLine({edgeX(i), top.y}, {edgeX(i), top.y + height}, color, 2.0f);
+    }
+    if(dragged > 0 && dragged < count) ImGui::SetTooltip("%.1f%%", edges[dragged] / 10.0f);
+    else ImGui::SetItemTooltip("Click a level to select it. Drag a divider to change its minimum screen height.");
+
+    // The picker also reaches levels whose segment is too narrow to click.
+    ImGui::SetNextItemWidth(std::min(width * 0.4f, ImGui::GetFontSize() * 7.0f));
+    const std::string preview = "LOD" + std::to_string(levels[selected]);
+    if(ImGui::BeginCombo("##LOD level", preview.c_str())){
+        for(int i = 0; i < count; ++i){
+            const std::string label = "LOD" + std::to_string(levels[i]);
+            if(ImGui::Selectable(label.c_str(), selected == i)) selected = i;
+            if(selected == i) ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+    }
+    if(width >= ImGui::GetFontSize() * 17.0f) ImGui::SameLine();
+    ImGui::SetNextItemWidth(std::min(width * 0.3f, ImGui::GetFontSize() * 4.0f));
+    ImGui::BeginDisabled(selected == count - 1);
+    float percent = edges[selected + 1] / 10.0f;
+    if(ImGui::InputFloat("Min height (%)", &percent, 0, 0, "%.1f") && std::isfinite(percent)){
+        moveEdge(selected + 1, static_cast<int>(std::lround(std::clamp(percent, 0.0f, 100.0f) * 10)));
+    }
+    ImGui::EndDisabled();
+    state->SetInt(selectionKey, selected);
+    ImGui::PopID();
+    ImGui::PopID();
+}
+
 void ModelRendererComponent::OnGui(Entity& e, Scene& scene){
     ModelRendererComponent& mesh = scene.GetComponent<ModelRendererComponent>(e);
 
@@ -18,16 +154,16 @@ void ModelRendererComponent::OnGui(Entity& e, Scene& scene){
 
     std::string ss("model");
     if(ImGui::DrawAsset<Model>(ss, mesh.model)){
-        if(mesh.model != nullptr) mesh.boundingVolume = Model::GenerateAABB(*mesh.model);
         mesh.SetModel(mesh.model);
     }
+    mesh.DrawLodControls();
 
     int subMeshIndex = mesh.subMeshIndex;
     if(ImGui::DragInt("subMeshIndex", &subMeshIndex)){
         mesh.SetSubMeshIndex(subMeshIndex);
     }
 
-    if(ImGui::TreeNode("materialSlots")){
+    if(mesh.model && ImGui::TreeNode("materialSlots")){
         int index = 0;
         for(auto i: mesh.materialsOverride){
             std::string name = "["+std::to_string(index)+"]";
@@ -45,7 +181,7 @@ void ModelRendererComponent::OnGui(Entity& e, Scene& scene){
             mesh.renderTargetVisibility[i] = true;
         }
     }
-    if(ImGui::TreeNode("renderTargetVisibility")){
+    if(mesh.model && ImGui::TreeNode("renderTargetVisibility")){
         for(int i = 0; i < mesh.renderTargetVisibility.size(); ++i){
             bool temp = mesh.renderTargetVisibility[i];
             if(ImGui::Checkbox(
@@ -86,11 +222,13 @@ void ModelRendererComponent::OnGui(Entity& e, Scene& scene){
 }
 
 void ModelRendererComponent::SetModel(Ref<Model> m){
-    Assert(m != nullptr);
-    Assert(this != nullptr);
-    //Assert(m->materials.size() > 0);
-
     model = m;
+    if(!model){
+        materialsOverride.clear();
+        renderTargetVisibility.clear();
+        boundingVolume = {};
+        return;
+    }
     materialsOverride.resize(model->materials.size());
     renderTargetVisibility.resize(model->renderTargets.size());
     //for(auto& i: renderTargetVisibility) i = true;
@@ -265,13 +403,14 @@ void SkinnedModelRendererComponent::OnGui(Entity& e, Scene& scene){
     if(ImGui::DrawAsset<Model>(ss, mesh.model)){
         mesh.SetModel(mesh.model);
     }
+    mesh.DrawLodControls();
 
     int subMeshIndex = mesh.subMeshIndex;
     if(ImGui::DragInt("subMeshIndex", &subMeshIndex)){
         mesh.SetSubMeshIndex(subMeshIndex);
     }
 
-    if(ImGui::TreeNode("materialSlots")){
+    if(mesh.model && ImGui::TreeNode("materialSlots")){
         int index = 0;
         for(auto i: mesh.materialsOverride){
             std::string name = "["+std::to_string(index)+"]";
@@ -289,7 +428,7 @@ void SkinnedModelRendererComponent::OnGui(Entity& e, Scene& scene){
             mesh.renderTargetVisibility[i] = true;
         }
     }
-    if(ImGui::TreeNode("renderTargetVisibility")){
+    if(mesh.model && ImGui::TreeNode("renderTargetVisibility")){
         for(int i = 0; i < mesh.renderTargetVisibility.size(); ++i){
             bool temp = mesh.renderTargetVisibility[i];
             if(ImGui::Checkbox(

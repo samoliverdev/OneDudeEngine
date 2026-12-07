@@ -35,6 +35,7 @@ struct DrawMultTypeCommand{
         struct {
             Matrix4 skinnedTrans;
             AlignedVector<Matrix4>* skinnedPosePalette;
+            uint32_t skinnedBuffer;
         };
 
         struct {
@@ -71,7 +72,7 @@ struct OD_API alignas(16) SkinnedDrawCommand{
     uint32_t meshs = INVALID_RESOURCE_ID;
     AlignedVector<Matrix4>* posePalette;
     uint32_t skinnedData = INVALID_RESOURCE_ID;
-    float distance;
+    float distance = 0;
 
     bool operator<(const SkinnedDrawCommand& a) const;
 };

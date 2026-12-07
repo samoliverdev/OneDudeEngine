@@ -43,6 +43,7 @@ int main(int argc, char** argv){
         ::testing::GTEST_FLAG(filter).find("TerrainSystemDataTest.") != std::string::npos ||
         ::testing::GTEST_FLAG(filter).find("PrefabHotReload.") != std::string::npos ||
         ::testing::GTEST_FLAG(filter).find("RenderDataCullingTest.") != std::string::npos ||
+        ::testing::GTEST_FLAG(filter).find("AnimationLodTest.") != std::string::npos ||
         ::testing::GTEST_FLAG(filter).find("StandingRagdollTest.") != std::string::npos ||
         ::testing::GTEST_FLAG(filter).find("StandingRagdollStrengthTest.") != std::string::npos ||
         ::testing::GTEST_FLAG(filter).find("RagdollPoseBlendTest.") != std::string::npos ||
@@ -53,7 +54,8 @@ int main(int argc, char** argv){
     printf("Booting engine for tests...\n");
 
     const auto& filter = ::testing::GTEST_FLAG(filter);
-    const bool isolatedGraphics = filter.find("TerrainSystemRenderTest.") != std::string::npos ||
+    const bool isolatedGraphics = filter.find("ModelLodImportTest.") != std::string::npos ||
+        filter.find("TerrainSystemRenderTest.") != std::string::npos ||
         filter.find("ShaderKeywordTest.") != std::string::npos;
     std::string testProjectPath = isolatedGraphics ? TERRAIN_TEST_PROJECT_PATH : RESOURCES_PATH;
     if(isolatedGraphics) std::filesystem::current_path(testProjectPath);

@@ -127,6 +127,7 @@ struct OD_API SubShader: public Resource{
     Gfx::Pipeline _pipelines[MAX_FRAMEBUFFER_RENDER_PASSES];
 
     std::string name = "NoName";
+    bool supportsHiZOcclusion = false;
 
     inline bool SupportInstancing(){ return pipeline.supportInstancing; }
     inline CullFace GetCullFace(){ return pipeline.cullFace; }

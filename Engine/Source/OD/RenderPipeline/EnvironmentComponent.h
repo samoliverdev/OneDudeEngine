@@ -43,6 +43,8 @@ struct OD_API EnvironmentSettings{
 
     float skyLightIntensity = 1;
     float environmentReflectionIntensity = 1.0f;
+    // Stored in hundredths so inspector multipliers round-trip exactly.
+    int lodBiasPercent = 100;
 
     ShadowQuality directionalshadowQuality = ShadowQuality::High;
     ShadowQuality othershadowQuality = ShadowQuality::Median;
@@ -98,6 +100,8 @@ struct OD_API EnvironmentSettings{
 
         ResourceRefSerialize<Cubemap> skyCubemap_(skyCubemap);
         ArchiveDumpNamed(ar, "skyCubemap", skyCubemap_);
+        if constexpr(Archive::is_loading::value) lodBiasPercent = 100;
+        ArchiveDumpNVP(ar, lodBiasPercent);
     }
 
     //bool hasInited = false;

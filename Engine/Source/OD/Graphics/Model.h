@@ -8,6 +8,7 @@
 //#include "Mesh.h"
 //#include "Material.h"
 #include "Culling.h"
+#include <string_view>
 
 namespace cereal{
     class BinaryOutputArchive;
@@ -80,6 +81,8 @@ public:
         int meshIndex;
         int materialIndex;
         int bindPoseIndex;
+        // Stored separately from the original binary render-target records.
+        int lodLevel = -1;
 
         template <class Archive>
         void serialize(Archive& ar){
@@ -90,6 +93,9 @@ public:
     };
 
     std::vector<RenderTarget> renderTargets;
+    static int ParseLodLevel(std::string_view name);
+    void RebuildLodLevels();
+    const std::vector<int>& GetLodLevels() const { return lodLevels; }
     std::vector<Ref<Mesh>> meshs;
     std::vector<Ref<Texture2D>> textures;
     std::vector<MaterialTarget> materialTargets;
@@ -123,10 +129,11 @@ public:
     static Sphere GenerateSphereBV(Model& model);
 
 private: 
+    std::vector<int> lodLevels;
     void CreateMaterialsFromTargets();
 
     void SaveTo(cereal::BinaryOutputArchive& ar);
-    void LoadFrom(cereal::BinaryInputArchive& ar);
+    void LoadFrom(std::istream& stream);
 
     void Clear();
 };

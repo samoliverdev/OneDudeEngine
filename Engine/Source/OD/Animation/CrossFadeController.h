@@ -16,6 +16,8 @@ public:
     void FadeTo(ClipT* target, float fadeTime);
     void FadeTo2(ClipT* target, float fadeTime);
     void Update(float dt);
+    void Update(float dt, bool samplePose);
+    bool FinishesClip(float dt) const;
     void Update(float dt, Pose& pose); //INFO: Experimental
     Pose& GetCurrentPose();
     ClipT* GetCurrentClip();

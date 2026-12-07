@@ -1,4 +1,5 @@
 #pragma once
+#include "SkinnedPalette.h"
 #include "OD/Defines.h"
 #include "OD/Scene/ECS.h"
 #include "OD/Graphics/Culling.h"
@@ -40,7 +41,8 @@ struct OD_API MeshRendererComponent{
     AABB GetGlobalAABB(TransformComponent& transform);
 };
 
-struct OD_API SkinnedMeshRendererComponent: public MeshRendererComponent{
+struct OD_API SkinnedMeshRendererComponent: public MeshRendererComponent, public SkinnedPalette{
+    static void OnGui(Entity& e, Scene& scene);
     Skeleton skeleton;
     Pose finalPose;
     AlignedVector<Matrix4> posePalette;
@@ -48,6 +50,7 @@ struct OD_API SkinnedMeshRendererComponent: public MeshRendererComponent{
 
     template<class Archive>
     void serialize(Archive& ar){
+        ArchiveDumpNVP(ar, useSkinnedData);
         //AssetRefSerialize<Material> materialRef(material);
         //ArchiveDumpNVP(ar, materialRef);
     }

@@ -548,6 +548,7 @@ if(On)
     target_link_libraries(Tests Engine)
     target_compile_definitions(Tests PRIVATE RESOURCES_PATH="${DEFAULT_PROJECT_PATH}")
     target_compile_definitions(Tests PRIVATE TEST_SHADER_PATH="${CMAKE_CURRENT_SOURCE_DIR}/Tests/Shaders")
+    target_compile_definitions(Tests PRIVATE $<$<BOOL:${OD_USE_ASSIMP}>:TEST_ASSIMP_IMPORT>)
     target_compile_definitions(Tests PRIVATE TERRAIN_TEST_PROJECT_PATH="${CMAKE_CURRENT_BINARY_DIR}/terrain-system-runtime/")
 
     #target_include_directories(Tests PUBLIC Engine/Source/)

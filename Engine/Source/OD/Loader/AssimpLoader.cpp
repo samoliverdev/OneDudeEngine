@@ -837,7 +837,9 @@ Ref<Mesh> LoadMesh(LoadData& data, aiMesh* mesh){
     return out;
 }
 
-void LoadRenderTargets(LoadData& data, const aiScene* scene, aiNode* node, bool useOnlySkinnedBones){
+void LoadRenderTargets(LoadData& data, const aiScene* scene, aiNode* node, bool useOnlySkinnedBones, int parentLod = -1){
+    int nodeLod = Model::ParseLodLevel(node->mName.C_Str());
+    if(nodeLod < 0) nodeLod = parentLod;
     for(unsigned int i = 0; i < node->mNumMeshes; i++){
         // the node object only contains indices to index the actual objects in the scene. 
         // the scene contains all the data, node is just to keep stuff organized (like relations between nodes).
@@ -849,12 +851,13 @@ void LoadRenderTargets(LoadData& data, const aiScene* scene, aiNode* node, bool 
         renderTarget.materialIndex = data.materialIndexRemap[mesh->mMaterialIndex];
         //renderTarget.materialIndex = mesh->mMaterialIndex;
         renderTarget.bindPoseIndex = useOnlySkinnedBones ? 0 : GetNodeIndex(data, node);
+        renderTarget.lodLevel = nodeLod >= 0 ? nodeLod : Model::ParseLodLevel(mesh->mName.C_Str());
 
         data.model->renderTargets.push_back(renderTarget);
     }
     // after we've processed all of the meshes (if any) we then recursively process each of the children nodes
     for(unsigned int i = 0; i < node->mNumChildren; i++){
-        LoadRenderTargets(data, scene, node->mChildren[i], useOnlySkinnedBones);
+        LoadRenderTargets(data, scene, node->mChildren[i], useOnlySkinnedBones, nodeLod);
     }
 }
 
@@ -941,6 +944,7 @@ bool AssimpLoadModel_Internal(
     }
 
     LoadRenderTargets(loadData, scene, scene->mRootNode, loadSettings.useOnlySkinnedBones);
+    out.RebuildLodLevels();
 
     if(loadSettings.useOnlySkinnedBones == false){
         LoadInvBindPose(loadData);

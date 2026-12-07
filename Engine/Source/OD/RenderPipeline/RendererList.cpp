@@ -127,6 +127,8 @@ void RendererList::AddSkinnedDrawCommand(SkinnedDrawCommand&& comand, float dist
         //cmd.perDrawData = comand.perDrawData;
         cmd.skinnedTrans = comand.trans;
         cmd.skinnedPosePalette = comand.posePalette;
+        cmd.skinnedBuffer = comand.skinnedData;
+        cmd.distance = distance;
         cmd.type = DrawMultTypeCommand::Type::Skinned;
         sortDrawMultTypeCommands.Add(cmd);
     }
@@ -265,9 +267,6 @@ void RendererList::Submit(bool skipEntityId){
 
         if(_mat != lastMat){
             if(onUpdateMaterial != nullptr) onUpdateMaterial(*_mat);
-            /*_mat->DisableKeyword("INSTANCING");
-            _mat->DisableKeyword("INSTANCINGMATRIX43");
-            _mat->DisableKeyword("SKINNED");*/
         }
 
         lastMat = _mat;
@@ -308,6 +307,15 @@ void RendererList::Submit(bool skipEntityId){
     }
     lastMat = nullptr;
 
+    auto drawSkinned = [&](Mesh& mesh, Material& mat, const Matrix4& transform, AlignedVector<Matrix4>& pose, uint32_t bufferId){
+        auto* buffer = uniformBufferView->Get(bufferId);
+        if(buffer && mat.CurrentShader().drawTypes[static_cast<int>(Shader::DrawType::SkinnedDraw2)]){
+            Graphics::DrawMeshSkinned(mesh, mat, transform, buffer, static_cast<int>(pose.size()));
+        }else{
+            Graphics::DrawMeshSkinned(mesh, mat, transform, pose.data(), static_cast<int>(pose.size()));
+        }
+    };
+
     // ---------------Submiting SkinnedDrawCommands-----------------
     {
     OD_PROFILE_SCOPE("RendererList::Submit::skinnedDrawCommands");
@@ -318,13 +326,11 @@ void RendererList::Submit(bool skipEntityId){
 
         if(_mat != lastMat){
             if(onUpdateMaterial != nullptr) onUpdateMaterial(*_mat);
-            //_mat->DisableKeyword("INSTANCING");
-            /*_mat->EnableKeyword("SKINNED");*/
         }
 
         lastMat = _mat;
         //if(skipEntityId) cm.perDrawData.Int_0_SetMask(0, false);
-        Graphics::DrawMeshSkinned(*mesh, *_mat, cm.trans, cm.posePalette->data(), cm.posePalette->size());//, &cm.perDrawData);
+        drawSkinned(*mesh, *_mat, cm.trans, *cm.posePalette, cm.skinnedData);
     });
     }
     lastMat = nullptr;
@@ -337,20 +343,13 @@ void RendererList::Submit(bool skipEntityId){
 
         if(_mat != lastMat){
             if(onUpdateMaterial != nullptr) onUpdateMaterial(*_mat);
-            //_mat->DisableKeyword("INSTANCING");
-            /*_mat->EnableKeyword("SKINNED");*/
         }
 
         lastMat = _mat;
 
         //if(skipEntityId) cm.perDrawData.Int_0_SetMask(0, false);
 
-        UniformBuffer* skinnedData = uniformBufferView->Get(cm.skinnedData);
-        if(skinnedData != nullptr){
-            Graphics::DrawMeshSkinned(*mesh, *_mat, cm.trans, skinnedData, cm.posePalette->size());//, &cm.perDrawData);
-        } else {
-            Graphics::DrawMeshSkinned(*mesh, *_mat, cm.trans, cm.posePalette->data(), cm.posePalette->size());//, &cm.perDrawData);
-        }
+        drawSkinned(*mesh, *_mat, cm.trans, *cm.posePalette, cm.skinnedData);
     });
     }
     lastMat = nullptr;
@@ -372,7 +371,7 @@ void RendererList::Submit(bool skipEntityId){
             Graphics::DrawMesh(*mesh, *_mat, cm.standTrans);//, &cm.perDrawData);
         }
         if(cm.type == DrawMultTypeCommand::Type::Skinned){
-            if(cm.skinnedPosePalette != nullptr) Graphics::DrawMeshSkinned(*mesh, *_mat, cm.skinnedTrans, cm.skinnedPosePalette->data(), cm.skinnedPosePalette->size());//, &cm.perDrawData);
+            if(cm.skinnedPosePalette != nullptr) drawSkinned(*mesh, *_mat, cm.skinnedTrans, *cm.skinnedPosePalette, cm.skinnedBuffer);
         }
         if(cm.type == DrawMultTypeCommand::Type::Instancing){
             InstancingBuffer* buffer = instancingBufferView->Get(cm.instancingBuffer);

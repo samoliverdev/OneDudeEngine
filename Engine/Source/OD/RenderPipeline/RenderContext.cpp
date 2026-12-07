@@ -1,5 +1,6 @@
 #include "OD/pch.h"
 #include "RenderContext.h"
+#include "GpuDrivenRenderer.h"
 #include "RendererFeature.h"
 #include "CameraComponent.h"
 #include "MeshRendererComponent.h"
@@ -290,6 +291,7 @@ RenderContext::RenderContext(){
     //meshRenderView = scene->GetRegistry().view<ModelRendererComponent, TransformComponent>();
 
     renderData = ChunkedVector<RenderData>(std::thread::hardware_concurrency());// 4);
+    gpuCandidates = ChunkedVector<size_t>(renderData.chunk_count());
 
     //for(auto& i: RendererFeatureGlobal::Get().GetNewRendererFeatureFuncs()){
     //    rendererFeatures.push_back(i());
@@ -2309,14 +2311,11 @@ inline void FillSkinnedMeshRenderData(RenderContext& ctx, RenderData& data, Skin
 
     data.distance = math::distance2(ctx.GetCamera().viewPos, t.Position());
     data.targetMaterial = c.material->GetId();
+    data.customShadowPass = GetCustomShadowPassId(c.customShadowPass, c.material.get());
     data.targetMesh = c.mesh->GetId();
     data.targetMatrix =  t.GlobalModelMatrix();
     //data.transform = Transform(data.targetMatrix); //t.ToTransform();
     
-    //INFO: Try optimize
-    if(c.finalPose.Size() > 0 && c.postUpdatePosePalette){
-        c.finalPose.GetMatrixPalette(c.posePalette, c.skeleton.GetInvBindPose());
-    } 
     data.posePalette = &c.posePalette;
     
     //data.aabb = c.GetGlobalAABB(t);// c.GetAABB();
@@ -2327,7 +2326,7 @@ inline void FillSkinnedMeshRenderData(RenderContext& ctx, RenderData& data, Skin
     data.perDrawData.int_0[0] = ((int)e) + 1;
     data.perDrawData.int_0[1] = info.layer;*/
 
-    data.SetFlag(RenderData::Flag::FromSkinnedModel, true);
+    data.SetFlag(RenderData::Flag::FromSkinnedMesh, true);
 
     /*if(c.useCustomData){
         data.perDrawData.Vector4_0_SetMask(0, true);//.resize(1);
@@ -2457,13 +2456,8 @@ inline void FillSkinnedModelRenderData(RenderContext& ctx, RenderData& data, Ski
     data.targetMatrix = math::simdMul(t.GlobalModelMatrix(), model->skeleton.GetBindPose().GetGlobalMatrix(target.bindPoseIndex)); //TODO: Maybe use final pose on here
     //data.transform = Transform(data.targetMatrix); //t.ToTransform();
     
-    //INFO: Try optimize
-    if(c.finalPose.Size() > 0 && c.postUpdatePosePalette){
-        c.finalPose.GetMatrixPalette(c.posePalette, model->skeleton.GetInvBindPose()); 
-    }
     data.posePalette = &c.posePalette;
-    data.skinnedBuffer = c.useSkinnedData == false || c.skinnedData == nullptr ? INVALID_RESOURCE_ID : c.skinnedData->GetId(); //c.skinnedData == nullptr ? nullptr : (c.useSkinnedData ? c.skinnedData.get() : nullptr);
-    
+
     //data.aabb = c.GetGlobalAABB(t);// c.GetAABB();
     data.aabb = transform_aabb_optimized_abs_center_extents(c.GetAABB(), data.targetMatrix);//Isto pode esta errado pq o aabb é do model interior, nao por mesh
     //data.aabb = transform_aabb_optimized_abs_center_extents(c.GetAABB(), t.GlobalModelMatrix());
@@ -2503,12 +2497,18 @@ inline void FillSkinnedModelRenderData(RenderContext& ctx, RenderData& data, Ski
     if(c.castShadow == false) data.SetFlag(RenderData::Flag::RenderShadow, false);
 }
 
-inline void UpdateSkinnedData(SkinnedModelRendererComponent& skinned){
-    if(skinned.skinnedData == nullptr){
-        skinned.skinnedData = UniformBuffer::Create(sizeof(Matrix4) * MAX_BONES); //120);
+static void UpdateSkinnedData(SkinnedPalette& skin, const AlignedVector<Matrix4>& pose, bool batchUpload){
+    if(pose.empty() || pose.size() > MAX_BONES){
+        skin.skinnedData.reset();
+        return;
     }
-    //if(skinned.posePalette.size() == 0) continue;
-    skinned.skinnedData->SetData(skinned.posePalette.data(), sizeof(Matrix4) * skinned.posePalette.size());
+    const auto frame = Graphics::FrameIndex();
+    if(skin.skinnedData && (skin.skipSkinnedDataUpdate || (frame != 0 && skin.uploadFrame == frame))) return;
+    if(!skin.skinnedData) skin.skinnedData = UniformBuffer::Create(MAX_BONES * sizeof(Matrix4));
+    const size_t bytes = pose.size() * sizeof(Matrix4);
+    if(batchUpload) skin.skinnedData->StageData(pose.data(), bytes);
+    else skin.skinnedData->SetData(pose.data(), bytes);
+    skin.uploadFrame = frame;
 }
 
 inline void FillDecalRenderData(RenderContext& ctx, RenderData& data, DecalRendererComponent& decal, InfoComponent& info, TransformComponent& trans, Model* decalMesh, entt::entity entity){
@@ -2550,16 +2550,21 @@ inline void FillDecalRenderData(RenderContext& ctx, RenderData& data, DecalRende
 /////////////////////////////////////////
 
 
-void RenderContext::UpdateRenderData(Scene& scene, RendererFeatureContext& passCtx){
+void RenderContext::UpdateRenderData(Scene& scene, RendererFeatureContext& passCtx, int lodBiasPercent){
     OD_PROFILE_SCOPE("RenderContext::UpdateRenderData");
 
 
     for(int i = 0; i < renderData.chunk_count(); i++){
         renderData[i].reserve(2000);
         renderData[i].clear();
+        gpuCandidates[i].clear();
     }
 
     auto& taskflow = scene.GetTaskflow();
+
+    // Scale the thresholds once during collection so every camera, shadow and
+    // picking pass can use the same screen-height comparison as before.
+    const float lodThresholdScale = 100.0f / std::max(lodBiasPercent, 1);
 
     {
     OD_PROFILE_SCOPE("RenderContext::UpdateRenderData::OnCollectRenderData");
@@ -2576,61 +2581,140 @@ void RenderContext::UpdateRenderData(Scene& scene, RendererFeatureContext& passC
     }
     }*/
 
-    {
-    OD_PROFILE_SCOPE("RenderContext::UpdateRenderData::Mesh");
-    auto meshView = scene.GetRegistry().view<MeshRendererComponent, TransformComponent, InfoComponent>(
-        entt::exclude<StaticRendererComponent, HideInEditor, SelfDisable, SkipDraw>
-    );
-    tf_for_each4(scene.GetTaskflow(), meshView.begin(), meshView.end(), renderData.chunk_count(), [&](auto e, int taskIndex){
-        auto [c, t, info] = meshView.get<MeshRendererComponent,TransformComponent,InfoComponent>(e);
-        if(!info.enable || !c.mesh || !c.material) return;
-
-        RenderData& data = renderData.GetNew(taskIndex);
-        FillMeshRenderData(*this, data, c, t, info, e);
-    });
-    scene.RunAllTaskAndSync();
-    }
-
-    {
-    OD_PROFILE_SCOPE("RenderContext::UpdateRenderData::Model");
-    auto meshRenderView = scene.GetRegistry().view<ModelRendererComponent, TransformComponent, InfoComponent>(
-        entt::exclude<StaticRendererComponent, HideInEditor, SelfDisable, SkipDraw>
-    );
-    tf_for_each4(scene.GetTaskflow(), meshRenderView.begin(), meshRenderView.end(), renderData.chunk_count(), [&](auto e, int taskIndex){
-        auto [c, t, info] = meshRenderView.get<ModelRendererComponent,TransformComponent,InfoComponent>(e);
-        if(info.enable == false || c.draw == false || c.model == nullptr) return;
-
-        Model* model = c.model.get();
-        if(c.finalPose.Size() != model->skeleton.GetBindPose().Size()) c.finalPose = model->skeleton.GetBindPose();
-
-        Assert(c.GetRenderTargetVisibility().size() == model->renderTargets.size());
-        bool rasterizeBox = c.occluderType == ModelRendererComponent::OccluderType::Box;
-        for(int i = 0; i < model->renderTargets.size(); i++){  //for(auto i: model->renderTargets){
-            auto& target = model->renderTargets[i];
-            if(c.GetRenderTargetVisibility()[i] == false) continue;
-            //if(i < c.GetRenderTargetVisibility().size() && c.GetRenderTargetVisibility()[i] == false) continue;
-
-            RenderData& data = renderData.GetNew(taskIndex); 
-            FillModelRenderData(*this, data, c, t, info, e, model, target);
-            if(rasterizeBox){
-                // A model can have multiple render targets but only one box proxy.
-                data.SetFlag(RenderData::Flag::Occluder, true);
-                rasterizeBox = false;
+    auto& registry = scene.GetRegistry();
+    auto addGpuCandidate = [&](RenderData& data, int chunk, int target){
+        data.SetFlag(RenderData::Flag::GpuDrivenCandidate, true);
+        data.gpuTargetIndex = target;
+        gpuCandidates[chunk].push_back(renderData[chunk].size() - 1);
+    };
+    // Partition the dense renderer storage before applying the view filters.
+    // Tagged renderers enter only through the view for CPU shadows, picking and fallback.
+    auto collectCpuRenderers = [&](const entt::sparse_set& storage, const auto& ordinary, const auto& tagged, auto collect){
+        tf_for_each4(taskflow, storage.begin(), storage.end(), renderData.chunk_count(), [&](auto e, int taskIndex){
+            if(registry.all_of<GpuDrivenRendererComponent>(e)){
+                if(tagged.contains(e)) collect(e, taskIndex, tagged, registry.get<GpuDrivenRendererComponent>(e).revision, true);
+            }else if(ordinary.contains(e)){
+                collect(e, taskIndex, ordinary, 0u, false);
             }
-        }
-    });
-    scene.RunAllTaskAndSync();
+        });
+        scene.RunAllTaskAndSync();
+    };
+
+    {
+        OD_PROFILE_SCOPE("RenderContext::UpdateRenderData::Mesh");
+        auto ordinary = registry.view<MeshRendererComponent, TransformComponent, InfoComponent>(
+            entt::exclude<GpuDrivenRendererComponent, HideInEditor, SelfDisable, SkipDraw>);
+        auto tagged = registry.view<GpuDrivenRendererComponent, MeshRendererComponent, TransformComponent, InfoComponent>(
+            entt::exclude<HideInEditor, SelfDisable, SkipDraw>);
+        collectCpuRenderers(registry.storage<MeshRendererComponent>(), ordinary, tagged, [&](auto e, int taskIndex, const auto& view, uint32_t revision, bool gpuCandidate){
+            auto [renderer, transform, info] = view.template get<MeshRendererComponent, TransformComponent, InfoComponent>(e);
+            if(!info.enable || !renderer.mesh || !renderer.material) return;
+
+            auto* staticRenderer = registry.try_get<StaticRendererComponent>(e);
+            if(staticRenderer == nullptr){
+                auto& data = renderData.GetNew(taskIndex);
+                FillMeshRenderData(*this, data, renderer, transform, info, e);
+                if(gpuCandidate) addGpuCandidate(data, taskIndex, -1);
+                return;
+            }
+
+            auto& cached = staticRenderer->meshData;
+            if(gpuCandidate && staticRenderer->gpuMeshSource.Update(renderer.mesh->GetId(), revision, renderer.boundingVolume)){
+                cached.isDirt = true;
+            }
+            if(cached.isDirt){
+                cached.isDirt = false;
+                cached.m = transform.GlobalModelMatrix();
+                cached.aabb = transform_aabb_optimized_abs_center_extents(renderer.boundingVolume, cached.m);
+            }
+            auto& data = renderData.GetNew(taskIndex);
+            FillStaticMeshRenderData(*this, data, *staticRenderer, renderer, transform, info, e);
+            if(gpuCandidate) addGpuCandidate(data, taskIndex, -1);
+        });
     }
 
+    {
+        OD_PROFILE_SCOPE("RenderContext::UpdateRenderData::Model");
+        auto ordinary = registry.view<ModelRendererComponent, TransformComponent, InfoComponent>(
+            entt::exclude<GpuDrivenRendererComponent, HideInEditor, SelfDisable, SkipDraw>);
+        auto tagged = registry.view<GpuDrivenRendererComponent, ModelRendererComponent, TransformComponent, InfoComponent>(
+            entt::exclude<HideInEditor, SelfDisable, SkipDraw>);
+        collectCpuRenderers(registry.storage<ModelRendererComponent>(), ordinary, tagged, [&](auto e, int taskIndex, const auto& view, uint32_t revision, bool gpuCandidate){
+            auto [renderer, transform, info] = view.template get<ModelRendererComponent, TransformComponent, InfoComponent>(e);
+            if(!info.enable || !renderer.draw || !renderer.model) return;
+
+            Model* model = renderer.model.get();
+            auto& bindPose = model->skeleton.GetBindPose();
+            if(renderer.finalPose.Size() != bindPose.Size()) renderer.finalPose = bindPose;
+
+            auto* staticRenderer = registry.try_get<StaticRendererComponent>(e);
+            if(staticRenderer && staticRenderer->staticDatas.size() != model->renderTargets.size()){
+                staticRenderer->staticDatas.resize(model->renderTargets.size());
+                for(auto& data: staticRenderer->staticDatas) data.isDirt = true;
+            }
+
+            const bool sourceChanged = gpuCandidate && staticRenderer &&
+                staticRenderer->gpuModelSource.Update(model->GetId(), revision, renderer.GetAABB());
+            if(sourceChanged){
+                for(auto& cached: staticRenderer->staticDatas) cached.isDirt = true;
+            }
+
+            const auto& visibility = renderer.GetRenderTargetVisibility();
+            bool rasterizeBox = renderer.occluderType == ModelRendererComponent::OccluderType::Box;
+            for(size_t i = 0; i < model->renderTargets.size(); ++i){
+                if(i < visibility.size() && !visibility[i]) continue;
+                const auto& target = model->renderTargets[i];
+                auto& data = renderData.GetNew(taskIndex);
+                if(staticRenderer){
+                    auto& cached = staticRenderer->staticDatas[i];
+                    if(cached.isDirt || (gpuCandidate && cached.gpuBindPoseIndex != target.bindPoseIndex)){
+                        cached.gpuBindPoseIndex = target.bindPoseIndex;
+                        cached.isDirt = false;
+                        const Matrix4 world = transform.GlobalModelMatrix();
+                        cached.m = math::simdMul(world, renderer.finalPose.GetGlobalMatrix(target.bindPoseIndex));
+                        cached.aabb = transform_aabb_optimized_abs_center_extents(renderer.GetAABB(), world);
+                    }
+                    FillStaticModelRenderData(*this, data, *staticRenderer, renderer, transform, info, e, model, target, static_cast<int>(i));
+                }else{
+                    FillModelRenderData(*this, data, renderer, transform, info, e, model, target);
+                }
+                if(renderer.useLods) data.lodRange = renderer.GetLodRange(target.lodLevel) * lodThresholdScale;
+                if(gpuCandidate) addGpuCandidate(data, taskIndex, static_cast<int>(i));
+                if(rasterizeBox){
+                    // Camera selection can discard any LOD target. Keep the box eligible
+                    // until the camera pass chooses a visible target for this entity.
+                    data.SetFlag(RenderData::Flag::Occluder, true);
+                    rasterizeBox = renderer.useLods && model->GetLodLevels().size() > 1;
+                }
+            }
+        });
+    }
+
+    const auto* graphicsDevice = Graphics::GetGraphicsDevice();
+    const bool canBatchSkin = graphicsDevice && graphicsDevice->SupportsGpuDrivenRendering();
     {
     OD_PROFILE_SCOPE("RenderContext::UpdateRenderData::SkinnedMesh");
     auto skinnedMeshView = scene.GetRegistry().view<SkinnedMeshRendererComponent, TransformComponent, InfoComponent>(entt::exclude<HideInEditor, SelfDisable, SkipDraw>);
+    for(auto [e, c, transform, info]: skinnedMeshView.each()){
+        if(!info.enable || !c.mesh || !c.material) continue;
+        const bool tagged = registry.all_of<GpuDrivenRendererComponent>(e);
+        const bool buffered = c.useSkinnedData || tagged;
+        if(c.posePalette.empty()) c.UpdatePosePalette();
+        if(c.finalPose.Size() && c.postUpdatePosePalette && !(buffered && c.skipSkinnedDataUpdate && c.skinnedData))
+            c.finalPose.GetMatrixPalette(c.posePalette, c.skeleton.GetInvBindPose());
+        if(buffered) UpdateSkinnedData(c, c.posePalette, canBatchSkin && tagged);
+    }
     tf_for_each4(scene.GetTaskflow(), skinnedMeshView.begin(), skinnedMeshView.end(), renderData.chunk_count(), [&](auto e, int taskIndex){
         auto [c, t, info] = skinnedMeshView.get<SkinnedMeshRendererComponent, TransformComponent, InfoComponent>(e);
         if(info.enable == false || c.mesh == nullptr || c.material == nullptr) return; //continue;
 
         RenderData& data = renderData.GetNew(taskIndex);
         FillSkinnedMeshRenderData(*this, data, c, t, info, e);
+        const bool tagged = registry.all_of<GpuDrivenRendererComponent>(e);
+        if(c.skinnedData && (tagged || c.useSkinnedData)){
+            data.skinnedBuffer = c.skinnedData->GetId();
+            if(tagged) addGpuCandidate(data, taskIndex, -2);
+        }
     });
     scene.RunAllTaskAndSync();
     }
@@ -2638,6 +2722,15 @@ void RenderContext::UpdateRenderData(Scene& scene, RendererFeatureContext& passC
     {
     OD_PROFILE_SCOPE("RenderContext::UpdateRenderData::SkinnedModel");
     auto skinnedView = scene.GetRegistry().view<SkinnedModelRendererComponent, TransformComponent, InfoComponent>(entt::exclude<HideInEditor, SelfDisable, SkipDraw>);
+    for(auto [e, c, transform, info]: skinnedView.each()){
+        if(!info.enable || !c.draw || !c.model) continue;
+        const bool tagged = registry.all_of<GpuDrivenRendererComponent>(e);
+        const bool buffered = c.useSkinnedData || tagged;
+        if(c.posePalette.empty()) c.UpdatePosePalette();
+        if(c.finalPose.Size() && c.postUpdatePosePalette && !(buffered && c.skipSkinnedDataUpdate && c.skinnedData))
+            c.finalPose.GetMatrixPalette(c.posePalette, c.model->skeleton.GetInvBindPose());
+        if(buffered) UpdateSkinnedData(c, c.posePalette, canBatchSkin && tagged);
+    }
     tf_for_each4(scene.GetTaskflow(), skinnedView.begin(), skinnedView.end(), renderData.chunk_count(), [&](auto e, int taskIndex){
         auto [c, t, info] = skinnedView.get<SkinnedModelRendererComponent,TransformComponent,InfoComponent>(e);
         if(info.enable == false || c.draw == false || c.model == nullptr) return; //continue;
@@ -2645,31 +2738,29 @@ void RenderContext::UpdateRenderData(Scene& scene, RendererFeatureContext& passC
         Model* model = c.model.get();
         if(model == nullptr) return; //continue;
 
-        //TODO: Revisar isto, fix temporariamente o model nao esta send renderizando sem chama UpdatePosePalette
-        if(c.posePalette.size() == 0) c.UpdatePosePalette();
-
+        const bool tagged = registry.all_of<GpuDrivenRendererComponent>(e);
         for(int i = 0; i < model->renderTargets.size(); i++){  //for(auto i: model->renderTargets){
             auto& target = model->renderTargets[i];
-            if(c.GetRenderTargetVisibility()[i] == false) continue;
+            if(i < c.GetRenderTargetVisibility().size() && !c.GetRenderTargetVisibility()[i]) continue;
             //if(_i < c.GetRenderTargetVisibility().size() && c.GetRenderTargetVisibility()[_i] == false) continue;
             
             RenderData& data = renderData.GetNew(taskIndex);
             FillSkinnedModelRenderData(*this, data, c, t, info, e, model, target);
+            if(c.skinnedData && (tagged || c.useSkinnedData)){
+                data.skinnedBuffer = c.skinnedData->GetId();
+                if(tagged) addGpuCandidate(data, taskIndex, -3 - i);
+            }
+            if(c.useLods){
+                data.lodRange = c.GetLodRange(target.lodLevel) * lodThresholdScale;
+                if(data.lodRange.x >= 0){
+                    // All levels use the same model bounds, including targets bound to different joints.
+                    data.aabb = transform_aabb_optimized_abs_center_extents(c.GetAABB(), t.GlobalModelMatrix());
+                }
+            }
         }
     });
     scene.RunAllTaskAndSync();
 
-    auto skinnedView2 = scene.GetRegistry().view<SkinnedModelRendererComponent>(entt::exclude<HideInEditor, SelfDisable, SkipDraw>);
-    for(auto [entity, skinned]: skinnedView2.each()){
-        if(skinned.useSkinnedData == false) continue;
-        UpdateSkinnedData(skinned);
-        
-        /*if(skinned.skinnedData == nullptr){
-            skinned.skinnedData = UniformBuffer::Create(sizeof(Matrix4) * MAX_BONES); //120);
-        }
-        //if(skinned.posePalette.size() == 0) continue;
-        skinned.skinnedData->SetData(skinned.posePalette.data(), sizeof(Matrix4) * skinned.posePalette.size());*/
-    }
     }
 
     {
@@ -2687,66 +2778,6 @@ void RenderContext::UpdateRenderData(Scene& scene, RendererFeatureContext& passC
     }
 
     ///////////////////////////////////////////////
-
-    {
-    OD_PROFILE_SCOPE("RenderContext::UpdateRenderData::StaticMesh");
-    auto staticMeshView = scene.GetRegistry().view<MeshRendererComponent, TransformComponent, StaticRendererComponent, InfoComponent>(entt::exclude<HideInEditor, SelfDisable, SkipDraw>);
-    tf_for_each4(scene.GetTaskflow(), staticMeshView.begin(), staticMeshView.end(), renderData.chunk_count(), [&](auto e, int taskIndex){
-        auto [c, t, s, info] = staticMeshView.get<MeshRendererComponent, TransformComponent, StaticRendererComponent, InfoComponent>(e);
-        if(info.enable == false || c.mesh == nullptr || c.material == nullptr) return; //continue;
-
-        if(s.meshData.isDirt){
-            s.meshData.isDirt = false;
-            s.meshData.m = t.GlobalModelMatrix();
-            s.meshData.aabb = transform_aabb_optimized_abs_center_extents(c.boundingVolume, s.meshData.m);
-        }
-
-        RenderData& data = renderData.GetNew(taskIndex);
-        FillStaticMeshRenderData(*this, data, s, c, t, info, e);
-    });
-    scene.RunAllTaskAndSync();
-    }
-
-    {
-    OD_PROFILE_SCOPE("RenderContext::UpdateRenderData::StaticModel");
-    auto meshStaticRenderView = scene.GetRegistry().view<ModelRendererComponent, TransformComponent, StaticRendererComponent, InfoComponent>(entt::exclude<HideInEditor, SelfDisable, SkipDraw>);
-    tf_for_each4(scene.GetTaskflow(), meshStaticRenderView.begin(), meshStaticRenderView.end(), renderData.chunk_count(), [&](auto e, int taskIndex){
-        auto [c, t, s, info] = meshStaticRenderView.get<ModelRendererComponent, TransformComponent, StaticRendererComponent, InfoComponent>(e);
-        if(info.enable == false || c.draw == false || c.model == nullptr) return; //continue;
-
-        Model* model = c.model.get();
-        if(c.finalPose.Size() != model->skeleton.GetBindPose().Size()) c.finalPose = model->skeleton.GetBindPose();
-
-        if(s.staticDatas.size() != model->renderTargets.size()){
-            s.staticDatas.resize(model->renderTargets.size());
-            for(auto& i: s.staticDatas) i.isDirt = true;
-        }
-
-        bool rasterizeBox = c.occluderType == ModelRendererComponent::OccluderType::Box;
-        for(int i = 0; i < model->renderTargets.size(); i++){  //for(auto i: model->renderTargets){
-            auto& target = model->renderTargets[i];
-            if(c.GetRenderTargetVisibility()[i] == false) continue;
-
-            if(s.staticDatas[i].isDirt){
-                s.staticDatas[i].isDirt = false;
-                s.staticDatas[i].m = math::simdMul(t.GlobalModelMatrix(), c.finalPose.GetGlobalMatrix(target.bindPoseIndex)); //t.GlobalModelMatrix();
-                // GetAABB covers the whole model in model space, as in the dynamic path.
-                s.staticDatas[i].aabb = transform_aabb_optimized_abs_center_extents(c.GetAABB(), t.GlobalModelMatrix());
-            }
-
-            RenderData& data = renderData.GetNew(taskIndex);
-            FillStaticModelRenderData(*this, data, s, c, t, info, e, model, target, i);
-            if(rasterizeBox){
-                // A model can have multiple render targets but only one box proxy.
-                data.SetFlag(RenderData::Flag::Occluder, true);
-                rasterizeBox = false;
-            }
-        }
-    });
-    scene.RunAllTaskAndSync();
-    }
-
-    /////////////////////////////////////////////
 
     {
     //TODO: Update this to use FillxxxRenderData function
@@ -2904,6 +2935,14 @@ inline bool HasAnyTags(const std::vector<uint32_t>& a, const std::vector<uint32_
     return false;
 }
 
+static Ref<SubShader> SkinnedPassVariant(Material& material, int pass, const RenderData& data){
+    const auto& variants = material.CurrentShader(pass);
+    if(data.skinnedBuffer != INVALID_RESOURCE_ID){
+        if(auto buffered = variants.drawTypes[static_cast<int>(Shader::DrawType::SkinnedDraw2)]) return buffered;
+    }
+    return variants.drawTypes[static_cast<int>(Shader::DrawType::SkinnedDraw)];
+}
+
 void RenderContext::AddDrawRenderers(
     RenderData& data,
     DrawingSettings& settings,
@@ -2963,10 +3002,12 @@ void RenderContext::AddDrawRenderers(
     }
 
     if(data.posePalette != nullptr){
+        const auto variant = SkinnedPassVariant(*targetMaterial, targetMaterial->MainPass(), data);
+        if(!variant) return;
         target.AddSkinnedDrawCommand({
             *drawMatrix,
             //data.perDrawData,
-            targetMaterial->CurrentShader(targetMaterial->MainPass()).drawTypes[1]->GetId(),
+            variant->GetId(),
             targetMaterial->GetId(),
             targetMesh->GetId(),
             data.posePalette,
@@ -3285,10 +3326,12 @@ void RenderContext::AddDrawShadow(RenderData& data, ShadowDrawingSettings& setti
     }
 
     if(data.posePalette != nullptr){
+        const auto variant = SkinnedPassVariant(*shadowMaterial, shadowMaterial->DepthPass(), data);
+        if(!variant) return;
         commandBuffer.AddSkinnedDrawCommand({
             data.targetMatrix,
             //data.perDrawData,
-            shadowMaterial->CurrentShader(shadowMaterial->DepthPass()).drawTypes[1]->GetId(),
+            variant->GetId(),
             shadowMaterial->GetId(),
             //targetMaterial,
             targetMesh->GetId(),
@@ -3350,10 +3393,10 @@ void RenderContext::DrawShadows(RendererList& commandBuffer, ShadowSplitData& sp
     //pipelineDataBuffer->SetData(&shadowData, sizeof(ShadowData), 0);
     //Material::SetGlobalUniformBuffer("ShadowData", pipelineDataBuffer, 0);
 
-    Camera cam = {};
+    /*Camera cam = {};
     cam.projection = splitData.projViewMatrix;
     cam.view = Matrix4Identity;
-    Graphics::SetCamera(cam);
+    Graphics::SetCamera(cam);*/
  
     commandBuffer.onUpdateMaterial = [&](Material& material){ 
         //Shader::SetMatrix4("lightSpaceMatrix", splitData.projViewMatrix);

@@ -5,6 +5,8 @@
 #include "OD/Graphics/Model.h"
 #include "OD/RenderPipeline/MeshRendererComponent.h"
 #include "OD/RenderPipeline/ModelRendererComponent.h"
+#include "OD/RenderPipeline/StandRenderPipeline.h"
+#include "OD/RenderPipeline/CameraComponent.h"
 #include "OD/Scene/SceneManager.h"
 #include <taskflow/taskflow.hpp> 
 #include <taskflow/algorithm/for_each.hpp>
@@ -28,12 +30,50 @@ void AnimatorComponent::OnGui(Entity& e, Scene& scene){
     }
 
     ImGui::Checkbox("Enable", &anim.enable);
+    auto& lod = anim.animationLod;
+    ImGui::Checkbox("Animation LOD", &lod.enabled);
+    if(lod.enabled){
+        ImGui::TextUnformatted("LOD 0   Every frame");
+        ImGui::DragInt("LOD 1 start distance", &lod.mediumDistance, 0.25f, 1, 1000000);
+        ImGui::DragInt("LOD 1 pose FPS", &lod.mediumFps, 1, 1, 240);
+        ImGui::DragInt("LOD 2 start distance", &lod.farDistance, 0.25f, lod.mediumDistance + 1, 1000001);
+        ImGui::DragInt("LOD 2 pose FPS", &lod.farFps, 1, 1, lod.mediumFps);
+        lod.mediumDistance = std::clamp(lod.mediumDistance, 1, 1000000);
+        lod.farDistance = std::max(lod.mediumDistance + 1, lod.farDistance);
+        lod.mediumFps = std::clamp(lod.mediumFps, 1, 240);
+        lod.farFps = std::clamp(lod.farFps, 1, lod.mediumFps);
+    }
 
     ImGui::InputInt("ToPlay", &anim.toPlay);
 
     ImGui::DrawString("_ToPlay", anim._toPlay);
 
     ImGui::Checkbox("testRootMotion", &anim.testRootMotion);
+}
+
+int AnimatorComponent::AnimationLod::UpdateRate(float distanceSquared) const{
+    if(!enabled) return 0;
+    float medium = float(std::max(1, mediumDistance));
+    float far = std::max(float(farDistance), medium + 1.f);
+    if(distanceSquared < medium * medium) return 0;
+    int midRate = std::clamp(mediumFps, 1, 240);
+    return distanceSquared < far * far ? midRate : std::clamp(farFps, 1, midRate);
+}
+
+bool AnimatorComponent::SchedulePose(int rate, float dt){
+    holdingPose = false;
+    if(rate == 0 || rate != previousRate){
+        samplePhase = 0;
+        previousRate = rate;
+        return true;
+    }
+    samplePhase += dt * rate;
+    if(samplePhase >= 1.f){
+        samplePhase = std::fmod(samplePhase, 1.f);
+        return true;
+    }
+    holdingPose = true;
+    return false;
 }
 
 void AnimatorComponent::Play(ClipT* clip, int layer){
@@ -253,297 +293,89 @@ void AnimatorSystem::AnimationUpdate(Scene& scene){
     #ifdef __EMSCRIPTEN__
     return;
     #endif
-
     OD_PROFILE_SCOPE("AnimatorSystem::Update");
 
-    /*auto Blend = [&](AnimatorComponent::Layer& layer, Pose& in, Pose& toBlend){
-        Assert(in.Size() == toBlend.Size());
+    auto& registry = scene.GetRegistry();
+    std::vector<Vector3> cameras;
+    bool gatheredCameras = false;
+    const float dt = Application::DeltaTime();
 
-        if(layer.controller.GetSkeleton().GetBindPose().Size() == layer.mask.size()){
-            auto& cur = layer.controller.GetCurrentPose();
-            for(int i = 0; i < cur.Size(); i++){
-                in.SetLocalTransform(i, Transform::Mix(in.GetLocalTransform(i), toBlend.GetLocalTransform(i), layer.mask[i]));
-            }
-        } else {
-            auto& cur = layer.controller.GetCurrentPose();
-            for(int i = 0; i < cur.Size(); i++){
-                in.SetLocalTransform(i, toBlend.GetLocalTransform(i));
-            }
+    auto gatherCameras = [&](){
+        gatheredCameras = true;
+        auto* pipeline = scene.GetSystemDynamic<StandRenderPipeline>();
+        if(pipeline && pipeline->GetOverrideCamera()){
+            cameras.push_back(pipeline->GetOverrideCamera()->viewPos);
+            return;
+        }
+        auto view = registry.view<CameraComponent, TransformComponent, InfoComponent>(entt::exclude<SelfDisable>);
+        for(auto [entity, camera, transform, info]: view.each()){
+            if(info.enable) cameras.push_back(transform.Position());
         }
     };
 
-    auto HandlerAnimatorByModel = [&](SkinnedModelRendererComponent& skinned, AnimatorComponent& anim){
-        Assert(anim.layers.size() >= 1);
-
-        if(skinned.GetModel() == nullptr) return;
-        if(anim.enable == false) return;
-
-        Ref<Model> model = skinned.GetModel();
-
-        for(auto& i: anim.layers){
-            if(skinned.posePalette.size() < model->skeleton.GetRestPose().Size()) skinned.posePalette.resize(model->skeleton.GetRestPose().Size());
-            if(i.controller.GetCurrentPose().Size() != model->skeleton.GetBindPose().Size()) i.controller.SetSkeleton(model->skeleton); //Info: This Can work better if the model is change
-
-            i.controller.rootMotionIndex = model->rootMotionIndex;
-            i.controller.rootMotionPosMask = model->rootMotionPosMask;
-
-            i.controller.Update(Application::DeltaTime());
-            //i.controller.GetCurrentPose().GetMatrixPalette(skinned.posePalette, model->skeleton.GetInvBindPose()); 
-            //skinned.finalPose = i.controller.GetCurrentPose();
+    auto shouldSample = [&](Entity entity, AnimatorComponent& anim, Skeleton& skeleton){
+        int rate = 0;
+        if(anim.animationLod.enabled){
+            if(!gatheredCameras) gatherCameras();
+            auto* transform = registry.try_get<TransformComponent>(entity);
+            if(transform && !cameras.empty()){
+                Vector3 position = transform->Position();
+                float nearest = std::numeric_limits<float>::max();
+                for(const auto& camera: cameras) nearest = std::min(nearest, math::distance2(position, camera));
+                rate = anim.animationLod.UpdateRate(nearest);
+            }
         }
-
-        int i = 0;
+        anim.heldTime = anim.pendingTime;
+        anim.pendingTime = 0;
+        if(anim.SchedulePose(rate, dt)) return true;
         for(auto& layer: anim.layers){
-            if(i == 0){
-                skinned.finalPose = layer.controller.GetCurrentPose();
-            } else {
-                if(layer.controller.GetCurrentClip() != nullptr || layer.blendIfClipIsNull){ 
-                    Blend(layer, skinned.finalPose, layer.controller.GetCurrentPose());
-                }
+            if(layer.controller.GetCurrentPose().Size() != skeleton.GetBindPose().Size() || layer.controller.FinishesClip(dt)){
+                anim.holdingPose = false;
+                return true;
             }
-            i += 1;
         }
-
-        skinned.finalPose.GetMatrixPalette(skinned.posePalette, model->skeleton.GetInvBindPose()); 
+        // Keep clip clocks, fades and gameplay root motion current between visual samples.
+        anim.pendingTime = anim.heldTime + dt;
+        for(auto& layer: anim.layers) layer.controller.Update(dt, false);
+        return false;
     };
 
-    auto HandlerAnimatorByMesh = [&](SkinnedMeshRendererComponent& skinned, AnimatorComponent& anim){
-        Assert(anim.layers.size() >= 1);
-
-        if(skinned.mesh == nullptr) return;
-        if(skinned.skeleton.GetBindPose().Size() <= 0) return;
-        if(anim.enable == false) return;
-
-        for(auto& i: anim.layers){
-            if(skinned.posePalette.size() < skinned.skeleton.GetRestPose().Size()) skinned.posePalette.resize(skinned.skeleton.GetRestPose().Size());
-            if(i.controller.GetCurrentPose().Size() != skinned.skeleton.GetBindPose().Size()) i.controller.SetSkeleton(skinned.skeleton); //Info: This Can work better if the model is change
-
-            //FIXME: this probabily is not work well, make like HandlerAnimatorByModel
-            i.controller.Update(Application::DeltaTime());
-            i.controller.GetCurrentPose().GetMatrixPalette(skinned.posePalette, skinned.skeleton.GetInvBindPose()); 
-            skinned.finalPose = i.controller.GetCurrentPose();
+    auto models = registry.group<AnimatorComponent, SkinnedModelRendererComponent>();
+    for(auto [entity, anim, skinned]: models.each()){
+        auto model = skinned.GetModel();
+        if(!anim.enable || !model){
+            skinned.skipSkinnedDataUpdate = false;
+            anim.previousRate = -1;
+            anim.pendingTime = 0;
+            anim.holdingPose = false;
+            continue;
         }
-    };
-    */
-
-    #if InternalSystemsMulthread
-        auto view = scene.GetRegistry().group<AnimatorComponent, SkinnedModelRendererComponent>();
-        auto view2 = scene.GetRegistry().view<AnimatorComponent, SkinnedMeshRendererComponent>();
-        /*scene->GetTaskflow().emplace([=](tf::Subflow& subflow){
-            for(auto [entity, anim, skinned]: view.each()){
-                subflow.emplace([&](){ HandlerAnimatorByModel(skinned, anim); });
-            }
-        });*/
-
-        //std::for_each(std::execution::par_unseq, view.begin(), view.end(), [&](auto e){
-        /*for(auto [e, anim, skinned]: view.each()){
-            AnimatorComponent& anim = view.get<AnimatorComponent>(e);
-            SkinnedModelRendererComponent& skinned = view.get<SkinnedModelRendererComponent>(e);
-            HandlerAnimatorByModel(skinned, anim); 
-
-            if(anim.testRootMotion){
-                TransformComponent& trans = scene.GetComponent<TransformComponent>(e);
-                Vector3 delta = anim.layers[0].controller.RootDelta().Position();
-                trans.Position(trans.Position() + delta);
-            }
-        }*/
-        //});
-
-         //With the Animator sample this cache friend dont make any fps difference, maybe low amount of animators
-        /*ParallelForEach2<AnimatorComponent, SkinnedModelRendererComponent>(
-            scene, 
-            [&](auto entity, AnimatorComponent& anim, SkinnedModelRendererComponent& skinned){
-                HandlerAnimatorByModel(skinned, anim); 
-            }
-        );*/
-
-        for(auto e: view){
-            /*AnimatorComponent& anim = view.get<AnimatorComponent>(e);
-            SkinnedModelRendererComponent& skinned = view.get<SkinnedModelRendererComponent>(e);
-            scene.GetTaskflow().emplace([&](){ 
-                HandlerAnimatorByModel(skinned, anim); 
-            });*/
-
-            //INFO: Doing this way becose fsanitize=address erros
-            auto* anim = &view.get<AnimatorComponent>(e);
-            auto* skinned = &view.get<SkinnedModelRendererComponent>(e);
-            scene.GetTaskflow().emplace([anim, skinned, this]() {
-                HandlerAnimatorByModel(*skinned, *anim);
-            });
-        }
-
-        for(auto e: view2){
-            AnimatorComponent& anim = view2.get<AnimatorComponent>(e);
-            SkinnedMeshRendererComponent& skinned = view2.get<SkinnedMeshRendererComponent>(e);
-            //TODO: Update to avoid fsanitize=address erros
-            scene.GetTaskflow().emplace([&](){ HandlerAnimatorByMesh(skinned, anim); });
-        }
-    #else 
-        auto view = GetScene()->GetRegistry().view<AnimatorComponent, SkinnedModelRendererComponent>();
-        auto view2 = GetScene()->GetRegistry().view<AnimatorComponent, SkinnedMeshRendererComponent>();
-        for(auto [entity, anim, skinned]: view.each()){
-            HandlerAnimatorByModel(skinned, anim);
-        }
-        for(auto e: view2){
-            AnimatorComponent& anim = view2.get<AnimatorComponent>(e);
-            SkinnedMeshRendererComponent& skinned = view2.get<SkinnedMeshRendererComponent>(e);
-            HandlerAnimatorByMesh(skinned, anim);
-        }
-    #endif
-
-    //if(InternalSystemsMulthread){
-        /*scene->GetTaskflow().emplace([=](tf::Subflow& subflow){
-        for(auto [entity, anim, skinned]: view.each()){
-            if(skinned.GetModel() == nullptr) continue;
-            if(anim.enable == false) continue;
-            
-            subflow.emplace([&](){ 
-            Ref<Model> model = skinned.GetModel();
-            if(skinned.posePalette.size() < model->skeleton.GetRestPose().Size()) skinned.posePalette.resize(model->skeleton.GetRestPose().Size());
-            if(anim.controller.GetCurrentPose().Size() != model->skeleton.GetBindPose().Size()) anim.controller.SetSkeleton(model->skeleton); //Info: This Can work better if the model is change
-
-            anim.controller.Update(Application::DeltaTime());
-            anim.controller.GetCurrentPose().GetMatrixPalette(skinned.posePalette, model->skeleton.GetInvBindPose()); 
-            skinned.finalPose = anim.controller.GetCurrentPose();
-            });
-        }*/
-        /*auto view2 = GetScene()->GetRegistry().group<AnimatorComponent, SkinnedModelRendererComponent>();
-        subflow.for_each(view2.begin(), view2.end(), [view2](Entity e){
-            AnimatorComponent& anim = view2.get<AnimatorComponent>(e);
-            SkinnedModelRendererComponent& skinned = view2.get<SkinnedModelRendererComponent>(e);
-            if(skinned.GetModel() == nullptr) return;
-            if(anim.enable == false) return;
-        
-            Ref<Model> model = skinned.GetModel();
-            if(skinned.posePalette.size() < model->skeleton.GetRestPose().Size()) skinned.posePalette.resize(model->skeleton.GetRestPose().Size());
-            if(anim.controller.GetCurrentPose().Size() != model->skeleton.GetBindPose().Size()) anim.controller.SetSkeleton(model->skeleton); //Info: This Can work better if the model is change
-
-            anim.controller.Update(Application::DeltaTime());
-            anim.controller.GetCurrentPose().GetMatrixPalette(skinned.posePalette, model->skeleton.GetInvBindPose()); 
-            skinned.finalPose = anim.controller.GetCurrentPose();
-        });*/
-        //});
-    //} else {
-        /*for(auto [entity, anim, skinned]: view.each()){
-            if(skinned.GetModel() == nullptr) continue;
-            if(anim.enable == false) continue;
-            
-            Ref<Model> model = skinned.GetModel();
-            if(skinned.posePalette.size() < model->skeleton.GetRestPose().Size()) skinned.posePalette.resize(model->skeleton.GetRestPose().Size());
-            if(anim.controller.GetCurrentPose().Size() != model->skeleton.GetBindPose().Size()) anim.controller.SetSkeleton(model->skeleton); //Info: This Can work better if the model is change
-
-            anim.controller.Update(Application::DeltaTime());
-            anim.controller.GetCurrentPose().GetMatrixPalette(skinned.posePalette, model->skeleton.GetInvBindPose()); 
-            skinned.finalPose = anim.controller.GetCurrentPose();
-        }*/
-    //}
-
-    /*#if InternalSystemsMulthread
-    scene->GetTaskflow().emplace([=](tf::Subflow& subflow){
-    #endif
-        for(auto e: view){
-            AnimatorComponent& anim = view.get<AnimatorComponent>(e);
-            SkinnedModelRendererComponent& skinned = view.get<SkinnedModelRendererComponent>(e);
-            if(skinned.GetModel() == nullptr) continue;
-            if(anim.enable == false) continue;
-            
-            #if InternalSystemsMulthread
-            subflow.emplace([&](){ 
-            #endif
-                Ref<Model> model = skinned.GetModel();
-                if(skinned.posePalette.size() < model->skeleton.GetRestPose().Size()) skinned.posePalette.resize(model->skeleton.GetRestPose().Size());
-                if(anim.controller.GetCurrentPose().Size() != model->skeleton.GetBindPose().Size()) anim.controller.SetSkeleton(model->skeleton); //Info: This Can work better if the model is change
-    
-                anim.controller.Update(Application::DeltaTime());
-                skinned.finalPose = anim.controller.GetCurrentPose();
-            #if InternalSystemsMulthread
-            });
-            #endif
-        }
-    #if InternalSystemsMulthread
-    });
-    #endif*/
-
-    //view = GetScene()->GetRegistry().view<AnimatorComponent, SkinnedModelRendererComponent>();
-    /*taskflow.for_each(view.begin(), view.end(), [&](Entity e){
-        AnimatorComponent& anim = view.get<AnimatorComponent>(e);
-        SkinnedModelRendererComponent& skinned = view.get<SkinnedModelRendererComponent>(e);
-        if(skinned.GetModel() == nullptr) return;
-        if(anim.enable == false) return;
-
-        Ref<Model> model = skinned.GetModel();
-        if(skinned.posePalette.size() < model->skeleton.GetRestPose().Size()) skinned.posePalette.resize(model->skeleton.GetRestPose().Size());
-        if(anim.controller.GetCurrentPose().Size() != model->skeleton.GetBindPose().Size()) anim.controller.SetSkeleton(model->skeleton); //Info: This Can work better if the model is change
-
-        anim.controller.Update(Application::DeltaTime());
-        skinned.finalPose = anim.controller.GetCurrentPose();
-    });*/
-
-    /*for(auto e: view){
-        AnimatorComponent& anim = view.get<AnimatorComponent>(e);
-        SkinnedModelRendererComponent& skinned = view.get<SkinnedModelRendererComponent>(e);
-        if(skinned.GetModel() == nullptr) continue;
-        if(anim.enable == false) continue;
-
-        //Ref<Model> model = skinned.GetModel();
-        //if(skinned.posePalette.size() < model->skeleton.GetRestPose().Size()) skinned.posePalette.resize(model->skeleton.GetRestPose().Size());
-        //if(anim.controller.WasSkeletonSet() == false) anim.controller.SetSkeleton(model->skeleton);
-
-        //anim.controller.Update(Application::DeltaTime());
-        //anim.controller.GetCurrentPose().GetMatrixPalette(skinned.posePalette, model->skeleton.GetInvBindPose());
-        //if(skinned.skeletonEntities.size() == 0) skinned.CreateSkeletonEntites(Entity(e, GetScene()));
-        //skinned.UpdateSkeletonEntites(anim.controller.GetCurrentPose());
-
-        //JobSystem::Execute([&](){ anim.controller.Update(Application::DeltaTime()); });
-        taskflow.emplace([&](){ 
-            Ref<Model> model = skinned.GetModel();
-            if(skinned.posePalette.size() < model->skeleton.GetRestPose().Size()) skinned.posePalette.resize(model->skeleton.GetRestPose().Size());
-            //if(anim.controller.WasSkeletonSet() == false) anim.controller.SetSkeleton(model->skeleton);
-            if(anim.controller.GetCurrentPose().Size() != model->skeleton.GetBindPose().Size()) anim.controller.SetSkeleton(model->skeleton); //Info: This Can work better if the model is change
-
-
-            anim.controller.Update(Application::DeltaTime());
-            //anim.controller.GetCurrentPose().GetMatrixPalette(skinned.posePalette, model->skeleton.GetInvBindPose()); 
-            skinned.finalPose = anim.controller.GetCurrentPose();
-        });
-    }*/
-
-    /*auto view2 = GetScene()->GetRegistry().view<AnimatorComponent, SkinnedMeshRendererComponent>();
-    for(auto e: view2){
-        AnimatorComponent& anim = view2.get<AnimatorComponent>(e);
-        SkinnedMeshRendererComponent& skinned = view2.get<SkinnedMeshRendererComponent>(e);
-        if(skinned.mesh == nullptr) continue;
-        if(skinned.skeleton.GetBindPose().Size() <= 0) continue;
-        if(anim.enable == false) continue;
-        
+        skinned.skipSkinnedDataUpdate = !shouldSample(entity, anim, model->skeleton);
+        if(skinned.skipSkinnedDataUpdate) continue;
         #if InternalSystemsMulthread
-        taskflow.emplace([&](){ 
+        scene.GetTaskflow().emplace([this, a = &anim, s = &skinned](){ HandlerAnimatorByModel(*s, *a); });
+        #else
+        HandlerAnimatorByModel(skinned, anim);
         #endif
-            if(skinned.posePalette.size() < skinned.skeleton.GetRestPose().Size()) skinned.posePalette.resize(skinned.skeleton.GetRestPose().Size());
-            //if(anim.controller.WasSkeletonSet() == false) anim.controller.SetSkeleton(model->skeleton);
-            if(anim.controller.GetCurrentPose().Size() != skinned.skeleton.GetBindPose().Size()) anim.controller.SetSkeleton(skinned.skeleton); //Info: This Can work better if the model is change
+    }
 
-
-            anim.controller.Update(Application::DeltaTime());
-            //anim.controller.GetCurrentPose().GetMatrixPalette(skinned.posePalette, model->skeleton.GetInvBindPose()); 
-            skinned.finalPose = anim.controller.GetCurrentPose();
+    auto meshes = registry.view<AnimatorComponent, SkinnedMeshRendererComponent>();
+    for(auto [entity, anim, skinned]: meshes.each()){
+        if(!anim.enable || !skinned.mesh || !skinned.skeleton.GetBindPose().Size()){
+            skinned.skipSkinnedDataUpdate = false;
+            anim.previousRate = -1;
+            anim.pendingTime = 0;
+            anim.holdingPose = false;
+            continue;
+        }
+        skinned.skipSkinnedDataUpdate = !shouldSample(entity, anim, skinned.skeleton);
+        if(skinned.skipSkinnedDataUpdate) continue;
         #if InternalSystemsMulthread
-        });
+        scene.GetTaskflow().emplace([this, a = &anim, s = &skinned](){ HandlerAnimatorByMesh(*s, *a); });
+        #else
+        HandlerAnimatorByMesh(skinned, anim);
         #endif
-    }*/
-
-    //JobSystem::Wait();
-    //executor.run(taskflow).wait(); 
-
-    /*return;
-    for(auto e: view){
-        AnimatorComponent& anim = view.get<AnimatorComponent>(e);
-        SkinnedModelRendererComponent& skinned = view.get<SkinnedModelRendererComponent>(e);
-        if(skinned.GetModel() == nullptr) continue;
-
-        Ref<Model> model = skinned.GetModel();
-        anim.controller.GetCurrentPose().GetMatrixPalette(skinned.posePalette, model->skeleton.GetInvBindPose());
-    }*/
+    }
 }
 
 }

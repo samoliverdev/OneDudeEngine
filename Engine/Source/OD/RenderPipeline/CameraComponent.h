@@ -21,6 +21,7 @@ struct OD_API CameraComponent{
 
     bool isMain = true;
     bool cpuOcclusionCulling = false;
+    bool gpuHiZOcclusionCulling = false;
 
     float orthographicSize = 5;
     float fieldOfView = 45;
@@ -65,6 +66,7 @@ struct OD_API CameraComponent{
         ArchiveDump(ar, CEREAL_NVP(passRenderSettings));
         ArchiveDump(ar, CEREAL_NVP(collectSettings));
         ArchiveDumpNVP(ar, cpuOcclusionCulling);
+        ArchiveDumpNVP(ar, gpuHiZOcclusionCulling);
     }
 
 private:

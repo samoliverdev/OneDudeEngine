@@ -108,17 +108,17 @@ struct OD_API SquareAABB: public BoundingVolume{
 	bool isOnFrustum(const Frustum& camFrustum, Transform& transform) const override;
 };
 
-struct OD_API alignas(16) AABB: public BoundingVolume{
+struct OD_API alignas(16) AABB /*: public BoundingVolume*/{
 	Vector3 center = Vector3(0);
 	Vector3 extents = Vector3(0);
 
 	AABB(): center(0.0f), extents(0.0f) {}
 
 	AABB(const Vector3& min, const Vector3& max): 
-		BoundingVolume{}, center{ (max + min) * 0.5f }, extents{ max.x - center.x, max.y - center.y, max.z - center.z }{}
+		/*BoundingVolume{},*/ center{ (max + min) * 0.5f }, extents{ max.x - center.x, max.y - center.y, max.z - center.z }{}
 
 	AABB(const Vector3& inCenter, float iI, float iJ, float iK): 
-		BoundingVolume{}, center{ inCenter }, extents{ iI, iJ, iK }{}
+		/*BoundingVolume{},*/ center{ inCenter }, extents{ iI, iJ, iK }{}
 
 	// Expand to include another AABB
     inline void Encapsulate(const AABB& other) {
@@ -198,8 +198,8 @@ struct OD_API alignas(16) AABB: public BoundingVolume{
 	std::array<Vector3, 8> getVertice() const;
 
 	//see https://gdbooks.gitbooks.io/3dcollisions/content/Chapter2/static_aabb_plane.html
-	bool isOnOrForwardPlane(const Plane& plane) const override;
-	bool isOnFrustum(const Frustum& camFrustum, Transform& transform) const override;
+	bool isOnOrForwardPlane(const Plane& plane) const /*override*/;
+	bool isOnFrustum(const Frustum& camFrustum, Transform& transform) const /*override*/;
 	bool isOnFrustum(const Frustum& camFrustum);
 	bool isOnFrustumSIMD(const Frustum& camFrustum) const;
 	bool isOnAABB(const AABB& other);

@@ -17,8 +17,32 @@
 #include <stb/stb_image_write.h>
 
 #include "OD/Editor/Editor.h"
+#include <charconv>
 
 namespace OD{
+
+// Optional trailer after the legacy modelbin payload ("LOD1" on disk).
+static constexpr uint32_t ModelLodChunk = 0x31444f4c;
+
+int Model::ParseLodLevel(std::string_view name){
+    const auto suffix = name.rfind("_LOD");
+    if(suffix == name.npos || suffix + 4 == name.size()) return -1;
+    const char* first = name.data() + suffix + 4;
+    const char* end = name.data() + name.size();
+    if(*first < '0' || *first > '9') return -1;
+    int level;
+    const auto result = std::from_chars(first, end, level);
+    return result.ec == std::errc{} && result.ptr == end ? level : -1;
+}
+
+void Model::RebuildLodLevels(){
+    lodLevels.clear();
+    for(const auto& target: renderTargets){
+        if(target.lodLevel >= 0) lodLevels.push_back(target.lodLevel);
+    }
+    std::sort(lodLevels.begin(), lodLevels.end());
+    lodLevels.erase(std::unique(lodLevels.begin(), lodLevels.end()), lodLevels.end());
+}
 
 Ref<ClipT> Model::FindClipByName(const std::string& name){
 	for(auto& i: animationClips){
@@ -109,6 +133,7 @@ void Model::SetShader(Ref<Shader> shader){
 }
 
 void Model::Clear(){
+    lodLevels.clear();
 	renderTargets.clear();
     meshs.clear();
     materials.clear();
@@ -160,8 +185,7 @@ bool Model::LoadFromFile(const std::string& path){
 			std::ifstream stream(path, std::ios::binary);
 			if(stream.is_open() == false) return false;
 
-			cereal::BinaryInputArchive ar(stream);
-			LoadFrom(ar);
+			LoadFrom(stream);
 			SetPath(path);
 			return true;
 		}
@@ -186,7 +210,6 @@ bool Model::LoadFromFile(const std::string& path){
 
 	bool r = _CreateFromFile(path);
 	if(r == false) return false;
-
 	if(settings.generateColliderData){
 		modelShapeData = CreateMeshShapeData(*this);
 	}
@@ -214,8 +237,8 @@ bool Model::LoadFromPackage(const std::string& path, Package& package){
 	if(fileType == "modelbin"){
 		//Assert(false);
 		MemoryInputStream mem((char*)data, dataSize);
-		cereal::BinaryInputArchive ar(mem);
-		LoadFrom(ar);
+		LoadFrom(mem);
+        package.FreeFileData(data);
 
 		SetPath(path);
 		return true;
@@ -328,6 +351,10 @@ void Model::SaveTo(cereal::BinaryOutputArchive& ar){
 	ar(animationClips);
 	ar(skeleton);
 	ar(settings);
+    if(!lodLevels.empty()){
+        ar(ModelLodChunk);
+        for(const auto& target: renderTargets) ar(target.lodLevel);
+    }
 
     /*int texSize = textures.size();
     ar(texSize);
@@ -361,7 +388,8 @@ void Model::SaveTo(cereal::BinaryOutputArchive& ar){
     }*/
 }
 
-void Model::LoadFrom(cereal::BinaryInputArchive& ar){
+void Model::LoadFrom(std::istream& stream){
+    cereal::BinaryInputArchive ar(stream);
     ar(renderTargets);
     
 	//ar(meshs);
@@ -402,6 +430,23 @@ void Model::LoadFrom(cereal::BinaryInputArchive& ar){
 	ar(animationClips);
 	ar(skeleton);
 	ar(settings);
+
+    uint32_t chunk = 0;
+    if(stream.peek() != std::istream::traits_type::eof()) ar(chunk);
+    if(chunk == ModelLodChunk){
+        for(auto& target: renderTargets) ar(target.lodLevel);
+    }else{
+        // Older modelbins still carry their original node names and hierarchy.
+        auto& pose = skeleton.GetBindPose();
+        const auto& names = skeleton.GetJointNames();
+        for(auto& target: renderTargets){
+            for(int node = target.bindPoseIndex; node >= 0 && node < pose.Size() && node < names.size(); node = pose.GetParent(node)){
+                target.lodLevel = ParseLodLevel(names[node]);
+                if(target.lodLevel >= 0) break;
+            }
+        }
+    }
+    RebuildLodLevels();
 
 	CreateMaterialsFromTargets();
 

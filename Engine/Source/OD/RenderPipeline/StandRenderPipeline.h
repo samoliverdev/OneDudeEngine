@@ -1,4 +1,5 @@
 #pragma once
+#include "GpuDrivenRenderer.h"
 #include "OD/Defines.h"
 #include "OD/Scene/Scene.h"
 #include "OD/Scene/BaseRenderPipeline.h"
@@ -113,7 +114,8 @@ public:
     void Setup(RenderContext* context, ShadowSettings settings, Camera cam);
     void AddRunComputeRenderList();
     void AddRenderData(RenderData& data);
-    void Render();
+    void Render(GpuDrivenRenderer* indirect = nullptr);
+    const Ref<Material>& GetDefaultShadowMaterial() const { return shadowPass; }
 
     Vector2 ReserveDirectionalShadows(LightComponent light, Transform trans);
     Vector4 ReserveOtherShadows(LightComponent light, Transform trans);
@@ -147,6 +149,7 @@ private:
 
     
     Ref<Material> shadowPass;
+    GpuDrivenRenderer* indirectShadows = nullptr;
 
     RendererList shadowDirectionalLightsBuffers[MAX_SHADOWED_DIRECTIONAL_LIGHT_COUNT * MAX_CASCADE_COUNT];
     ShadowSplitData shadowDirectionalLightsSplits[MAX_SHADOWED_DIRECTIONAL_LIGHT_COUNT * MAX_CASCADE_COUNT];
@@ -258,6 +261,17 @@ public:
 private:
     Shadows shadows;
     Lighting lighting;
+    GpuDrivenRenderer gpuDrivenRenderer;
+    struct CameraOccluder{
+        Mesh* mesh;
+        Material* material;
+        Matrix4 model;
+    };
+    std::vector<CameraOccluder> cameraOccluders;
+    Ref<Framebuffer> occluderDepth;
+    Ref<Mesh> occluderBoxMesh;
+    void RasterizeGpuOccluders();
+    friend class StandRenderPipeline;
 
     RendererList opaqueDrawTarget;
     DrawingSettings opaqueDrawSettings;
@@ -291,10 +305,10 @@ private:
     GamaCorrectionPP* gamaCorrectionPP = nullptr;
     GamaCorrectionPass gamaCorrectionPass;
 
-    void RunRenderDataLoop();
+    void RunRenderDataLoop(int lodBiasPercent);
     std::unique_ptr<CpuOcclusionCulling> cpuOcclusion;
     CpuOcclusionCulling* BeginCpuOcclusion();
-    void AddRenderData(RenderData& data, Type type, const Frustum& frustum, const CpuOcclusionCulling* occlusion = nullptr);
+    void AddRenderData(RenderData& data, Type type, const Frustum& frustum, const CpuOcclusionCulling* occlusion = nullptr, bool gpuOwnsOpaque = false);
     void RenderVisibleGeometry(EnvironmentSettings& environmentSettings);
     void RenderVisibleGeometryNew(EnvironmentSettings& environmentSettings);
     void RenderSprites();
@@ -320,6 +334,7 @@ public:
 
     void SetOverrideFrameBuffer(Ref<Framebuffer> out) override;
     void SetOverrideCamera(Camera* cam, Transform trans) override;
+    const Camera* GetOverrideCamera() const { return overrideCamera; }
     Ref<Framebuffer> FinalColor() override;
 
     inline bool ExecuteAlways() override { return true; }

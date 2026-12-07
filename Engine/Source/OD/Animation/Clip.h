@@ -17,6 +17,8 @@ public:
     unsigned int Size();
 
     float Sample(Pose& outPose, float time, int rootMotionIndex = -1, Vector3 rootMotionPosMask = {1, 1, 0}, Transform* outDelta = nullptr);
+    float AdjustTimeToFitRange(float time);
+    Transform SampleRootMotion(Pose& restPose, float adjustedTime, int index, Vector3 mask);
 
     TRACK& operator[](unsigned int joint);
 
@@ -52,7 +54,6 @@ protected:
     bool looping;
     bool hasRootMotion = false;
 
-    float AdjustTimeToFitRange(float inTime);
 };
 
 typedef TClip<TransformTrack> Clip;
@@ -60,11 +61,13 @@ typedef TClip<FastTransformTrack> FastClip;
 
 FastClip OD_API OptimizeClip(Clip& input);
 
-//#define OptimizeClipT(arg) OptimizeClip(arg)
-//using ClipT = FastClip; //TODO: This is bug, Check this later
-
-#define OptimizeClipT(arg) arg
-using ClipT = Clip;
+#if 0
+    #define OptimizeClipT(arg) OptimizeClip(arg)
+    using ClipT = FastClip; //TODO: This is bug, Check this later
+#else
+    #define OptimizeClipT(arg) arg
+    using ClipT = Clip;
+#endif
 
 }
 

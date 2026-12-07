@@ -10,6 +10,7 @@
 #include <OD/RenderPipeline/CameraComponent.h>
 #include <OD/RenderPipeline/ModelRendererComponent.h>
 #include <OD/RenderPipeline/EnvironmentComponent.h>
+#include <OD/RenderPipeline/GpuDrivenRenderer.h>
 #include <OD/Animation/Animator.h>
 #include <OD/Physics/PhysicsSystem.h>
 #include <OD/Editor/Editor.h>
@@ -541,7 +542,7 @@ void AnimatorSample::OnInit(){
 
     camera = scene->AddEntity("Camera");
     CameraComponent& cam = scene->AddComponent<CameraComponent>(camera);
-    cam.renderingPath = RenderingPath::Deferred;
+    cam.renderingPath = RenderingPath::Forward;
     scene->GetComponent<TransformComponent>(camera).LocalPosition(Vector3(0, 15, 15));
     scene->GetComponent<TransformComponent>(camera).LocalEulerAngles(Vector3(-25, 0, 0));
     scene->AddComponent<ScriptComponent>(camera).AddScript<CameraMovementScript>()->moveSpeed = 60;
@@ -601,6 +602,8 @@ void AnimatorSample::OnInit(){
             TransformComponent& charTrans = scene->GetComponent<TransformComponent>(charEntity);
             charTrans.Position(Vector3(x*2, 0, y*2));
             charTrans.LocalScale(Vector3(1));
+
+            scene->AddComponent<GpuDrivenRendererComponent>(charEntity);
             
             SkinnedModelRendererComponent& charRenderer = scene->AddComponent<SkinnedModelRendererComponent>(charEntity);
             charRenderer.useSkinnedData = true;
@@ -611,6 +614,7 @@ void AnimatorSample::OnInit(){
             Assert(charRenderer.posePalette.size() == charModel->skeleton.GetRestPose().Size());
             
             AnimatorComponent& charAnim = scene->AddComponent<AnimatorComponent>(charEntity);
+            charAnim.animationLod.enabled = false;
             charAnim.Play(charModel->animationClips[0].get() /*&clips[0]*/);
             count += 1;
         }

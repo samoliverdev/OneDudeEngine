@@ -16,6 +16,13 @@ void MeshRendererComponent::OnGui(Entity& e, Scene& scene){
     ImGui::DrawAsset<Material>(s2, mesh.material);
 }
 
+void SkinnedMeshRendererComponent::OnGui(Entity& e, Scene& scene){
+    auto& renderer = scene.GetComponent<SkinnedMeshRendererComponent>(e);
+    ImGui::DrawAsset<Mesh>("mesh", renderer.mesh);
+    ImGui::DrawAsset<Material>("material", renderer.material);
+    ImGui::Checkbox("UseSkinnedData", &renderer.useSkinnedData);
+}
+
 void MeshRendererComponent::UpdateAABB(Vector3 scale){
     if(mesh == nullptr){
         boundingVolume = AABB(Vector3Zero, 1, 1, 1);

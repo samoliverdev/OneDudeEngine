@@ -151,6 +151,7 @@ class OD_API Graphics {
     friend class Material;
 public:
     static GraphicsStats& GetStats();
+    static std::uint64_t FrameIndex();
     static std::uint64_t GetLastFrameUploadSize();
     static GPUMemoryStats& GetMemoryStats();
     static void TrackMemoryUsage(GraphicsMemoryCategory category, size_t oldBytes, size_t newBytes);
