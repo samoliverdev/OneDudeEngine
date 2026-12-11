@@ -10,6 +10,7 @@
 #include "SubShader.h"
 #include "Shader.h"
 #include <vector>
+#include <functional>
 //#include "InstancingBuffer.h"
 
 namespace OD{
@@ -20,12 +21,14 @@ class Model;
 class Framebuffer;
 class Font;
 class Material;
+enum class Barrier : uint32_t;
 class Texture2D;
 class Texture2DArray;
 class Cubemap;
 class Shader;
 class ComputeBuffer;
 class ComputeShader;
+enum class ComputeBindingKind;
 class InstancingBuffer;
 class UniformBuffer;
 struct GraphicsStats;
@@ -35,9 +38,11 @@ struct PerDrawData;
 struct TextParams;
 struct Frustum;
 
-class GpuDepthPyramid{
-public:
-    virtual ~GpuDepthPyramid() = default;
+class ComputeTexture;
+
+struct StorageBufferBinding{
+    uint32_t slot;
+    ComputeBuffer* buffer;
 };
 
 struct IndexedIndirectCommand{
@@ -214,28 +219,21 @@ public:
     virtual bool ComputeShaderCreate(ComputeShader& shader, const std::string& source){ return false; }
     virtual void ComputeShaderDestroy(ComputeShader& shader){}
     virtual void ComputeShaderDispatch(ComputeShader& shader, uint32_t x, uint32_t y, uint32_t z){}
-    virtual void ComputeShaderSetTexture(ComputeShader& shader, const char* name, Ref<Texture2D> tex){}
-    virtual void ComputeShaderSetTexture(ComputeShader& shader, const char* name, Framebuffer* tex, int attachment){}
-    virtual void ComputeShaderSetUniformBuffer(ComputeShader& shader, const char* name, Ref<UniformBuffer> buffer, int bind){}
-    virtual void ComputeShaderSetComputeBuffer(ComputeShader& shader, const char* name, Ref<ComputeBuffer> buffer, int bind){}
     virtual void ComputeShaderSetInt(ComputeShader& shader, const char* name, int v){}
     virtual void ComputeShaderSetFloat(ComputeShader& shader, const char* name, float v){}
     virtual void ComputeShaderSetVector4(ComputeShader& shader, const char* name, Vector4 v){}
+    virtual int ComputeShaderGetBinding(ComputeShader& shader, ComputeBindingKind kind, const char* name){ return -1; }
     virtual bool ComputeShaderIsValid(ComputeShader& shader){ return false; }
 
     virtual bool SupportCompute(){ return false; }
 
-    virtual bool SupportsGpuDrivenRendering() const { return false; }
-    virtual bool CanDrawGpuDrivenMesh(Mesh& mesh){ return false; }
-    virtual Ref<SubShader> ResolveIndirectShader(Material& material, int pass, const char* lightingMode, Shader::DrawType type){ return nullptr; }
-    virtual Ref<ComputeShader> CreateGpuDrivenCullShader(){ return nullptr; }
-    virtual void ClearOccluderDepth(Framebuffer& depthSource){}
-    virtual Ref<GpuDepthPyramid> BuildGpuDepthPyramid(Framebuffer& depthSource, const Ref<GpuDepthPyramid>& previous){ return nullptr; }
-    virtual void DispatchGpuDrivenCull(ComputeShader& shader, ComputeBuffer& instances, ComputeBuffer& candidates,
-        ComputeBuffer& commands, ComputeBuffer& visibleIndices, const Frustum& frustum, uint32_t candidateCount,
-        const GpuDepthPyramid* occlusion = nullptr){}
-    virtual void DrawGpuDriven(ComputeBuffer& instances, ComputeBuffer& visibleIndices, ComputeBuffer& commands,
-        const std::vector<IndirectMeshDraw>& draws, ComputeBuffer* bonePalettes){}
+    virtual bool CanDrawIndexedIndirect(Mesh& mesh){ return false; }
+    virtual void ClearDepthAttachment(Framebuffer& framebuffer) {}
+    virtual bool ComputeTextureCreate(ComputeTexture& texture, int width, int height, int levels){ return false; }
+    virtual void ComputeTextureDestroy(ComputeTexture& texture) {}
+    virtual bool GetDepthSamplingState(Framebuffer& framebuffer, bool& zeroToOne){ return false; }
+    virtual void MemoryBarrier(Barrier barriers) {}
+    virtual void DrawIndexedIndirect(ComputeBuffer& commands, const std::vector<IndirectMeshDraw>& draws, const std::vector<StorageBufferBinding>& bindings) {}
 
     virtual void BeginGPUTime(){}
     virtual double EndGPUTime(){ return 0; }

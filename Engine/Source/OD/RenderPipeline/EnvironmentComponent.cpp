@@ -25,7 +25,7 @@ EnvironmentSettings::EnvironmentSettings(){
     //Assert(skyCubemap != nullptr);
 
     skyCustomMaterial = ResourceManager::Get().Create<Material>();
-    skyCustomMaterial->SetShader(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/SkyboxCubemap.glsl"));
+    skyCustomMaterial->SetShader(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/SkyboxCubemap"));
     //settings.sky->SetShader(AssetManager::Get().LoadShaderFromFile("res/Builtins/Shaders/SkyboxGradient.glsl"));
     skyCustomMaterial->SetCubemap("mainTex", skyCubemap);
 }

@@ -28,6 +28,8 @@ namespace OD{
 
 void NavmeshModuleInit(){
 	SceneManager::Get().RegisterCoreComponent<NavmeshSkipTag>("NavmeshSkipTag", "AI");
+	SceneManager::Get().RegisterCoreComponent<NavmeshModifierComponent>("NavmeshModifierComponent", "AI");
+	SceneManager::Get().RegisterCoreComponent<NavmeshModifierVolumeComponent>("NavmeshModifierVolumeComponent", "AI");
 	SceneManager::Get().RegisterCoreComponent<NavmeshComponent>("NavmeshComponent", "AI");
 	SceneManager::Get().RegisterCoreComponent<NavmeshAgentComponent>("NavmeshAgentComponent", "AI");
 	SceneManager::Get().RegisterSystem<NavmeshSystem>("NavmeshSystem");
@@ -319,6 +321,26 @@ void Navmesh::Cleanup(BakeData& data){
 	}
 }
 
+namespace {
+// Recast keeps the higher area when it merges coplanar spans. Reserve the
+// highest value for overrides until filtering has finished.
+constexpr unsigned char RasterWalkableArea = RC_WALKABLE_AREA - 1;
+constexpr unsigned char RasterBlockedArea = RC_WALKABLE_AREA;
+
+bool OverridesRendererArea(Scene& scene, Entity entity){
+    const auto* modifier = scene.GetRegistry().try_get<NavmeshModifierComponent>(entity);
+    return modifier && modifier->overrideArea && modifier->area == NavmeshModifierComponent::Area::NotWalkable;
+}
+
+void ResolveRasterAreas(rcHeightfield& field){
+    for(int i = 0; i < field.width * field.height; ++i){
+        for(auto* span = field.spans[i]; span; span = span->next){
+            span->area = span->area == RasterWalkableArea ? RC_WALKABLE_AREA : RC_NULL_AREA;
+        }
+    }
+}
+}
+
 void Navmesh::RasterizeScene(BakeData& data, Scene& scene, AABB& bounds){
     RasterizeTerrainNavigation(scene,bounds,mask,[&](const Matrix4& matrix,Ref<Mesh>& mesh){
         RasterizeMesh(data,matrix,mesh);
@@ -345,7 +367,7 @@ void Navmesh::RasterizeScene(BakeData& data, Scene& scene, AABB& bounds){
 			LogWarning("Entity: {}, Navmesh Try RasterizeMesh with Zero Vertices", info.name);
 		}
 
-        RasterizeMesh(data, targetMatrix, c.mesh);
+        RasterizeMesh(data, targetMatrix, c.mesh, OverridesRendererArea(scene, e));
     }
 
     auto meshRenderView = scene.GetRegistry().view<ModelRendererComponent, TransformComponent, InfoComponent>(entt::exclude<NavmeshSkipTag>);
@@ -360,6 +382,7 @@ void Navmesh::RasterizeScene(BakeData& data, Scene& scene, AABB& bounds){
         //if(c.GetAABB().isOnFrustum(cam.frustum, t) == false) continue;
 
 		//LogInfo("Navmesh::RasterizeScene::Entity: {}", info.name);
+        const bool unwalkable = OverridesRendererArea(scene, e);
         for(auto i: c.GetModel()->renderTargets){
             auto targetMesh = c.GetModel()->meshs[i.meshIndex];
             auto targetMatrix =  t.GlobalModelMatrix() * c.localTransform.GetModelMatrix() * c.GetModel()->skeleton.GetBindPose().GetGlobalMatrix(i.bindPoseIndex);
@@ -368,12 +391,12 @@ void Navmesh::RasterizeScene(BakeData& data, Scene& scene, AABB& bounds){
 			//aabb.Expand(Vector3(1.1f));
 			if(aabb.isOnAABB(bounds) == false) continue;
 
-            RasterizeMesh(data, targetMatrix, targetMesh);
+            RasterizeMesh(data, targetMatrix, targetMesh, unwalkable);
         }
     }
 }
 
-bool Navmesh::RasterizeMesh(BakeData& data, const Matrix4& model, Ref<Mesh>& mesh){
+bool Navmesh::RasterizeMesh(BakeData& data, const Matrix4& model, Ref<Mesh>& mesh, bool unwalkable){
 	if(mesh->vertices.size() <= 0){
 		LogWarning("Navmesh Try RasterizeMesh with Zero Vertices");
 	}
@@ -410,6 +433,10 @@ bool Navmesh::RasterizeMesh(BakeData& data, const Matrix4& model, Ref<Mesh>& mes
 	// the are type for each of the meshes and rasterize them.
 	memset(data.m_triareas, 0, ntris*sizeof(unsigned char));
 	rcMarkWalkableTriangles(data.m_ctx, data.m_cfg.walkableSlopeAngle, verts, nverts, tris, ntris, data.m_triareas);
+	for(int i = 0; i < ntris; ++i){
+		if(unwalkable) data.m_triareas[i] = RasterBlockedArea;
+		else if(data.m_triareas[i] == RC_WALKABLE_AREA) data.m_triareas[i] = RasterWalkableArea;
+	}
 	if(!rcRasterizeTriangles(data.m_ctx, verts, nverts, tris, data.m_triareas, ntris, *data.m_solid, data.m_cfg.walkableClimb)){
 		//m_ctx->log(RC_LOG_ERROR, "buildNavigation: Could not rasterize triangles.");
         LogError("buildNavigation: Could not rasterize triangles.");
@@ -428,11 +455,28 @@ bool Navmesh::RasterizeMesh(BakeData& data, const Matrix4& model, Ref<Mesh>& mes
     return true;
 }
 
+namespace {
+void ApplyNavmeshModifierVolumes(Scene& scene, LayerMask mask, rcContext& context,
+    rcCompactHeightfield& field){
+    const auto volumes = scene.GetRegistry().view<NavmeshModifierVolumeComponent, TransformComponent, InfoComponent>();
+    for(auto [entity, volume, transform, info]: volumes.each()){
+        if(!mask.Contains(info.layer) || volume.size.x <= 0 || volume.size.y <= 0 || volume.size.z <= 0) continue;
+        // Include the voxelized surface at the top and bottom of the volume.
+        const Vector3 halfSize = volume.size * 0.5f + Vector3(0, field.ch, 0);
+        const Vector3 center = transform.Position();
+        const Vector3 min = center - halfSize;
+        const Vector3 max = center + halfSize;
+        rcMarkBoxArea(&context, &min.x, &max.x, RC_NULL_AREA, field);
+    }
+}
+}
+
 bool Navmesh::Bake(Scene* scene, AABB bounds, BuildSettings inbuildSettings, LayerMask layerMask){
 	OD_LOG_PROFILE("Navmesh::Bake");
 
 	buildSettings = inbuildSettings;
-	bounds.Expand(Vector3(0.5f));
+	// Pad the requested world bounds by half a unit on each side.
+	bounds.Expand2(Vector3(0.5f));
 
 	if(buildSettings.useTile) return BakeAllTiles(scene, bounds, buildSettings, layerMask);
 	return BakeSingle(scene, bounds, buildSettings, layerMask);
@@ -543,6 +587,7 @@ bool Navmesh::BakeSingle(Scene* scene, AABB bounds, BuildSettings inbuildSetting
 	// Compact the heightfield so that it is faster to handle from now on.
 	// This will result more cache coherent data as well as the neighbours
 	// between walkable cells will be calculated.
+	ResolveRasterAreas(*bakeData.m_solid);
 	bakeData.m_chf = rcAllocCompactHeightfield();
 	if(!bakeData.m_chf){
 		//m_ctx->log(RC_LOG_ERROR, "buildNavigation: Out of memory 'chf'.");
@@ -562,6 +607,7 @@ bool Navmesh::BakeSingle(Scene* scene, AABB bounds, BuildSettings inbuildSetting
 	}
 		
 	// Erode the walkable area by agent radius.
+	ApplyNavmeshModifierVolumes(*scene, mask, *bakeData.m_ctx, *bakeData.m_chf);
 	if(!rcErodeWalkableArea(bakeData.m_ctx, bakeData.m_cfg.walkableRadius, *bakeData.m_chf)){
 		//m_ctx->log(RC_LOG_ERROR, "buildNavigation: Could not erode.");
         LogError("buildNavigation: Could not erode.");
@@ -1406,6 +1452,7 @@ unsigned char* Navmesh::BuildTileMesh(BakeData& data, Scene* scene, const int tx
 	// Compact the heightfield so that it is faster to handle from now on.
 	// This will result more cache coherent data as well as the neighbours
 	// between walkable cells will be calculated.
+	ResolveRasterAreas(*data.m_solid);
 	data.m_chf = rcAllocCompactHeightfield();
 	if(!data.m_chf){
 		//m_ctx->log(RC_LOG_ERROR, "buildNavigation: Out of memory 'chf'.");
@@ -1424,6 +1471,7 @@ unsigned char* Navmesh::BuildTileMesh(BakeData& data, Scene* scene, const int tx
 	//}
 
 	// Erode the walkable area by agent radius.
+	ApplyNavmeshModifierVolumes(*scene, mask, *data.m_ctx, *data.m_chf);
 	if(!rcErodeWalkableArea(data.m_ctx, data.m_cfg.walkableRadius, *data.m_chf)){
 		//m_ctx->log(RC_LOG_ERROR, "buildNavigation: Could not erode.");
 		LogError("buildNavigation: Could not erode.");
@@ -1754,6 +1802,9 @@ bool Navmesh::FindPath(Vector3 startPos, Vector3 endPos, NavMeshPath& outPath){
     Assert(m_navQuery != nullptr);
     if(!m_navMesh || !m_navQuery) return false;
 
+    thread_local dtNavMeshQuery query;
+    if(dtStatusFailed(query.init(m_navMesh, 2048))) return false;
+
     dtQueryFilter filter;
     filter.setIncludeFlags(SAMPLE_POLYFLAGS_ALL ^ SAMPLE_POLYFLAGS_DISABLED);
     filter.setExcludeFlags(0);
@@ -1766,8 +1817,8 @@ bool Navmesh::FindPath(Vector3 startPos, Vector3 endPos, NavMeshPath& outPath){
     dtPolyRef startRef = 0, endRef = 0;
     float nearestStart[3], nearestEnd[3];
 
-    if(dtStatusFailed(m_navQuery->findNearestPoly(start, extents, &filter, &startRef, nearestStart))) return false;
-    if(dtStatusFailed(m_navQuery->findNearestPoly(end, extents, &filter, &endRef, nearestEnd))) return false;
+    if(dtStatusFailed(query.findNearestPoly(start, extents, &filter, &startRef, nearestStart))) return false;
+    if(dtStatusFailed(query.findNearestPoly(end, extents, &filter, &endRef, nearestEnd))) return false;
 
     if(!startRef || !endRef){
         outPath.status = NavMeshPathStatus::PathInvalid;
@@ -1779,7 +1830,7 @@ bool Navmesh::FindPath(Vector3 startPos, Vector3 endPos, NavMeshPath& outPath){
     int npolys = 0;
 
     if(dtStatusFailed(
-        m_navQuery->findPath(
+        query.findPath(
             startRef, endRef,
             nearestStart, nearestEnd,
             &filter,
@@ -1821,7 +1872,7 @@ bool Navmesh::FindPath(Vector3 startPos, Vector3 endPos, NavMeshPath& outPath){
             cornerFlags,
             cornerPolys,
             MAX_POLYS,
-            m_navQuery,
+            &query,
             &filter
         );
 
@@ -1863,7 +1914,7 @@ bool Navmesh::FindPath(Vector3 startPos, Vector3 endPos, NavMeshPath& outPath){
         dtPolyRef visited[16];
         int nvisited = 0;
 
-        m_navQuery->moveAlongSurface(
+        query.moveAlongSurface(
             corridor.getFirstPoly(),
             pos,
             target,
@@ -1875,11 +1926,11 @@ bool Navmesh::FindPath(Vector3 startPos, Vector3 endPos, NavMeshPath& outPath){
         );
 
         // --- Update corridor ---
-        corridor.movePosition(result, m_navQuery, &filter);
+        corridor.movePosition(result, &query, &filter);
 
         // --- Clamp exactly to navmesh ---
         float clamped[3];
-        m_navQuery->closestPointOnPoly(
+        query.closestPointOnPoly(
             corridor.getFirstPoly(),
             result,
             clamped,
@@ -1904,6 +1955,41 @@ bool Navmesh::FindPath(Vector3 startPos, Vector3 endPos, NavMeshPath& outPath){
     return true;
 }
 #endif
+
+bool Navmesh::BindSurface(Vector3 position, SurfaceLocation& location) const {
+    if(!m_navMesh) return false;
+    dtNavMeshQuery query;
+    if(dtStatusFailed(query.init(m_navMesh, 64))) return false;
+    dtQueryFilter filter;
+    filter.setExcludeFlags(SAMPLE_POLYFLAGS_DISABLED);
+    const float extents[] = {2, 4, 2};
+    SurfaceLocation candidate;
+    if(dtStatusFailed(query.findNearestPoly(&position.x, extents, &filter,
+        &candidate.polygon, &candidate.position.x)) || !candidate.polygon) return false;
+    location = candidate;
+    return true;
+}
+
+bool Navmesh::MoveOnSurface(SurfaceLocation& location, Vector3 delta) const {
+    if(!m_navMesh || !location.polygon) return false;
+    thread_local dtNavMeshQuery query;
+    if(dtStatusFailed(query.init(m_navMesh, 64))) return false;
+    dtQueryFilter filter;
+    filter.setExcludeFlags(SAMPLE_POLYFLAGS_DISABLED);
+    const Vector3 target = location.position + delta;
+    Vector3 moved{0};
+    dtPolyRef visited[32];
+    int count = 0;
+    const dtStatus status = query.moveAlongSurface(location.polygon, &location.position.x,
+        &target.x, &filter, &moved.x, visited, &count, 32);
+    if(dtStatusFailed(status) || dtStatusDetail(status, DT_BUFFER_TOO_SMALL) || !count) return false;
+    Vector3 surface{0};
+    if(dtStatusFailed(query.closestPointOnPoly(visited[count - 1], &moved.x, &surface.x, nullptr))) return false;
+    moved = surface;
+    location.position = moved;
+    location.polygon = visited[count - 1];
+    return true;
+}
 
 bool Navmesh::SamplePosition(Vector3 position, Vector3& outClosestPoint, float maxSearchRadius){
 	Assert(m_navMesh != nullptr);

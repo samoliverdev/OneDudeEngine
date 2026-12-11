@@ -556,7 +556,7 @@ Ref<Material> LoadMaterial(LoadData& data, aiMaterial* material, ModelLoadSettin
     Ref<Material> out = ResourceManager::Get().Create<Material>();
 
     if(loadSettings.customShader == nullptr){
-        out->SetShader(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Model.glsl"));
+        out->SetShader(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Model"));
     } else {
         out->SetShader(loadSettings.customShader);
     }

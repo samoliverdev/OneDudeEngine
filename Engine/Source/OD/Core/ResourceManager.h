@@ -7,6 +7,7 @@
 #include "ResourceAllocator.h"
 #include "Package.h"
 //#include <entt/entt.hpp>
+#include <chrono>
 #include <filesystem>
 #include <mutex>
 //#include <efsw/efsw.hpp>
@@ -230,26 +231,24 @@ Ref<T> ResourceManager::LoadByPath(const std::string& path, Args&& ... args){
 
     std::string resolvedPath = path;
 
-    //auto& db = GetDB(std::type_index(typeid(T))); 
-    //auto& db = data[std::type_index(typeid(T))];
-    //auto& db = data[entt::type_hash<T>::value()];
-    //auto& db = GetDB(entt::type_hash<T>::value()); 
-    auto& db = GetDB(GetType<T>()); 
-
-    //if(db.count(path)) return reinterpret_cast<const Ref<T>&>(db[path]);
-    //if(db.count(path)) return std::dynamic_pointer_cast<T>(db[path]);
-    //if(db.count(resolvedPath)) return std::static_pointer_cast<T>(db[resolvedPath]);
-
-    #ifdef USE_WEAK_PTR
-    if(db.count(resolvedPath)){
-        if(auto existing = db[resolvedPath].lock()){
+    auto& db = GetDB(GetType<T>());
+    auto findCached = [&](const std::string& key) -> Ref<T>{
+        const auto it = db.find(key);
+        if(it == db.end()) return nullptr;
+        #ifdef USE_WEAK_PTR
+        if(auto existing = it->second.lock()){
             return std::static_pointer_cast<T>(existing);
         }
-        db.erase(resolvedPath);// expired → remove stale entry
-    }
-    #else
-    if(db.count(resolvedPath)) return std::static_pointer_cast<T>(db[resolvedPath]);
-    #endif
+        db.erase(it);
+        return nullptr;
+        #else
+        return std::static_pointer_cast<T>(it->second);
+        #endif
+    };
+
+    if(auto existing = findCached(resolvedPath)) return existing;
+
+    const auto loadStart = std::chrono::steady_clock::now();
 
     //Find full path if arg path has not ext ex: "Engine/Textures/White" -> ("Engine/Textures/White.png" | "Engine/Textures/White.texturebin" | ...) 
     namespace fs = std::filesystem;
@@ -285,9 +284,9 @@ Ref<T> ResourceManager::LoadByPath(const std::string& path, Args&& ... args){
             LogError("Not found with any supported extension: {}", path);
             return nullptr;
         }
-    }
 
-    //LogInfo("LoadAsset: {}", path);
+        if(auto existing = findCached(resolvedPath)) return existing;
+    }
 
     #ifdef USE_EXPERIMENTAL_ALLOCATOR
     //INFO: Add Experimental Alloctor
@@ -339,6 +338,10 @@ Ref<T> ResourceManager::LoadByPath(const std::string& path, Args&& ... args){
     db[resolvedPath] = asset;
     #endif
     
+    const auto loadTime = std::chrono::steady_clock::now() - loadStart;
+    const auto loadTimeMs = std::chrono::duration<double, std::milli>(loadTime).count();
+    LogInfo("Loaded asset {} in {:.3f} ms", resolvedPath, loadTimeMs);
+
     //return reinterpret_cast<const Ref<T>&>(asset);
     return std::static_pointer_cast<T>(asset);
     //return asset;

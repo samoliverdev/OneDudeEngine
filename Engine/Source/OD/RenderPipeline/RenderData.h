@@ -52,22 +52,32 @@ struct OD_API alignas(16) RenderData{
         GpuDrivenCandidate   = 1 << 13,
     };
 
-    Matrix4 targetMatrix = Matrix4(1.0f);
-    //TODO: Depreaced, remove later 
-    //PerDrawData perDrawData; 
     AABB aabb;
+    Matrix4 targetMatrix = Matrix4(1.0f);
+
+    //Test
+    #if 0
+    union{
+        AlignedVector<Matrix4>* posePalette;
+        uint32_t skinnedBuffer;
+        uint32_t instancingBuffer;
+    };
+    #else
     AlignedVector<Matrix4>* posePalette = nullptr;
     uint32_t skinnedBuffer = INVALID_RESOURCE_ID;
+    uint32_t instancingBuffer = INVALID_RESOURCE_ID;
+    #endif
+
+    uint32_t targetMesh = INVALID_RESOURCE_ID;
     uint32_t targetMaterial = INVALID_RESOURCE_ID;
     uint32_t customShadowPass = INVALID_RESOURCE_ID;
-    uint32_t instancingBuffer = INVALID_RESOURCE_ID;
-    uint32_t targetMesh = INVALID_RESOURCE_ID;
+    
     float distance = 0;
-    uint32_t flags = Flag::RenderShadow | Flag::IsValid;//  0;//INFO: This very simple otimization give 2x more performace!!!!!!!!!!!!!!!!!!
-    int layer = 0;
     uint32_t entityId = UINT32_MAX;
     int gpuTargetIndex = -1;
     Vector2 lodRange = {-1, 0};
+    uint32_t flags = Flag::RenderShadow | Flag::IsValid;//  0;//INFO: This very simple otimization give 2x more performace!!!!!!!!!!!!!!!!!!
+    int layer = 0;
 
     bool MatchesLod(const Camera& camera) const{
         if(lodRange.x < 0) return true;

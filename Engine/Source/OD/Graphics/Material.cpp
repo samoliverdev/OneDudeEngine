@@ -459,6 +459,25 @@ std::string Material::GetKey(const std::set<std::string>& keyworlds){
     return std::accumulate(keyworlds.begin(), keyworlds.end(), std::string(""));
 }
 
+Ref<SubShader> Material::FindDrawShader(int pass, const char* keywordOverride, Shader::DrawType type){
+    if(!shader || pass < 0 || pass >= shader->PassesCount()) return nullptr;
+    if(!keywordOverride) return CurrentShader(pass).drawTypes[static_cast<int>(type)];
+
+    // The lighting mode selects the pass outputs. The draw type selects instance data.
+    std::set<std::string> keywords;
+    for(const auto& group : shader->keyworldSpaces){
+        if(std::find(group.keyworlds.begin(), group.keyworlds.end(), keywordOverride) != group.keyworlds.end()){
+            keywords.emplace(keywordOverride);
+        }else if(group.enabledKey >= 0){
+            keywords.emplace(group.keyworlds[group.enabledKey]);
+        }
+    }
+    const auto& variants = shader->passes[pass].shaders;
+    const auto variant = variants.find(GetKey(keywords));
+    if(variant == variants.end()) return nullptr;
+    return variant->second.drawTypes[static_cast<int>(type)];
+}
+
 void Material::UpdateCurrentShader(){
     std::string key = GetKey(GetEnabledKeywords());
     //LogInfo("Key: %s", key.c_str());
@@ -842,17 +861,17 @@ void Material::UpdateMaps(){
 
         if(!maps.count(i[1].c_str()) && i[0] == "Texture2D"){
             if(i[2] == "White"){
-                Ref<Texture2D> tex = ResourceManager::Get().LoadByPath<Texture2D>("Engine/Textures/White.jpg");
+                Ref<Texture2D> tex = ResourceManager::Get().LoadByPath<Texture2D>("Engine/Textures/White");
                 Assert(tex != nullptr);
                 Assert(tex->IsValid());
                 SetTexture(i[1].c_str(), tex);
             } else if(i[2] == "Black"){
-                Ref<Texture2D> tex = ResourceManager::Get().LoadByPath<Texture2D>("Engine/Textures/Black.jpg");
+                Ref<Texture2D> tex = ResourceManager::Get().LoadByPath<Texture2D>("Engine/Textures/Black");
                 Assert(tex != nullptr);
                 Assert(tex->IsValid());
                 SetTexture(i[1].c_str(), tex );
             } else if(i[2] == "Normal"){
-                Ref<Texture2D> tex = ResourceManager::Get().LoadByPath<Texture2D>("Engine/Textures/Normal.jpg");
+                Ref<Texture2D> tex = ResourceManager::Get().LoadByPath<Texture2D>("Engine/Textures/Normal");
                 Assert(tex != nullptr);
                 Assert(tex->IsValid());
                 SetTexture(i[1].c_str(), tex );

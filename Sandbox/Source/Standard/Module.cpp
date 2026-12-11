@@ -31,8 +31,8 @@ void ModuleInit(){
 
 StandardAssetSystem::StandardAssetSystem(){
     name = "StandardAssetSystem";
-    defaultMaterial = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Lit.glsl"));
-    defaultMaterial->SetTexture("mainTex", ResourceManager::Get().LoadByPath<Texture2D>("Standard/Textures/GreyboxTextures/greybox_grey_solid_2.png"));
+    defaultMaterial = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Lit"));
+    defaultMaterial->SetTexture("mainTex", ResourceManager::Get().LoadByPath<Texture2D>("Standard/Textures/GreyboxTextures/greybox_grey_solid_2"));
 }
 
 StandardAssetSystem::~StandardAssetSystem(){
@@ -76,6 +76,8 @@ void StandardAssetSystem::Update(Scene& scene){
 }
 
 void StandardAssetSystem::FixedPhysicsUpdate(Scene& scene){
+    if(scene.Running() == false) return;
+    
     auto charMovemetView = scene.GetRegistry().view<CharacterMovement, TransformComponent, RigidbodyComponent>();
     for(auto [entity, movement, trans, rb]: charMovemetView.each()){
         if(movement.hasStarted == false) movement.OnStart(rb);

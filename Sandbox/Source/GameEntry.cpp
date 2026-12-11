@@ -12,6 +12,8 @@
 #include "Samples/Serialization.h"
 #include "Samples/SynthCity.h"
 #include "Samples/Animator.h"
+#include "Samples/GpuAnimatorSample.h"
+#include "Samples/CustomCrowdSample.h"
 #include "Samples/RenderPipeline.h"
 #include "Samples/DynamicModule.h"
 #include "Samples/CharacterController.h"
@@ -86,7 +88,7 @@ OD::Module* CreateMainModule(){
         return sceneSample.release();
     }
 
-    int i = 10; //10; //-1; //35;
+    int i = 38; //10; //-1; //35;
 
     #ifdef TestNewGPU_API
     i = 10; //34; //22; //10; //-4; //-3; //-2;
@@ -118,6 +120,8 @@ OD::Module* CreateMainModule(){
     if(i == 8) return new SerializationSample();
     if(i == 9) return new SynthCitySample();
     if(i == 10) return new AnimatorSample();
+    if(i == 37) return new GpuAnimatorSample();
+    if(i == 38) return new CustomCrowdSample();
     if(i == 12) return new RenderPipelineSample();
     if(i == 16) return new DynamicModuleSample();
     if(i == 20) return new CharacterControllerSample();

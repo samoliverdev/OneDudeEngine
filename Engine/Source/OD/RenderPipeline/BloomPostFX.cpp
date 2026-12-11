@@ -20,13 +20,13 @@ BloomFeature::BloomFeature(){
     #ifndef TestNewGPU_API
     enable = false;
     event = RenderPassEvent::PostProcess;
-    blitShader = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/Blit.glsl"));
-    bloomMat = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/BloomPostFX.glsl"));
+    blitShader = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Blit"));
+    bloomMat = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/BloomPostFX"));
 
-    bloomHorizontalPassShader = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/BloomHorizontalPostFX.glsl"));
-    bloomVerticalPassShader = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/BloomVerticalPostFX.glsl"));
-    bloomCombinePassShader = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/BloomCombinePostFX.glsl"));
-    bloomPrefilterPassShader = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/BloomPrefilterPostFX.glsl"));
+    bloomHorizontalPassShader = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/BloomHorizontalPostFX"));
+    bloomVerticalPassShader = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/BloomVerticalPostFX"));
+    bloomCombinePassShader = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/BloomCombinePostFX"));
+    bloomPrefilterPassShader = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/BloomPrefilterPostFX"));
     #endif
 }
 

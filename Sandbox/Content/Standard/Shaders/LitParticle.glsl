@@ -256,7 +256,7 @@ Texture2D(0, 9, maskMap, maskMapSampler)
         surface.alpha = base.a;
         surface.occlusion = GetOcclusion(uv);
         surface.metallic = GetMetallic(uv);
-        surface.smoothness = GetSmoothness(uv);
+        surface.roughness = clamp(1.0 - GetSmoothness(uv), 0.025, 1.0);
 
         #ifdef Deferred
         
@@ -265,7 +265,7 @@ Texture2D(0, 9, maskMap, maskMapSampler)
         //gAlbedoSpec.a = 10; //No Layer //perDrawInt_1; //surface.smoothness;
         //gEmission.rgb = GetEmission(uv);
         gOther = vec4(
-            surface.smoothness,
+            surface.roughness,
             surface.metallic,
             surface.occlusion,
             10 //No Layer

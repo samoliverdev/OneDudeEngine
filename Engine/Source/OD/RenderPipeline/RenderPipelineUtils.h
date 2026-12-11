@@ -38,6 +38,13 @@ struct CommandBucket0{
             func(i);
         }
     }
+
+    template<typename Func>
+    inline void Each2(Func&& func){
+        for(Value& i: commands){
+            func(i);
+        }
+    }
 };
 
 template<typename Key, typename Value>
@@ -75,6 +82,13 @@ struct CommandBucket1{
             func(i.second);
         }
     }
+
+    template<typename Func>
+    inline void Each2(Func&& func){
+        for(auto& i: commands){
+            func(i.second);
+        }
+    }
 };
 
 template<typename Key, typename Value>
@@ -101,6 +115,16 @@ struct CommandBucket2{
     }
 
     inline void Each(std::function<void(Value& value)> func){
+        int index = 0;
+        for(auto& i: commands){
+            if(index >= count) break;
+            func(i.second);
+            index += 1;
+        }
+    }
+
+    template<typename Func>
+    inline void Each2(Func&& func){
         int index = 0;
         for(auto& i: commands){
             if(index >= count) break;
@@ -135,6 +159,17 @@ struct CommandBucket3{
 
     inline void Each(std::function<void(Value& value)> func){
         for(auto& i: commands){
+            //if(i.second.size() == 0) continue;
+            for(auto& j: i.second){
+                func(j);
+            }
+        }
+    }
+
+    template<typename Func>
+    inline void Each2(Func&& func){
+        for(auto& i: commands){
+            //if(i.second.size() == 0) continue;
             for(auto& j: i.second){
                 func(j);
             }
@@ -227,6 +262,15 @@ struct CommandBucket5 {
 
     // Iterate over all values
     inline void Each(const std::function<void(Value& value)>& func) {
+        for(auto& inner : commands){
+            for(auto& val : inner){
+                func(val);
+            }
+        }
+    }
+
+    template<typename Func>
+    inline void Each2(Func&& func) {
         for(auto& inner : commands){
             for(auto& val : inner){
                 func(val);

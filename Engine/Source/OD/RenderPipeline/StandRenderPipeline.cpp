@@ -197,7 +197,7 @@ void StandRenderPipelineModuleInit(){
 #pragma region Other
 
 PostFXTest::PostFXTest(int option):_option(option){
-    _ppShader = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/BasicPostProcessing.glsl"));
+    _ppShader = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/BasicPostProcessing"));
 
     Assert(_ppShader != nullptr);
 }
@@ -208,7 +208,7 @@ void PostFXTest::OnRenderImage(Ref<Framebuffer>& src, Ref<Framebuffer>& dst, Ren
 }
 
 GamaCorrectionPP::GamaCorrectionPP(){
-    gamaCorrection = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/GamaCorrectionPP.glsl"));
+    gamaCorrection = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/GamaCorrectionPP"));
 }
 
 void GamaCorrectionPP::OnRenderImage(Ref<Framebuffer>& src, Ref<Framebuffer>& dst, RenderContext& context){
@@ -221,7 +221,7 @@ void GamaCorrectionPP::OnRenderImage(Ref<Framebuffer>& src, Ref<Framebuffer>& ds
 }
 
 GamaCorrectionPass::GamaCorrectionPass(){
-    gamaCorrection = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/GamaCorrectionPP.glsl"));
+    gamaCorrection = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/GamaCorrectionPP"));
 }
 
 void GamaCorrectionPass::Execute(Scene& scene, RenderContext& context, RenderFrameData& data){
@@ -258,7 +258,7 @@ Shadows::Shadows(){
     otherShadowAtlas->name = "otherShadowAtlas";*/
 
     shadowPass = ResourceManager::Get().Create<Material>("DefaultShadowMap");
-    shadowPass->SetShader(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/ShadowMap.glsl"));
+    shadowPass->SetShader(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/ShadowMap"));
 }
 
 Shadows::~Shadows(){
@@ -674,7 +674,7 @@ void Lighting::UpdateGlobalShaders(){
 CameraRenderer::CameraRenderer(){
     //postFXTest = new PostFXTest(2);
     cubemapSkyMaterial = ResourceManager::Get().Create<Material>();
-    cubemapSkyMaterial->SetShader(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/SkyboxCubemap.glsl"));
+    cubemapSkyMaterial->SetShader(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/SkyboxCubemap"));
 
     //Ref<Texture2D> _brdfLUT = ResourceManager::Get().LoadByPath<Texture2D>("brdfLUT");
     /*if(_brdfLUT == nullptr){
@@ -708,13 +708,13 @@ CameraRenderer::CameraRenderer(){
     spriteMesh->Submit();
 
     spriteMaterial = ResourceManager::Get().Create<Material>();
-    spriteMaterial->SetShader(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Sprite.glsl"));
+    spriteMaterial->SetShader(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Sprite"));
 
     spriteMaterial->SetVector4("color", Vector4(1));
-    spriteMaterial->SetTexture("mainTex", ResourceManager::Get().LoadByPath<Texture2D>("Engine/Textures/White.jpg"));
+    spriteMaterial->SetTexture("mainTex", ResourceManager::Get().LoadByPath<Texture2D>("Engine/Textures/White"));
 
     font = ResourceManager::Get().LoadByPath<Font>("Engine/Fonts/OpenSans/static/OpenSans-Regular.ttf", FontSettings{8*3, FontType::MSDF});// Asset::CreateFromFile<Font>("Engine/Fonts/OpenSans/static/OpenSans_Condensed-MediumItalic.ttf");//  OD::Font::CreateFromFile("Engine/Fonts/OpenSans/static/OpenSans_Condensed-MediumItalic.ttf");
-    fontMaterial = OD::CreateRef<OD::Material>(OD::Shader::CreateFromFile("Engine/Shaders/FontMSDF.glsl"));
+    fontMaterial = OD::CreateRef<OD::Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/FontMSDF"));
     fontMaterial->SetPass(1);
     fontMaterial->SetFloat("pxRange", font->MsdfPxRange());
 
@@ -745,7 +745,7 @@ CameraRenderer::CameraRenderer(){
     };
     cubeMesh->Submit();
 
-    blitPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/Blit.glsl"));
+    blitPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Blit"));
 }
 
 CameraRenderer::~CameraRenderer(){
@@ -1141,7 +1141,7 @@ void CameraRenderer::RasterizeGpuOccluders(){
     }
     if(!occluderDepth->IsValid()) return;
     Graphics::BeginFramebuffer(*occluderDepth, false);
-    Graphics::GetGraphicsDevice()->ClearOccluderDepth(*occluderDepth);
+    Graphics::GetGraphicsDevice()->ClearDepthAttachment(*occluderDepth);
     for(const auto& draw: cameraOccluders){
         if(draw.mesh){
             // Run the material's regular vertex and fragment stages to preserve cutouts.
@@ -1163,7 +1163,7 @@ void CameraRenderer::RasterizeGpuOccluders(){
             Graphics::DrawMesh(*occluderBoxMesh, *shadows.GetDefaultShadowMaterial(), draw.model);
         }
     }
-    gpuDrivenRenderer.CullWithHiZ(*occluderDepth, camera);
+    gpuDrivenRenderer.CullWithHiZ(occluderDepth, camera);
     Graphics::EndFramebuffer();
 }
 
@@ -1609,10 +1609,12 @@ void CameraRenderer::RenderVisibleGeometry(EnvironmentSettings& environmentSetti
             params.WaveOffset[1] = d.WaveOffset_Shader[1];
             screenSpaceShadowData->SetData(&params, sizeof(DispatchParametersGPU));
 
-            screenSpaceShadow->SetTexture("DepthTexture", context->GetDeferredFramebuffer(), -1);
-            screenSpaceShadow->SetTexture("OutputTexture", screenSpaceShadowOutput.get(), 0);
-            screenSpaceShadow->SetUniformBuffer("DispatchParams", screenSpaceShadowData, 2);
+            screenSpaceShadow->SetDepthTexture("DepthTexture", context->GetDeferredFramebuffer());
+            screenSpaceShadow->SetStorageImage("OutputTexture", screenSpaceShadowOutput, 0, ImageAccess::WriteOnly);
+            screenSpaceShadow->SetUniformBuffer("Params", screenSpaceShadowData);
+            Graphics::MemoryBarrier(Barrier::Framebuffer | Barrier::TextureFetch);
             screenSpaceShadow->Dispatch(d.WaveCount[0], d.WaveCount[1], d.WaveCount[2]);
+            Graphics::MemoryBarrier(Barrier::ShaderImage | Barrier::TextureFetch);
         }
     }*/
     //------------------------

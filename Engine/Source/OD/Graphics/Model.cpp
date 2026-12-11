@@ -303,7 +303,7 @@ bool Model::Save(const std::string& outPath, SaveType type){
 void Model::CreateMaterialsFromTargets(){
 	materials.resize(materialTargets.size());
 	for(int i = 0; i < materialTargets.size(); i++){
-		Ref<Shader> s = settings.customShader != nullptr ? settings.customShader : ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Lit.glsl");
+		Ref<Shader> s = settings.customShader != nullptr ? settings.customShader : ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Lit");
 		Ref<Material> m = ResourceManager::Get().Create<Material>(s);
 
 		for(int j = 0; j < materialTargets[i].argNames.size(); j++){

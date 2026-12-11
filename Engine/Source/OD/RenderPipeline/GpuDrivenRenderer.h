@@ -34,7 +34,7 @@ public:
     void DrawShadows(const Frustum& frustum);
     void Draw(bool forwardOnly = false);
     bool HasCameraDraws() const;
-    void CullWithHiZ(Framebuffer& depthSource, const Camera& camera);
+    void CullWithHiZ(const Ref<Framebuffer>& depthSource, const Camera& camera);
     void Reset();
 
 private:

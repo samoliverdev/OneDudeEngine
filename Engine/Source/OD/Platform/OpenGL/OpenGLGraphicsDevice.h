@@ -41,18 +41,15 @@ public:
     virtual void Scissor(unsigned int x, unsigned int y, int w, int h) override;
 
     virtual void DrawMesh(Mesh& mesh, Material& shader, Matrix4 modelMatrix, PerDrawData* perDrawData) override;
-    bool SupportsGpuDrivenRendering() const override;
-    bool CanDrawGpuDrivenMesh(Mesh& mesh) override;
-    Ref<SubShader> ResolveIndirectShader(Material& material, int pass, const char* lightingMode, Shader::DrawType type) override;
-    Ref<ComputeShader> CreateGpuDrivenCullShader() override;
-    void ClearOccluderDepth(Framebuffer& depthSource) override;
-    Ref<GpuDepthPyramid> BuildGpuDepthPyramid(Framebuffer& depthSource, const Ref<GpuDepthPyramid>& previous) override;
-    void DispatchGpuDrivenCull(
-        ComputeShader& shader, ComputeBuffer& instances, ComputeBuffer& candidates,
-        ComputeBuffer& commands, ComputeBuffer& visibleIndices, const Frustum& frustum, uint32_t candidateCount,
-        const GpuDepthPyramid* occlusion = nullptr
-    ) override;
-    void DrawGpuDriven(ComputeBuffer& instances, ComputeBuffer& visibleIndices, ComputeBuffer& commands, const std::vector<IndirectMeshDraw>& draws, ComputeBuffer* bonePalettes) override;
+    bool CanDrawIndexedIndirect(Mesh& mesh) override;
+    void ClearDepthAttachment(Framebuffer& framebuffer) override;
+    bool ComputeTextureCreate(ComputeTexture& texture, int width, int height, int levels) override;
+    void ComputeTextureDestroy(ComputeTexture& texture) override;
+    bool GetDepthSamplingState(Framebuffer& framebuffer, bool& zeroToOne) override;
+    void MemoryBarrier(Barrier barriers) override;
+    int ComputeShaderGetBinding(ComputeShader& shader, ComputeBindingKind kind, const char* name) override;
+    void DispatchWithBindings(ComputeShader& shader, uint32_t x, uint32_t y, uint32_t z);
+    void DrawIndexedIndirect(ComputeBuffer& commands, const std::vector<IndirectMeshDraw>& draws, const std::vector<StorageBufferBinding>& bindings) override;
     void CopyUniformToStorage(UniformBuffer& source, ComputeBuffer& dest, size_t destOffset, size_t bytes) override;
     virtual void DrawMeshSkinned(Mesh& mesh, Material& shader, Matrix4 model, Matrix4* animMatrix, int count, PerDrawData* perDrawData) override;
     virtual void DrawMeshSkinned(Mesh& mesh, Material& shader, Matrix4 model, UniformBuffer* data, int count, PerDrawData* perDrawData) override;
@@ -169,10 +166,6 @@ public:
     virtual bool ComputeShaderCreate(ComputeShader& shader, const std::string& source) override;
     virtual void ComputeShaderDestroy(ComputeShader& shader) override;
     virtual void ComputeShaderDispatch(ComputeShader& shader, uint32_t x, uint32_t y, uint32_t z) override;
-    virtual void ComputeShaderSetTexture(ComputeShader& shader, const char* name, Ref<Texture2D> tex) override;
-    virtual void ComputeShaderSetTexture(ComputeShader& shader, const char* name, Framebuffer* tex, int attachment) override;
-    virtual void ComputeShaderSetUniformBuffer(ComputeShader& shader, const char* name, Ref<UniformBuffer> buffer, int bind) override;
-    virtual void ComputeShaderSetComputeBuffer(ComputeShader& shader, const char* name, Ref<ComputeBuffer> buffer, int bind) override;
     virtual void ComputeShaderSetInt(ComputeShader& shader, const char* name, int v) override;
     virtual void ComputeShaderSetFloat(ComputeShader& shader, const char* name, float v) override;
     virtual void ComputeShaderSetVector4(ComputeShader& shader, const char* name, Vector4 v) override;

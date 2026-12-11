@@ -451,7 +451,7 @@ void OpenGLGraphicsDevice::Initialize(){
     /*gismoShader = SubShader::CreateFromFile("Engine/Shaders/Gizmos.glsl");
     Assert(gismoShader != nullptr);*/
 
-    gismoMaterial = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/Gizmos.glsl"));
+    gismoMaterial = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Gizmos"));
 
     // TODO: Maybe delete this opengl data
     CreateLineVAO(&lineVAO, &lineVBO, 2);
@@ -527,10 +527,10 @@ void OpenGLGraphicsDevice::Initialize(){
     };
     _cubeMesh->Submit();
 
-    irradianceMat = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/IrradianceConvolution.glsl"));
-    prefilterMat = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/Prefilter.glsl"));
-    brdfMat = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/brdf.glsl"));
-    equirectangularToCubemapMat = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/EquirectangularToCubemap.glsl"));
+    irradianceMat = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/IrradianceConvolution"));
+    prefilterMat = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Prefilter"));
+    brdfMat = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/brdf"));
+    equirectangularToCubemapMat = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/EquirectangularToCubemap"));
 
     glGenBuffers(1, &globalMat4VBO);
     glBindBuffer(GL_ARRAY_BUFFER, globalMat4VBO);
@@ -1666,7 +1666,7 @@ void OpenGLGraphicsDevice::InstancingBufferSetData(InstancingBuffer& buffer, con
     glCheckError();
 }
 
-bool OpenGLGraphicsDevice::CanDrawGpuDrivenMesh(Mesh& mesh){
+bool OpenGLGraphicsDevice::CanDrawIndexedIndirect(Mesh& mesh){
     #if defined(OpenGL46) && !defined(TestNewGPU_API)
     return MeshIsValid(mesh) && mesh.glData.ebo != 0 && mesh.indiceCount > 0 &&
         meshDrawModeLookup[(int)mesh.drawMode] != INVALID_DRAW_MODE;
@@ -1675,161 +1675,19 @@ bool OpenGLGraphicsDevice::CanDrawGpuDrivenMesh(Mesh& mesh){
     #endif
 }
 
-Ref<SubShader> OpenGLGraphicsDevice::ResolveIndirectShader(Material& material, int pass, const char* lightingMode, Shader::DrawType type){
-    #if defined(OpenGL46) && !defined(TestNewGPU_API)
-    const auto& shader = material.GetShader();
-    if(!shader || pass < 0 || pass >= shader->PassesCount()) return nullptr;
-    if(type != Shader::DrawType::IndirectDraw && type != Shader::DrawType::IndirectSkinned) return nullptr;
-    if(!lightingMode) return material.CurrentShader(pass).drawTypes[static_cast<int>(type)];
-
-    // The lighting mode selects the pass outputs. The draw type selects instance data.
-    std::set<std::string> keywords;
-    for(const auto& group : shader->keyworldSpaces){
-        if(std::find(group.keyworlds.begin(), group.keyworlds.end(), lightingMode) != group.keyworlds.end()){
-            keywords.emplace(lightingMode);
-        }else if(group.enabledKey >= 0){
-            keywords.emplace(group.keyworlds[group.enabledKey]);
-        }
-    }
-    const auto& variants = shader->passes[pass].shaders;
-    const auto variant = variants.find(material.GetKey(keywords));
-    if(variant == variants.end()) return nullptr;
-    return variant->second.drawTypes[static_cast<int>(type)];
-    #else
-    return nullptr;
-    #endif
-}
-
-bool OpenGLGraphicsDevice::SupportsGpuDrivenRendering() const{
-    #if defined(OpenGL46) && !defined(TestNewGPU_API)
-    return GLAD_GL_VERSION_4_6 != 0;
-    #else
-    return false;
-    #endif
-}
-
-#if defined(OpenGL46) && !defined(TestNewGPU_API)
-namespace {
-struct OpenGLDepthPyramid final: GpuDepthPyramid{
-    GLuint texture = 0;
-    int width = 0;
-    int height = 0;
-    int levels = 0;
-    bool zeroToOne = false;
-    Ref<ComputeShader> reduction;
-};
-}
-#endif
-
-Ref<ComputeShader> OpenGLGraphicsDevice::CreateGpuDrivenCullShader(){
-    #if defined(OpenGL46) && !defined(TestNewGPU_API)
-    static const char* source = R"GLSL(#version 460 core
-layout(local_size_x = 64) in;
-
-struct Instance {
-    mat4 model;
-    vec4 center;
-    vec4 extents;
-};
-struct Command {
-    uint indexCount;
-    uint instanceCount;
-    uint firstIndex;
-    int baseVertex;
-    uint baseInstance;
-};
-
-layout(std430, binding = 0) readonly buffer Instances { Instance instances[]; };
-layout(std430, binding = 1) readonly buffer Candidates { uvec2 candidates[]; };
-layout(std430, binding = 2) buffer Commands { Command commands[]; };
-layout(std430, binding = 3) writeonly buffer VisibleIndices { uint visibleIndices[]; };
-
-layout(location = 0) uniform uint candidateCount;
-layout(location = 1) uniform vec4 planes[6];
-layout(location = 7) uniform bool useHiZ;
-layout(location = 8) uniform mat4 viewProjection;
-layout(location = 12) uniform bool zeroToOne;
-layout(binding = 0) uniform sampler2D depthPyramid;
-
-bool Occluded(vec3 center, vec3 extents){
-    if(any(lessThanEqual(extents, vec3(0.0)))) return false;
-    vec2 minNdc = vec2(1.0);
-    vec2 maxNdc = vec2(-1.0);
-    float nearest = 1.0;
-    for(int corner = 0; corner < 8; ++corner){
-        vec3 signs = vec3((corner & 1) != 0 ? 1.0 : -1.0,
-                          (corner & 2) != 0 ? 1.0 : -1.0,
-                          (corner & 4) != 0 ? 1.0 : -1.0);
-        vec4 clip = viewProjection * vec4(center + signs * extents, 1.0);
-        float nearZ = zeroToOne ? 0.0 : -clip.w;
-        // Projection of an unclipped box is conservative only when it clears the near plane.
-        if(any(isnan(clip)) || any(isinf(clip)) || clip.w <= 0.00001 || clip.z <= nearZ) return false;
-        vec3 ndc = clip.xyz / clip.w;
-        minNdc = min(minNdc, ndc.xy);
-        maxNdc = max(maxNdc, ndc.xy);
-        nearest = min(nearest, zeroToOne ? ndc.z : ndc.z * 0.5 + 0.5);
-    }
-
-    vec2 size = vec2(textureSize(depthPyramid, 0));
-    vec2 expand = 1.0 / size;
-    vec2 minUv = clamp(minNdc * 0.5 + 0.5 - expand, 0.0, 1.0);
-    vec2 maxUv = clamp(maxNdc * 0.5 + 0.5 + expand, 0.0, 1.0);
-    vec2 span = (maxUv - minUv) * size;
-    int level = clamp(int(ceil(log2(max(1.0, max(span.x, span.y))))), 0, textureQueryLevels(depthPyramid) - 1);
-    ivec2 levelSize = textureSize(depthPyramid, level);
-    ivec2 first = clamp(ivec2(minUv * vec2(levelSize)), ivec2(0), levelSize - 1);
-    ivec2 last = clamp(ivec2(maxUv * vec2(levelSize)), ivec2(0), levelSize - 1);
-    float farthestOccluder = 0.0;
-    for(int y = first.y; y <= last.y; ++y){
-        for(int x = first.x; x <= last.x; ++x){
-            farthestOccluder = max(farthestOccluder, texelFetch(depthPyramid, ivec2(x, y), level).r);
-        }
-    }
-    return nearest > farthestOccluder + 0.0001;
-}
-
-void main(){
-    uint index = gl_GlobalInvocationID.x;
-    if(index >= candidateCount) return;
-
-    uvec2 candidate = candidates[index];
-    vec3 center = instances[candidate.x].center.xyz;
-    vec3 extents = instances[candidate.x].extents.xyz;
-    bool alwaysDraw = instances[candidate.x].center.w != 0.0;
-    for(int i = 0; !alwaysDraw && i < 6; ++i){
-        vec3 normal = planes[i].xyz;
-        if(dot(normal, center) + planes[i].w < -dot(abs(normal), extents)) return;
-    }
-
-    bool skipHiZ = (candidate.y & 0x80000000u) != 0u;
-    if(useHiZ && !alwaysDraw && !skipHiZ && Occluded(center, extents)) return;
-
-    uint command = candidate.y & 0x7fffffffu;
-    uint localIndex = atomicAdd(commands[command].instanceCount, 1u);
-    uint visibleIndex = commands[command].baseInstance + localIndex;
-    visibleIndices[visibleIndex] = candidate.x;
-}
-)GLSL";
-
-    auto shader = CreateRef<ComputeShader>();
-    if(ComputeShaderCreate(*shader, source)) return shader;
-    #endif
-    return nullptr;
-}
-
-void OpenGLGraphicsDevice::ClearOccluderDepth(Framebuffer& depthSource){
+void OpenGLGraphicsDevice::ClearDepthAttachment(Framebuffer& framebuffer){
     #if defined(OpenGL46) && !defined(TestNewGPU_API)
     const GLfloat farDepth = 1.0f;
-    glClearTexImage(depthSource.glData.depthAttachment, 0, GL_DEPTH_COMPONENT, GL_FLOAT, &farDepth);
+    glClearTexImage(framebuffer.glData.depthAttachment, 0, GL_DEPTH_COMPONENT, GL_FLOAT, &farDepth);
     #endif
 }
 
-Ref<GpuDepthPyramid> OpenGLGraphicsDevice::BuildGpuDepthPyramid(Framebuffer& depthSource, const Ref<GpuDepthPyramid>& previous){
-    #if defined(OpenGL46) && !defined(TestNewGPU_API)
-    const auto& spec = depthSource.specification;
-    const GLuint depthTexture = depthSource.glData.depthAttachment;
+bool OpenGLGraphicsDevice::GetDepthSamplingState(Framebuffer& framebuffer, bool& zeroToOne){
+#if defined(OpenGL46) && !defined(TestNewGPU_API)
+    const auto& spec = framebuffer.specification;
+    const GLuint depthTexture = framebuffer.glData.depthAttachment;
     if(!depthTexture || !spec.createDepth || spec.sample != 1 || spec.type != FramebufferAttachmentType::TEXTURE_2D ||
-       spec.width < 1 || spec.height < 1) return nullptr;
+       spec.width < 1 || spec.height < 1) return false;
 
     GLint viewport[4];
     GLint drawFramebuffer = 0;
@@ -1843,149 +1701,75 @@ Ref<GpuDepthPyramid> OpenGLGraphicsDevice::BuildGpuDepthPyramid(Framebuffer& dep
     glGetIntegerv(GL_CLIP_DEPTH_MODE, &clipDepth);
     glGetFloatv(GL_DEPTH_RANGE, depthRange);
     glGetTextureParameteriv(depthTexture, GL_TEXTURE_COMPARE_MODE, &compareMode);
-    if(GLuint(drawFramebuffer) != depthSource.glData.renderId ||
+    if(GLuint(drawFramebuffer) != framebuffer.glData.renderId ||
        viewport[0] != 0 || viewport[1] != 0 || viewport[2] != spec.width || viewport[3] != spec.height ||
        clipOrigin != GL_LOWER_LEFT || depthRange[0] != 0.0f || depthRange[1] != 1.0f ||
-       compareMode != GL_NONE || glIsEnabled(GL_POLYGON_OFFSET_FILL)) return nullptr;
+       compareMode != GL_NONE || glIsEnabled(GL_POLYGON_OFFSET_FILL)) return false;
 
-    auto pyramid = std::dynamic_pointer_cast<OpenGLDepthPyramid>(previous);
-    if(!pyramid){
-        static const char* reductionSource = R"GLSL(#version 460 core
-layout(local_size_x = 8, local_size_y = 8) in;
-layout(binding = 0) uniform sampler2D sourceDepth;
-layout(r32f, binding = 0) uniform writeonly image2D destination;
-layout(location = 0) uniform int sourceLevel;
-
-void main(){
-    ivec2 dst = ivec2(gl_GlobalInvocationID.xy);
-    ivec2 dstSize = imageSize(destination);
-    if(any(greaterThanEqual(dst, dstSize))) return;
-    float depth = 0.0;
-    if(sourceLevel < 0){
-        depth = texelFetch(sourceDepth, dst, 0).r;
-    }else{
-        ivec2 srcSize = textureSize(sourceDepth, sourceLevel);
-        // Include both children at shared boundaries for odd-sized mip levels.
-        ivec2 lo = (dst * srcSize) / dstSize;
-        ivec2 hi = ((dst + 1) * srcSize + dstSize - 1) / dstSize;
-        for(int y = lo.y; y < hi.y; ++y){
-            for(int x = lo.x; x < hi.x; ++x){
-                depth = max(depth, texelFetch(sourceDepth, ivec2(x, y), sourceLevel).r);
-            }
-        }
-    }
-    imageStore(destination, dst, vec4(depth));
-}
-)GLSL";
-        pyramid = Ref<OpenGLDepthPyramid>(new OpenGLDepthPyramid(), [this](OpenGLDepthPyramid* value){
-            if(Graphics::GetGraphicsDevice() == this && value->texture) glDeleteTextures(1, &value->texture);
-            delete value;
-        });
-        pyramid->reduction = CreateRef<ComputeShader>();
-        if(!ComputeShaderCreate(*pyramid->reduction, reductionSource)) return nullptr;
-    }
-    if(pyramid->width != spec.width || pyramid->height != spec.height){
-        if(pyramid->texture) glDeleteTextures(1, &pyramid->texture);
-        pyramid->width = spec.width;
-        pyramid->height = spec.height;
-        pyramid->levels = 1;
-        for(int dimension = std::max(spec.width, spec.height); dimension > 1; dimension /= 2) ++pyramid->levels;
-        glCreateTextures(GL_TEXTURE_2D, 1, &pyramid->texture);
-        if(!pyramid->texture) return nullptr;
-        glTextureStorage2D(pyramid->texture, pyramid->levels, GL_R32F, spec.width, spec.height);
-        GLint allocatedWidth = 0;
-        glGetTextureLevelParameteriv(pyramid->texture, 0, GL_TEXTURE_WIDTH, &allocatedWidth);
-        if(allocatedWidth != spec.width) return nullptr;
-        glTextureParameteri(pyramid->texture, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_NEAREST);
-        glTextureParameteri(pyramid->texture, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    }
-    pyramid->zeroToOne = clipDepth == GL_ZERO_TO_ONE;
-
-    GLint oldProgram = 0, oldActiveTexture = 0, oldTexture = 0, oldSampler = 0;
-    GLint oldImage = 0, oldLevel = 0, oldLayered = 0, oldLayer = 0, oldAccess = 0, oldFormat = 0;
-    glGetIntegerv(GL_CURRENT_PROGRAM, &oldProgram);
-    glGetIntegerv(GL_ACTIVE_TEXTURE, &oldActiveTexture);
-    glActiveTexture(GL_TEXTURE0);
-    glGetIntegerv(GL_TEXTURE_BINDING_2D, &oldTexture);
-    glGetIntegeri_v(GL_SAMPLER_BINDING, 0, &oldSampler);
-    glGetIntegeri_v(GL_IMAGE_BINDING_NAME, 0, &oldImage);
-    glGetIntegeri_v(GL_IMAGE_BINDING_LEVEL, 0, &oldLevel);
-    glGetIntegeri_v(GL_IMAGE_BINDING_LAYERED, 0, &oldLayered);
-    glGetIntegeri_v(GL_IMAGE_BINDING_LAYER, 0, &oldLayer);
-    glGetIntegeri_v(GL_IMAGE_BINDING_ACCESS, 0, &oldAccess);
-    glGetIntegeri_v(GL_IMAGE_BINDING_FORMAT, 0, &oldFormat);
-
-    glBindSampler(0, 0);
-    glUseProgram(pyramid->reduction->glData.id);
-    glMemoryBarrier(GL_FRAMEBUFFER_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT);
-    for(int level = 0; level < pyramid->levels; ++level){
-        glBindTexture(GL_TEXTURE_2D, level == 0 ? depthTexture : pyramid->texture);
-        glBindImageTexture(0, pyramid->texture, level, GL_FALSE, 0, GL_WRITE_ONLY, GL_R32F);
-        glUniform1i(0, level - 1);
-        const int width = std::max(1, spec.width >> level);
-        const int height = std::max(1, spec.height >> level);
-        glDispatchCompute((width + 7) / 8, (height + 7) / 8, 1);
-        glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT);
-    }
-    glBindImageTexture(0, oldImage, oldLevel, oldLayered != 0, oldLayer,
-        oldImage ? oldAccess : GL_READ_ONLY, oldImage ? oldFormat : GL_R32F);
-    glBindTexture(GL_TEXTURE_2D, oldTexture);
-    glBindSampler(0, oldSampler);
-    glActiveTexture(oldActiveTexture);
-    glUseProgram(oldProgram);
-    return pyramid;
-    #else
-    return nullptr;
-    #endif
+    zeroToOne = clipDepth == GL_ZERO_TO_ONE;
+    return true;
+#else
+    return false;
+#endif
 }
 
-void OpenGLGraphicsDevice::DispatchGpuDrivenCull(ComputeShader& shader, ComputeBuffer& instances, ComputeBuffer& candidates,
-    ComputeBuffer& commands, ComputeBuffer& visibleIndices, const Frustum& frustum, uint32_t candidateCount,
-    const GpuDepthPyramid* occlusion){
-    #if defined(OpenGL46) && !defined(TestNewGPU_API)
-    const auto* pyramid = dynamic_cast<const OpenGLDepthPyramid*>(occlusion);
-    const Vector4 planes[] = {frustum.topFace.n, frustum.bottomFace.n, frustum.leftFace.n,
-        frustum.rightFace.n, frustum.nearFace.n, frustum.farFace.n};
-    const GLuint buffers[] = {instances.glData.id, candidates.glData.id, commands.glData.id, visibleIndices.glData.id};
-    GLint oldProgram = 0;
-    GLint oldStorageBuffer = 0;
-    glGetIntegerv(GL_CURRENT_PROGRAM, &oldProgram);
-    glGetIntegerv(GL_SHADER_STORAGE_BUFFER_BINDING, &oldStorageBuffer);
-    glUseProgram(shader.glData.id);
-    glUniform1ui(0, candidateCount);
-    glUniform4fv(1, 6, &planes[0].x);
-    glUniform1i(7, pyramid != nullptr);
-    GLint oldActiveTexture = 0, oldTexture = 0, oldSampler = 0;
-    if(pyramid){
-        const Matrix4 viewProjection = camera.projection * camera.view;
-        glUniformMatrix4fv(8, 1, GL_FALSE, &viewProjection[0][0]);
-        glUniform1i(12, pyramid->zeroToOne);
-        glGetIntegerv(GL_ACTIVE_TEXTURE, &oldActiveTexture);
-        glActiveTexture(GL_TEXTURE0);
-        glGetIntegerv(GL_TEXTURE_BINDING_2D, &oldTexture);
-        glGetIntegeri_v(GL_SAMPLER_BINDING, 0, &oldSampler);
-        glBindTexture(GL_TEXTURE_2D, pyramid->texture);
-        glBindSampler(0, 0);
+bool OpenGLGraphicsDevice::ComputeTextureCreate(ComputeTexture& texture, int width, int height, int levels){
+#if defined(OpenGL46) && !defined(TestNewGPU_API)
+    glCreateTextures(GL_TEXTURE_2D, 1, &texture.glTexture);
+    if(!texture.glTexture) return false;
+    glTextureStorage2D(texture.glTexture, levels, GL_R32F, width, height);
+    GLint allocatedWidth = 0;
+    glGetTextureLevelParameteriv(texture.glTexture, 0, GL_TEXTURE_WIDTH, &allocatedWidth);
+    if(allocatedWidth != width) return false;
+    glTextureParameteri(texture.glTexture, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_NEAREST);
+    glTextureParameteri(texture.glTexture, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    return true;
+#else
+    return false;
+#endif
+}
+
+void OpenGLGraphicsDevice::ComputeTextureDestroy(ComputeTexture& texture){
+#if defined(OpenGL46) && !defined(TestNewGPU_API)
+    if(texture.glTexture) glDeleteTextures(1, &texture.glTexture);
+    texture.glTexture = 0;
+#endif
+}
+
+void OpenGLGraphicsDevice::MemoryBarrier(Barrier barriers){
+#ifdef OpenGL46
+    const auto bits = static_cast<uint32_t>(barriers);
+    GLbitfield mask = 0;
+    if(bits & static_cast<uint32_t>(Barrier::Framebuffer)) mask |= GL_FRAMEBUFFER_BARRIER_BIT;
+    if(bits & static_cast<uint32_t>(Barrier::TextureFetch)) mask |= GL_TEXTURE_FETCH_BARRIER_BIT;
+    if(bits & static_cast<uint32_t>(Barrier::ShaderImage)) mask |= GL_SHADER_IMAGE_ACCESS_BARRIER_BIT;
+    if(bits & static_cast<uint32_t>(Barrier::ShaderStorage)) mask |= GL_SHADER_STORAGE_BARRIER_BIT;
+    if(bits & static_cast<uint32_t>(Barrier::IndirectCommand)) mask |= GL_COMMAND_BARRIER_BIT;
+    if(bits & static_cast<uint32_t>(Barrier::BufferUpdate)) mask |= GL_BUFFER_UPDATE_BARRIER_BIT;
+    if(mask) glMemoryBarrier(mask);
+#endif
+}
+
+int OpenGLGraphicsDevice::ComputeShaderGetBinding(ComputeShader& shader, ComputeBindingKind kind, const char* name){
+#ifdef OpenGL46
+    const GLuint program = shader.glData.id;
+    if(kind == ComputeBindingKind::StorageBuffer || kind == ComputeBindingKind::UniformBuffer){
+        const GLenum block = kind == ComputeBindingKind::StorageBuffer ? GL_SHADER_STORAGE_BLOCK : GL_UNIFORM_BLOCK;
+        const GLuint index = glGetProgramResourceIndex(program, block, name);
+        if(index == GL_INVALID_INDEX) return -1;
+        constexpr GLenum property = GL_BUFFER_BINDING;
+        GLint binding = -1;
+        glGetProgramResourceiv(program, block, index, 1, &property, 1, nullptr, &binding);
+        return binding;
     }
-    GLint previous[4];
-    for(int i = 0; i < 4; ++i){
-        glGetIntegeri_v(GL_SHADER_STORAGE_BUFFER_BINDING, i, &previous[i]);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, i, buffers[i]);
-    }
-    // The previous draw can still be reading this visibility buffer.
-    glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
-    constexpr uint32_t localSize = 64;
-    glDispatchCompute((candidateCount + localSize - 1) / localSize, 1, 1);
-    glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT);
-    for(int i = 0; i < 4; ++i) glBindBufferBase(GL_SHADER_STORAGE_BUFFER, i, previous[i]);
-    glBindBuffer(GL_SHADER_STORAGE_BUFFER, oldStorageBuffer);
-    if(pyramid){
-        glBindTexture(GL_TEXTURE_2D, oldTexture);
-        glBindSampler(0, oldSampler);
-        glActiveTexture(oldActiveTexture);
-    }
-    glUseProgram(oldProgram);
-    #endif
+    const GLint location = GetUniformLocation(shader, name);
+    if(location < 0) return -1;
+    GLint binding = -1;
+    glGetUniformiv(program, location, &binding);
+    return binding;
+#else
+    return -1;
+#endif
 }
 
 void OpenGLGraphicsDevice::CopyUniformToStorage(UniformBuffer& source, ComputeBuffer& dest, size_t destOffset, size_t bytes){
@@ -1994,25 +1778,19 @@ void OpenGLGraphicsDevice::CopyUniformToStorage(UniformBuffer& source, ComputeBu
     #endif
 }
 
-void OpenGLGraphicsDevice::DrawGpuDriven(ComputeBuffer& instances, ComputeBuffer& visibleIndices, ComputeBuffer& commands,
-    const std::vector<IndirectMeshDraw>& draws, ComputeBuffer* bonePalettes){
-    #if defined(OpenGL46) && !defined(TestNewGPU_API)
+void OpenGLGraphicsDevice::DrawIndexedIndirect(ComputeBuffer& commands, const std::vector<IndirectMeshDraw>& draws, const std::vector<StorageBufferBinding>& bindings){
+#if defined(OpenGL46) && !defined(TestNewGPU_API)
     if(draws.empty()) return;
-    GLint oldInstances = 0;
-    GLint oldIndices = 0;
-    GLint oldIndirectBuffer = 0;
-    GLint oldStorageBuffer = 0;
-    glGetIntegeri_v(GL_SHADER_STORAGE_BUFFER_BINDING, 0, &oldInstances);
-    glGetIntegeri_v(GL_SHADER_STORAGE_BUFFER_BINDING, 3, &oldIndices);
-    glGetIntegerv(GL_DRAW_INDIRECT_BUFFER_BINDING, &oldIndirectBuffer);
-    glGetIntegerv(GL_SHADER_STORAGE_BUFFER_BINDING, &oldStorageBuffer);
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, instances.glData.id);
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, visibleIndices.glData.id);
-    GLint oldPalettes = 0;
-    if(bonePalettes){
-        glGetIntegeri_v(GL_SHADER_STORAGE_BUFFER_BINDING, 4, &oldPalettes);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 4, bonePalettes->glData.id);
+    GLint previousStorage = 0;
+    glGetIntegerv(GL_SHADER_STORAGE_BUFFER_BINDING, &previousStorage);
+    std::vector<GLint> previousBindings(bindings.size());
+    for(size_t i = 0; i < bindings.size(); ++i){
+        const auto& binding = bindings[i];
+        glGetIntegeri_v(GL_SHADER_STORAGE_BUFFER_BINDING, binding.slot, &previousBindings[i]);
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, binding.slot, binding.buffer->glData.id);
     }
+    GLint oldIndirectBuffer = 0;
+    glGetIntegerv(GL_DRAW_INDIRECT_BUFFER_BINDING, &oldIndirectBuffer);
     glBindBuffer(GL_DRAW_INDIRECT_BUFFER, commands.glData.id);
 
     Material* previousMaterial = nullptr;
@@ -2036,12 +1814,11 @@ void OpenGLGraphicsDevice::DrawGpuDriven(ComputeBuffer& instances, ComputeBuffer
         debugData.DrawMesh(&mesh);
         glCheckError();
     }
-    if(bonePalettes) glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 4, oldPalettes);
     glBindBuffer(GL_DRAW_INDIRECT_BUFFER, oldIndirectBuffer);
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, oldInstances);
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, oldIndices);
-    glBindBuffer(GL_SHADER_STORAGE_BUFFER, oldStorageBuffer);
-    #endif
+    for(size_t i = 0; i < bindings.size(); ++i)
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, bindings[i].slot, previousBindings[i]);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, previousStorage);
+#endif
 }
 
 void OpenGLGraphicsDevice::DrawMesh(Mesh& mesh, Material& mat, Matrix4 modelMatrix, PerDrawData* perDrawData = nullptr){
@@ -6292,105 +6069,108 @@ void OpenGLGraphicsDevice::ComputeShaderDestroy(ComputeShader& shader){
     #endif
 }
 
-void OpenGLGraphicsDevice::ComputeShaderDispatch(ComputeShader& shader, uint32_t x, uint32_t y, uint32_t z){
-    #ifdef OpenGL46
+void OpenGLGraphicsDevice::DispatchWithBindings(ComputeShader& shader, uint32_t x, uint32_t y, uint32_t z){
+#if defined(OpenGL46) && !defined(TestNewGPU_API)
+    GLint oldProgram = 0, oldActiveTexture = 0, oldStorage = 0;
+    glGetIntegerv(GL_CURRENT_PROGRAM, &oldProgram);
+    if(!shader.sampledBindings.empty()) glGetIntegerv(GL_ACTIVE_TEXTURE, &oldActiveTexture);
+    if(!shader.storageBindings.empty()) glGetIntegerv(GL_SHADER_STORAGE_BUFFER_BINDING, &oldStorage);
+    struct SampleState { GLuint slot; GLint texture, sampler; };
+    struct ImageState { GLuint slot; GLint texture, level, layered, layer, access, format; };
+    std::vector<SampleState> samples;
+    std::vector<ImageState> images;
+    std::vector<std::pair<GLuint, GLint>> buffers;
+    for(const auto& [slot, buffer] : shader.storageBindings){
+        GLint previous = 0;
+        glGetIntegeri_v(GL_SHADER_STORAGE_BUFFER_BINDING, slot, &previous);
+        buffers.emplace_back(slot, previous);
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, slot, buffer->glData.id);
+    }
+    GLint oldUniform = 0;
+    std::vector<std::pair<GLuint, GLint>> uniformBuffers;
+    if(!shader.uniformBindings.empty()) glGetIntegerv(GL_UNIFORM_BUFFER_BINDING, &oldUniform);
+    for(const auto& [slot, buffer] : shader.uniformBindings){
+        GLint previous = 0;
+        glGetIntegeri_v(GL_UNIFORM_BUFFER_BINDING, slot, &previous);
+        uniformBuffers.emplace_back(slot, previous);
+        buffer->FlushStagedData();
+        glBindBufferBase(GL_UNIFORM_BUFFER, slot, buffer->glData.id);
+    }
+    for(const auto& [slot, binding] : shader.sampledBindings){
+        auto& previous = samples.emplace_back(SampleState{slot, 0, 0});
+        glActiveTexture(GL_TEXTURE0 + slot);
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous.texture);
+        glGetIntegeri_v(GL_SAMPLER_BINDING, slot, &previous.sampler);
+        const GLuint source = binding.depth ? binding.depth->glData.depthAttachment :
+            (binding.texture ? binding.texture->glTexture : static_cast<GLuint>(reinterpret_cast<uintptr_t>(binding.texture2D->RenderId())));
+        glBindTexture(GL_TEXTURE_2D, source);
+        glBindSampler(slot, 0);
+    }
+    for(const auto& [slot, binding] : shader.imageBindings){
+        auto& previous = images.emplace_back(ImageState{slot, 0, 0, 0, 0, 0, 0});
+        glGetIntegeri_v(GL_IMAGE_BINDING_NAME, slot, &previous.texture);
+        glGetIntegeri_v(GL_IMAGE_BINDING_LEVEL, slot, &previous.level);
+        glGetIntegeri_v(GL_IMAGE_BINDING_LAYERED, slot, &previous.layered);
+        glGetIntegeri_v(GL_IMAGE_BINDING_LAYER, slot, &previous.layer);
+        glGetIntegeri_v(GL_IMAGE_BINDING_ACCESS, slot, &previous.access);
+        glGetIntegeri_v(GL_IMAGE_BINDING_FORMAT, slot, &previous.format);
+        const GLenum access = binding.access == ImageAccess::ReadOnly ? GL_READ_ONLY :
+            (binding.access == ImageAccess::WriteOnly ? GL_WRITE_ONLY : GL_READ_WRITE);
+        GLuint id = 0;
+        GLenum format = GL_R32F;
+        if(binding.framebuffer){
+            const auto& attachments = binding.framebuffer->specification.colorAttachments;
+            if(binding.attachment < 0 || static_cast<size_t>(binding.attachment) >= attachments.size()) continue;
+            id = binding.framebuffer->glData.colorAttachments[binding.attachment];
+            format = InternalFormatLookup[static_cast<int>(attachments[binding.attachment].colorFormat)];
+        }else{
+            id = binding.texture->glTexture;
+        }
+        glBindImageTexture(slot, id, binding.mip, GL_FALSE, 0, access, format);
+    }
     glUseProgram(shader.glData.id);
     glDispatchCompute(x, y, z);
-    glMemoryBarrier(
-        GL_ALL_BARRIER_BITS
-        //GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT
-    );
-
-    shader.glData.textureSlot = 0;
-    #endif
-}
-
-void OpenGLGraphicsDevice::ComputeShaderSetTexture(ComputeShader& shader, const char* name, Ref<Texture2D> tex){
-    #ifdef OpenGL46
-    glUseProgram(shader.glData.id);
-
-    GLint loc = GetUniformLocation(shader, name);
-
-    glActiveTexture(GL_TEXTURE0 + shader.glData.textureSlot);
-    glBindTexture(GL_TEXTURE_2D, (GLuint)(uintptr_t)tex->RenderId());
-
-    glUniform1i(loc, shader.glData.textureSlot);
-    if(loc >= 0) stats.uploadSize += sizeof(GLint);
-
-    shader.glData.textureSlot++;
-    #endif
-}
-
-void OpenGLGraphicsDevice::ComputeShaderSetTexture(ComputeShader& shader, const char* name, Framebuffer* fb, int attachment){
-    #ifdef OpenGL46
-    glUseProgram(shader.glData.id);
-
-    if(attachment < 0){//TODO: This is just temp, create later SetTexture, and SetImage for write
-        GLint loc = GetUniformLocation(shader, name);
-        GLuint tex = fb->glData.depthAttachment;
-
-        glActiveTexture(GL_TEXTURE0 + shader.glData.textureSlot);
-        glBindTexture(GL_TEXTURE_2D, tex);
-
-        glUniform1i(loc, shader.glData.textureSlot);
-        if(loc >= 0) stats.uploadSize += sizeof(GLint);
-    } else {
-        GLuint tex = fb->glData.colorAttachments[attachment];// (GLuint)(uintptr_t)fb->ColorAttachmentId(attachment);
-        GLenum format = InternalFormatLookup[(int)fb->specification.colorAttachments[attachment].colorFormat]; //FramebufferFormatToGL(spec.format);
-
-        //Assert(format == GL_RGBA16F);
-
-        glBindImageTexture(
-            shader.glData.textureSlot,
-            tex,
-            0,
-            GL_FALSE,
-            0,
-            GL_READ_WRITE,
-            format //GL_RGBA16F
-        );
+    for(const auto& previous : images)
+        glBindImageTexture(previous.slot, previous.texture, previous.level, previous.layered != 0, previous.layer,
+            previous.texture ? previous.access : GL_READ_ONLY, previous.texture ? previous.format : GL_R32F);
+    for(const auto& previous : samples){
+        glActiveTexture(GL_TEXTURE0 + previous.slot);
+        glBindTexture(GL_TEXTURE_2D, previous.texture);
+        glBindSampler(previous.slot, previous.sampler);
     }
-
-    shader.glData.textureSlot++;
-    #endif
+    if(!samples.empty()) glActiveTexture(oldActiveTexture);
+    for(const auto& [slot, previous] : buffers) glBindBufferBase(GL_SHADER_STORAGE_BUFFER, slot, previous);
+    if(!buffers.empty()) glBindBuffer(GL_SHADER_STORAGE_BUFFER, oldStorage);
+    for(const auto& [slot, previous] : uniformBuffers) glBindBufferBase(GL_UNIFORM_BUFFER, slot, previous);
+    if(!uniformBuffers.empty()) glBindBuffer(GL_UNIFORM_BUFFER, oldUniform);
+    glUseProgram(oldProgram);
+#endif
 }
 
-void OpenGLGraphicsDevice::ComputeShaderSetUniformBuffer(ComputeShader& shader, const char* name, Ref<UniformBuffer> buffer, int bind){
-    #ifdef OpenGL46
-    buffer->FlushStagedData();
-    glBindBufferBase(GL_UNIFORM_BUFFER, bind, buffer->glData.id);
-    #endif
-}
-
-void OpenGLGraphicsDevice::ComputeShaderSetComputeBuffer(ComputeShader& shader, const char* name, Ref<ComputeBuffer> buffer, int bind){
-    #ifdef OpenGL46
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, bind, buffer->glData.id);
-    #endif
+void OpenGLGraphicsDevice::ComputeShaderDispatch(ComputeShader& shader, uint32_t x, uint32_t y, uint32_t z){
+    DispatchWithBindings(shader, x, y, z);
 }
 
 void OpenGLGraphicsDevice::ComputeShaderSetInt(ComputeShader& shader, const char* name, int v){
     #ifdef OpenGL46
-    glUseProgram(shader.glData.id);
     const GLint location = GetUniformLocation(shader, name);
-    glUniform1i(location, v);
+    glProgramUniform1i(shader.glData.id, location, v);
     if(location >= 0) stats.uploadSize += sizeof(GLint);
     #endif
 }
 
 void OpenGLGraphicsDevice::ComputeShaderSetFloat(ComputeShader& shader, const char* name, float v){
     #ifdef OpenGL46
-    glUseProgram(shader.glData.id);
     const GLint location = GetUniformLocation(shader, name);
-    glUniform1f(location, v);
+    glProgramUniform1f(shader.glData.id, location, v);
     if(location >= 0) stats.uploadSize += sizeof(GLfloat);
     #endif
 }
 
 void OpenGLGraphicsDevice::ComputeShaderSetVector4(ComputeShader& shader, const char* name, Vector4 v){
     #ifdef OpenGL46
-    glUseProgram(shader.glData.id);
     const GLint location = GetUniformLocation(shader, name);
-    glUniform4f(
+    glProgramUniform4f(shader.glData.id,
         location,
         v.x, v.y, v.z, v.w
     );
@@ -6417,8 +6197,8 @@ GLint OpenGLGraphicsDevice::GetUniformLocation(ComputeShader& shader, const char
 }
 
 bool OpenGLGraphicsDevice::SupportCompute(){
-    #ifdef OpenGL46
-    return true;
+    #if defined(OpenGL46) && !defined(TestNewGPU_API)
+    return GLAD_GL_VERSION_4_6 != 0;
     #endif 
     return false; 
 }

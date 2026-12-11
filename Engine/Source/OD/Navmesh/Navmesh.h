@@ -171,6 +171,16 @@ public:
 
 	void DrawDebug();
 	bool FindPath(Vector3 startPos, Vector3 endPos, NavMeshPath& outPath);
+    class SurfaceLocation {
+        friend class Navmesh;
+        dtPolyRef polygon = 0;
+        Vector3 position{0};
+    public:
+        Vector3 Position() const { return position; }
+    };
+    // Bind after baking. Locations and concurrent queries require a stable mesh.
+    bool BindSurface(Vector3 position, SurfaceLocation& location) const;
+    bool MoveOnSurface(SurfaceLocation& location, Vector3 delta) const;
 	bool SamplePosition(Vector3 position, Vector3& outClosestPoint, float maxSearchRadius = 2.0f);
 
 	bool LoadFromFile(const std::string& _path) override;
@@ -354,7 +364,7 @@ private:
 	std::queue<TilePos> m_pendingBake;
 
 	void RasterizeScene(BakeData& data, Scene& scene, AABB& bounds);
-	bool RasterizeMesh(BakeData& data, const Matrix4& model, Ref<Mesh>& mesh);
+	bool RasterizeMesh(BakeData& data, const Matrix4& model, Ref<Mesh>& mesh, bool unwalkable = false);
 	void GetTilePos(const float* pos, int& tx, int& ty);
 	unsigned char* BuildTileMesh(BakeData& data, Scene* scene, const int tx, const int ty, const float* bmin, const float* bmax, int& dataSize);
 
@@ -364,6 +374,30 @@ private:
 struct OD_API NavmeshSkipTag{
 	int id = 0;
 	template<class Archive> void serialize(Archive& ar){}
+};
+
+// Overrides the area of the render geometry on this entity during a bake.
+struct OD_API NavmeshModifierComponent{
+    enum class Area { NotWalkable };
+
+    bool overrideArea = true;
+    Area area = Area::NotWalkable;
+
+    template<class Archive>
+    void serialize(Archive& ar){
+        ArchiveDumpNVP(ar, overrideArea);
+        ArchiveDumpNVP(ar, area);
+    }
+};
+
+// Excludes a world-aligned box centered on the entity during a navmesh bake.
+struct OD_API NavmeshModifierVolumeComponent{
+    Vector3 size{4, 2, 4};
+
+    template<class Archive>
+    void serialize(Archive& ar){
+        ArchiveDumpNVP(ar, size);
+    }
 };
 
 struct OD_API NavmeshComponent{

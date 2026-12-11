@@ -167,6 +167,9 @@ struct OD_API RendererList{
     void Sort();
     void Submit(bool skipEntityId = true);
 
+    template<typename UpdateMaterial>
+    void Submit2(UpdateMaterial&& updateMaterial, bool skipEntityId = true);
+
 private:
     CommandBucket0<DrawCommand> drawCommands;
     CommandBucket3<uint32_t, DrawCommand> drawCommandsNorSort;
@@ -191,3 +194,5 @@ private:
 };
 
 }
+
+#include "RendererListSubmit2.inl"

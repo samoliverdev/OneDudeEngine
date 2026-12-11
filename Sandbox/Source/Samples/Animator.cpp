@@ -11,6 +11,7 @@
 #include <OD/RenderPipeline/ModelRendererComponent.h>
 #include <OD/RenderPipeline/EnvironmentComponent.h>
 #include <OD/RenderPipeline/GpuDrivenRenderer.h>
+#include <OD/RenderPipeline/RenderData.h>
 #include <OD/Animation/Animator.h>
 #include <OD/Physics/PhysicsSystem.h>
 #include <OD/Editor/Editor.h>
@@ -522,7 +523,8 @@ void AnimatorSample::OnInit(){
     allocator2.Reset();
     */
 
-    LogInfo("%sGame Init %s", "\033[0;32m", "\033[0m");
+    LogInfo("Game Init");
+    LogInfo("RenderData Size: {}", sizeof(RenderData));
 
     //Application::Vsync(false);
 

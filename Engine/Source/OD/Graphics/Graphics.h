@@ -1,9 +1,11 @@
 #pragma once
 #include <cstdint>
+#include <vector>
 #include "OD/Defines.h"
 #include "OD/Core/Math.h"
 #include "OD/Core/Color.h"
 #include "RendererTypes.h"
+#include "ComputeTexture.h"
 #include "OD/Gfx/Gfx.h"
 //#include "Framebuffer.h"
 
@@ -26,6 +28,22 @@ class UniformBuffer;
 struct TextParams;
 
 class GraphicsDevice;
+class ComputeBuffer;
+struct StorageBufferBinding;
+struct IndirectMeshDraw;
+
+enum class Barrier : uint32_t{
+    Framebuffer = 1u << 0,
+    TextureFetch = 1u << 1,
+    ShaderImage = 1u << 2,
+    ShaderStorage = 1u << 3,
+    IndirectCommand = 1u << 4,
+    BufferUpdate = 1u << 5
+};
+
+inline Barrier operator|(Barrier lhs, Barrier rhs){
+    return static_cast<Barrier>(static_cast<uint32_t>(lhs) | static_cast<uint32_t>(rhs));
+}
 struct Camera;
 
 struct GraphicsStats{
@@ -150,6 +168,10 @@ class OD_API Graphics {
     friend class Application;
     friend class Material;
 public:
+    static void MemoryBarrier(Barrier barriers);
+    static void DrawMeshIndirect(ComputeBuffer& commands, const std::vector<IndirectMeshDraw>& draws,
+        const std::vector<StorageBufferBinding>& bindings);
+
     static GraphicsStats& GetStats();
     static std::uint64_t FrameIndex();
     static std::uint64_t GetLastFrameUploadSize();

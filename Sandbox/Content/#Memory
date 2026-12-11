@@ -1,7 +1,7 @@
 {
     "Material": {
-        "enableInstancing": false,
-        "shaderPath": "Engine/Shaders/Lit2.glsl",
+        "enableInstancing": true,
+        "shaderPath": "Engine/Shaders/LitGpuAnim.glsl",
         "maps": [
             {
                 "key": "metallic",
@@ -24,9 +24,9 @@
                 "value": {
                     "type": 5,
                     "vec.vector": {
-                        "v.x": 1.0,
-                        "v.y": 1.0,
-                        "v.z": 1.0,
+                        "v.x": 0.974683523,
+                        "v.y": 0.0,
+                        "v.z": 0.0,
                         "v.w": 1.0
                     },
                     "vec.vectorIsColor": true
@@ -49,14 +49,16 @@
                 "key": "mainTex",
                 "value": {
                     "type": 7,
-                    "texPath": "#"
+                    "texPath": "Engine/Textures/White.jpg"
                 }
             },
             {
-                "key": "normal",
+                "key": "emissionIntensity",
                 "value": {
-                    "type": 7,
-                    "texPath": "#"
+                    "type": 2,
+                    "valueFloat": 1.0,
+                    "valueFloatMin": 0.0,
+                    "valueFloatMax": 0.0
                 }
             },
             {
@@ -96,15 +98,6 @@
                 }
             },
             {
-                "key": "emissionIntensity",
-                "value": {
-                    "type": 2,
-                    "valueFloat": 1.0,
-                    "valueFloatMin": 0.0,
-                    "valueFloatMax": 0.0
-                }
-            },
-            {
                 "key": "occlusion",
                 "value": {
                     "type": 2,
@@ -117,7 +110,25 @@
                 "key": "roughness",
                 "value": {
                     "type": 2,
-                    "valueFloat": 0.052000001,
+                    "valueFloat": 0.5,
+                    "valueFloatMin": 0.0,
+                    "valueFloatMax": 1.0
+                }
+            },
+            {
+                "key": "clearCoatRoughness",
+                "value": {
+                    "type": 2,
+                    "valueFloat": 1.0,
+                    "valueFloatMin": 0.0,
+                    "valueFloatMax": 1.0
+                }
+            },
+            {
+                "key": "clearCoat",
+                "value": {
+                    "type": 2,
+                    "valueFloat": 0.0,
                     "valueFloatMin": 0.0,
                     "valueFloatMax": 1.0
                 }
@@ -126,9 +137,22 @@
                 "key": "cutoff",
                 "value": {
                     "type": 2,
-                    "valueFloat": 0.5,
+                    "valueFloat": 0.0,
                     "valueFloatMin": 0.0,
                     "valueFloatMax": 1.0
+                }
+            },
+            {
+                "key": "animTex",
+                "value": {
+                    "type": 7,
+                    "texPath": "#GpuAnimationBaker"
+                }
+            },
+            {
+                "key": "invBindPose",
+                "value": {
+                    "type": 13
                 }
             }
         ],

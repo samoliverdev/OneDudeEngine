@@ -49,7 +49,7 @@ void GraphicsModuleInit(){
     ResourceTypesDB::Get().RegisterAssetType<Model>(".modelbin", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Model>(path); });
 
     ResourceTypesDB::Get().RegisterAssetType<Shader>(".glsl", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Shader>(path); });
-    ResourceTypesDB::Get().RegisterAssetType<Shader>(".shader", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Shader>(path); });
+    //ResourceTypesDB::Get().RegisterAssetType<Shader>(".shader", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Shader>(path); }); //INFO: .shader is deprecated for now
     ResourceTypesDB::Get().RegisterAssetType<Shader>(".shaderbin", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Shader>(path); });
 
     ResourceTypesDB::Get().RegisterAssetType<Mesh>(".bin", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Mesh>(path); });
@@ -287,6 +287,34 @@ struct CameraData{
     Matrix4 invProjection = Matrix4Identity;
     Matrix4 inView = Matrix4Identity;
 };
+
+Ref<ComputeTexture> ComputeTexture::Create(int width, int height, int mipLevels){
+    if(width <= 0 || height <= 0 || mipLevels <= 0) return nullptr;
+    int maxLevels = 1;
+    for(int size = std::max(width, height); size > 1; size /= 2) ++maxLevels;
+    auto* device = Graphics::GetGraphicsDevice();
+    if(!device || mipLevels > maxLevels) return nullptr;
+    auto texture = ResourceManager::Get().Create<ComputeTexture>(width, height, mipLevels);
+    return texture->IsValid() ? texture : nullptr;
+}
+
+ComputeTexture::ComputeTexture(int width, int height, int mipLevels)
+    : owner(Graphics::GetGraphicsDevice()){
+    valid = owner && owner->ComputeTextureCreate(*this, width, height, mipLevels);
+}
+
+ComputeTexture::~ComputeTexture(){
+    if(owner && Graphics::GetGraphicsDevice() == owner) owner->ComputeTextureDestroy(*this);
+}
+
+void Graphics::MemoryBarrier(Barrier barriers){
+    GetGraphicsDevice()->MemoryBarrier(barriers);
+}
+
+void Graphics::DrawMeshIndirect(ComputeBuffer& commands, const std::vector<IndirectMeshDraw>& draws,
+    const std::vector<StorageBufferBinding>& bindings){
+    GetGraphicsDevice()->DrawIndexedIndirect(commands, draws, bindings);
+}
 
 GraphicsDevice* Graphics::GetGraphicsDevice(){
     return graphicsDevice;

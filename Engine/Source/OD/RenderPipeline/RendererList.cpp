@@ -237,7 +237,7 @@ void RendererList::Submit(bool skipEntityId){
 
     {
     OD_PROFILE_SCOPE("RendererList::Submit::drawCommands");
-    drawCommands.Each([&](auto& cm){
+    drawCommands.Each2([&](auto& cm){
         OD_PROFILE_SCOPE("RendererList::Submit::drawCommands::0");
         Material* _mat = overrideMaterial != INVALID_RESOURCE_ID ? materialView->Get(overrideMaterial) : materialView->Get(cm.material);
         Mesh* mesh = meshView->Get(cm.meshs);
@@ -259,8 +259,8 @@ void RendererList::Submit(bool skipEntityId){
 
     {
     OD_PROFILE_SCOPE("RendererList::Submit::drawCommandsNorSort");
-    drawCommandsNorSort.Each([&](auto& cm){
-        OD_PROFILE_SCOPE("RendererList::Submit::drawCommands::0");
+    drawCommandsNorSort.Each2([&](auto& cm){
+        //OD_PROFILE_SCOPE("RendererList::Submit::drawCommands::0");
         Material* _mat = overrideMaterial != INVALID_RESOURCE_ID ? materialView->Get(overrideMaterial) : materialView->Get(cm.material);
         Mesh* mesh = meshView->Get(cm.meshs);
         if(_mat == nullptr || mesh == nullptr) return;
@@ -319,7 +319,7 @@ void RendererList::Submit(bool skipEntityId){
     // ---------------Submiting SkinnedDrawCommands-----------------
     {
     OD_PROFILE_SCOPE("RendererList::Submit::skinnedDrawCommands");
-    skinnedDrawCommands.Each([&](auto& cm){
+    skinnedDrawCommands.Each2([&](auto& cm){
         Material* _mat = overrideMaterial != INVALID_RESOURCE_ID ? materialView->Get(overrideMaterial) : materialView->Get(cm.material);
         Mesh* mesh = meshView->Get(cm.meshs);
         if(_mat == nullptr || mesh == nullptr || cm.posePalette == nullptr) return;
@@ -336,7 +336,7 @@ void RendererList::Submit(bool skipEntityId){
     lastMat = nullptr;
     {
     OD_PROFILE_SCOPE("RendererList::Submit::skinnedDrawCommandsNorSort");
-    skinnedDrawCommandsNorSort.Each([&](auto& cm){
+    skinnedDrawCommandsNorSort.Each2([&](auto& cm){
         Material* _mat = overrideMaterial != INVALID_RESOURCE_ID ? materialView->Get(overrideMaterial) : materialView->Get(cm.material);
         Mesh* mesh = meshView->Get(cm.meshs);
         if(_mat == nullptr || mesh == nullptr || cm.posePalette == nullptr) return;
@@ -356,7 +356,7 @@ void RendererList::Submit(bool skipEntityId){
 
     {
     OD_PROFILE_SCOPE("RendererList::Submit::skinnedDrawCommandsNorSort"); //TODO: Review this and maybe rename
-    sortDrawMultTypeCommands.Each([&](auto& cm){//TODO: Review this and maybe rename
+    sortDrawMultTypeCommands.Each2([&](auto& cm){//TODO: Review this and maybe rename
         Material* _mat = overrideMaterial != INVALID_RESOURCE_ID ? materialView->Get(overrideMaterial) : materialView->Get(cm.material);
         Mesh* mesh = meshView->Get(cm.meshs);
         if(_mat == nullptr || mesh == nullptr) return;

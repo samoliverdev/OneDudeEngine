@@ -1,186 +1,108 @@
-[18:57:50] [info] Engine Texture2D TypeId: 17280249800387042021
-[18:57:50] [info] Loading Project Path: C:/Users/sam/Desktop/cpp/OneDudeEngine/Sandbox/
-[18:57:50] [warning] Cur Path: C:\Users\sam\Desktop\cpp\OneDudeEngine
-[18:57:50] [warning] Loaded Cur Path: C:\Users\sam\Desktop\cpp\OneDudeEngine\Sandbox\Content
-[18:57:50] [info] Glfw creationg windows: Game1 800 600
-[18:57:50] [info] OpenGLGraphicsDevice::LoadContext
-[18:57:50] [info] OpenGLGraphicsDevice::Initialize
-[18:57:50] [info] OpenGLGraphicsDevice::Initialize2
-[18:57:50] [info] Opengl Version: 4.6.0 Core Profile Context 26.10.1.261008
-[18:57:50] [info] GL_VENDOR: ATI Technologies Inc.
-[18:57:50] [info] GL_RENDERER: AMD Radeon RX 6600
-[18:57:50] [info] GL_SHADING_LANGUAGE_VERSION: 4.60
-[18:57:50] [info] GL_MAX_UNIFORM_BUFFER_BINDINGS: 84
-[18:57:50] [info] Loading Cubemap: Engine/Textures/Skybox/right.jpg
-[18:57:50] [info] Loading Cubemap: Engine/Textures/Skybox/left.jpg
-[18:57:50] [info] Loading Cubemap: Engine/Textures/Skybox/top.jpg
-[18:57:50] [info] Loading Cubemap: Engine/Textures/Skybox/bottom.jpg
-[18:57:51] [info] Loading Cubemap: Engine/Textures/Skybox/front.jpg
-[18:57:51] [info] Loading Cubemap: Engine/Textures/Skybox/back.jpg
-[18:57:51] [info] AddAsset: DefaultSkyboxCubemap
-[18:57:51] [info] Load Shader: Engine/Shaders/Gizmos.glsl
-[18:57:51] [warning] Uniform block Main not found.
-[18:57:51] [info] MaxArrayTextureLayers: 8192
-[18:57:51] [info] MaxVertexUniformComponents: 8000
-[18:57:51] [info] MaxFragmentUniformComponents: 8000
-[18:57:51] [info] MaxTextureSize: 16384
-[18:57:51] [info] MaxTextureUnits: 32
-[18:57:51] [info] Load Shader: Engine/Shaders/IrradianceConvolution.glsl
-[18:57:51] [info] Load Shader: Engine/Shaders/Prefilter.glsl
-[18:57:51] [info] Load Shader: Engine/Shaders/brdf.glsl
-[18:57:51] [info] Load Shader: Engine/Shaders/EquirectangularToCubemap.glsl
-[18:57:51] [warning] PhysFS unavailable: initialization failed and the library did not retain an error code
-[18:57:51] [info] CoreModulesInit
-[18:57:51] [info] Load Shader: Engine/Shaders/ScreenSpaceShadow2.glsl
-[18:57:51] [info] Load Shader: Engine/Shaders/EntityId.glsl
-[18:57:51] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:57:51] [info] Load Shader: Engine/Shaders/DeferredLightPassLit.glsl
-[18:57:51] [info] Load Shader: Engine/Shaders/DeferredLightPassSingleLit.glsl
-[18:57:51] [info] Load Shader: Engine/Shaders/DeferredLightPassSingleOtherLit.glsl
-[18:57:51] [info] Load Shader: Engine/Shaders/Model.glsl
-[18:57:51] [info] miniaudio initialized successfully
-[18:57:51] [info] Main Lua Run
-[18:57:51] [warning] Main Lua Run
-[18:57:51] [info] Game Init
-[18:57:51] [info] Game Texture2D TypeId: 17280249800387042021
-[18:57:51] [info] Load Shader: Engine/Shaders/ShadowMap.glsl
-[18:57:51] [warning] Uniform block Main not found.
-[18:57:51] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:57:51] [info] Load Shader: Engine/Shaders/ToneMappingReinhardPostFX.glsl
-[18:57:51] [info] Load Shader: Engine/Shaders/ToneMappingNeutralPostFX.glsl
-[18:57:51] [info] Load Shader: Engine/Shaders/ToneMappingACESPostFX.glsl
-[18:57:51] [info] Load Shader: Engine/Shaders/ToneMappingAgXPostFX.glsl
-[18:57:51] [info] Load Shader: Engine/Shaders/ColorGradingPostFX.glsl
-[18:57:52] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:57:52] [info] Load Shader: Engine/Shaders/BloomPostFX.glsl
-[18:57:52] [info] Load Shader: Engine/Shaders/BloomHorizontalPostFX.glsl
-[18:57:52] [warning] Uniform block Main not found.
-[18:57:52] [info] Load Shader: Engine/Shaders/BloomVerticalPostFX.glsl
-[18:57:52] [warning] Uniform block Main not found.
-[18:57:52] [info] Load Shader: Engine/Shaders/BloomCombinePostFX.glsl
-[18:57:52] [warning] Uniform block Main not found.
-[18:57:52] [info] Load Shader: Engine/Shaders/BloomPrefilterPostFX.glsl
-[18:57:52] [warning] Uniform block Main not found.
-[18:57:52] [info] Load Shader: Engine/Shaders/SSAOPostFX.glsl
-[18:57:52] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:57:52] [info] Load Shader: Engine/Shaders/SSGIPostFX4.glsl
-[18:57:52] [info] Load Shader: Engine/Shaders/SSGIBlurPostFX4.glsl
-[18:57:52] [info] Load Shader: Engine/Shaders/SSGIComposePostFX.glsl
-[18:57:52] [info] Load Shader: Engine/Shaders/SSGIUpsample.glsl
-[18:57:52] [info] Load Shader: Engine/Shaders/SSGIBlitPostFX.glsl
-[18:57:52] [info] Load Shader: Engine/Shaders/SSGITemporalFilter.glsl
-[18:57:52] [info] Load Shader: Engine/Shaders/SkyboxCubemap.glsl
-[18:57:52] [info] Load Shader: Engine/Shaders/GamaCorrectionPP.glsl
-[18:57:52] [info] Load Shader: Engine/Shaders/Sprite.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/FontMSDF.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/GamaCorrectionPP.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:57:53] [info] Load Shader: Standard/Shaders/UnlitParticleBlend.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/ToneMappingReinhardPostFX.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/ToneMappingNeutralPostFX.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/ToneMappingACESPostFX.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/ToneMappingAgXPostFX.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/ColorGradingPostFX.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/BloomPostFX.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/BloomHorizontalPostFX.glsl
-[18:57:53] [warning] Uniform block Main not found.
-[18:57:53] [info] Load Shader: Engine/Shaders/BloomVerticalPostFX.glsl
-[18:57:53] [warning] Uniform block Main not found.
-[18:57:53] [info] Load Shader: Engine/Shaders/BloomCombinePostFX.glsl
-[18:57:53] [warning] Uniform block Main not found.
-[18:57:53] [info] Load Shader: Engine/Shaders/BloomPrefilterPostFX.glsl
-[18:57:53] [warning] Uniform block Main not found.
-[18:57:53] [info] Load Shader: Engine/Shaders/SSAOPostFX.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/SSGIPostFX4.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/SSGIBlurPostFX4.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/SSGIComposePostFX.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/SSGIUpsample.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/SSGIBlitPostFX.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/SSGITemporalFilter.glsl
-[18:57:53] [info] Load Shader: Engine/Shaders/Lit.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/ToneMappingReinhardPostFX.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/ToneMappingNeutralPostFX.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/ToneMappingACESPostFX.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/ToneMappingAgXPostFX.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/ColorGradingPostFX.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/BloomPostFX.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/BloomHorizontalPostFX.glsl
-[18:57:58] [warning] Uniform block Main not found.
-[18:57:58] [info] Load Shader: Engine/Shaders/BloomVerticalPostFX.glsl
-[18:57:58] [warning] Uniform block Main not found.
-[18:57:58] [info] Load Shader: Engine/Shaders/BloomCombinePostFX.glsl
-[18:57:58] [warning] Uniform block Main not found.
-[18:57:58] [info] Load Shader: Engine/Shaders/BloomPrefilterPostFX.glsl
-[18:57:58] [warning] Uniform block Main not found.
-[18:57:58] [info] Load Shader: Engine/Shaders/SSAOPostFX.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/SSGIPostFX4.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/SSGIBlurPostFX4.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/SSGIComposePostFX.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/SSGIUpsample.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/SSGIBlitPostFX.glsl
-[18:57:58] [info] Load Shader: Engine/Shaders/SSGITemporalFilter.glsl
-[18:57:59] [info] Load Shader: Engine/Shaders/Lit2.glsl
-[18:58:00] [warning] LoadingScene: C:\Users\sam\Desktop\cpp\OneDudeEngine\build\agx-check-8073ee16f4e442ce9a4eb6ba2924cd51.scene Succefu
-[18:58:00] [info] ContentBrowserPanel CurDirectory: C:\Users\sam\Desktop\cpp\OneDudeEngine\Sandbox\Content
-[18:58:00] [info] Full file cache updated with 592 files
-[18:58:00] [warning] Uniform block Main not found.
-[18:58:00] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/ToneMappingReinhardPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/ToneMappingNeutralPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/ToneMappingACESPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/ToneMappingAgXPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/ColorGradingPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/BloomPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/BloomHorizontalPostFX.glsl
-[18:58:00] [warning] Uniform block Main not found.
-[18:58:00] [info] Load Shader: Engine/Shaders/BloomVerticalPostFX.glsl
-[18:58:00] [warning] Uniform block Main not found.
-[18:58:00] [info] Load Shader: Engine/Shaders/BloomCombinePostFX.glsl
-[18:58:00] [warning] Uniform block Main not found.
-[18:58:00] [info] Load Shader: Engine/Shaders/BloomPrefilterPostFX.glsl
-[18:58:00] [warning] Uniform block Main not found.
-[18:58:00] [info] Load Shader: Engine/Shaders/SSAOPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/SSGIPostFX4.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/SSGIBlurPostFX4.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/SSGIComposePostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/SSGIUpsample.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/SSGIBlitPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/SSGITemporalFilter.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/GamaCorrectionPP.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/FontMSDF.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/GamaCorrectionPP.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/ToneMappingReinhardPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/ToneMappingNeutralPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/ToneMappingACESPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/ToneMappingAgXPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/ColorGradingPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/BloomPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/BloomHorizontalPostFX.glsl
-[18:58:00] [warning] Uniform block Main not found.
-[18:58:00] [info] Load Shader: Engine/Shaders/BloomVerticalPostFX.glsl
-[18:58:00] [warning] Uniform block Main not found.
-[18:58:00] [info] Load Shader: Engine/Shaders/BloomCombinePostFX.glsl
-[18:58:00] [warning] Uniform block Main not found.
-[18:58:00] [info] Load Shader: Engine/Shaders/BloomPrefilterPostFX.glsl
-[18:58:00] [warning] Uniform block Main not found.
-[18:58:00] [info] Load Shader: Engine/Shaders/SSAOPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/Blit.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/SSGIPostFX4.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/SSGIBlurPostFX4.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/SSGIComposePostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/SSGIUpsample.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/SSGIBlitPostFX.glsl
-[18:58:00] [info] Load Shader: Engine/Shaders/SSGITemporalFilter.glsl
-[18:58:01] [info] Captured viewport: C:\Users\sam\Desktop\cpp\OneDudeEngine\build\agx-check-8073ee16f4e442ce9a4eb6ba2924cd51.png (800x600)
-[18:58:01] [info] Glfw shutdown
+[16:49:30] [info] Engine Texture2D TypeId: 17280249800387042021
+[16:49:30] [info] Loading Project Path: C:/Users/sam/Desktop/cpp/OneDudeEngine/Sandbox/
+[16:49:30] [warning] Cur Path: C:\Users\sam\Desktop\cpp\OneDudeEngine
+[16:49:30] [warning] Loaded Cur Path: C:\Users\sam\Desktop\cpp\OneDudeEngine\Sandbox\Content
+[16:49:30] [info] Glfw creationg windows: Game1 800 600
+[16:49:31] [info] OpenGLGraphicsDevice::LoadContext
+[16:49:31] [info] OpenGLGraphicsDevice::Initialize
+[16:49:31] [info] OpenGLGraphicsDevice::Initialize2
+[16:49:31] [info] Opengl Version: 4.6.0 Core Profile Context 26.10.1.261008
+[16:49:31] [info] GL_VENDOR: ATI Technologies Inc.
+[16:49:31] [info] GL_RENDERER: AMD Radeon RX 6600
+[16:49:31] [info] GL_SHADING_LANGUAGE_VERSION: 4.60
+[16:49:31] [info] GL_MAX_UNIFORM_BUFFER_BINDINGS: 84
+[16:49:31] [info] Loading Cubemap: Engine/Textures/Skybox/right.jpg
+[16:49:31] [info] Loading Cubemap: Engine/Textures/Skybox/left.jpg
+[16:49:31] [info] Loading Cubemap: Engine/Textures/Skybox/top.jpg
+[16:49:31] [info] Loading Cubemap: Engine/Textures/Skybox/bottom.jpg
+[16:49:31] [info] Loading Cubemap: Engine/Textures/Skybox/front.jpg
+[16:49:31] [info] Loading Cubemap: Engine/Textures/Skybox/back.jpg
+[16:49:31] [info] AddAsset: DefaultSkyboxCubemap
+[16:49:31] [info] Loaded asset Engine/Shaders/Gizmos.glsl in 98.775 ms
+[16:49:31] [warning] Uniform block Main not found.
+[16:49:31] [info] MaxArrayTextureLayers: 8192
+[16:49:31] [info] MaxVertexUniformComponents: 8000
+[16:49:31] [info] MaxFragmentUniformComponents: 8000
+[16:49:31] [info] MaxTextureSize: 16384
+[16:49:31] [info] MaxTextureUnits: 32
+[16:49:31] [info] Loaded asset Engine/Shaders/IrradianceConvolution.glsl in 3.780 ms
+[16:49:31] [info] Loaded asset Engine/Shaders/Prefilter.glsl in 11.504 ms
+[16:49:31] [info] Loaded asset Engine/Shaders/brdf.glsl in 3.689 ms
+[16:49:31] [info] Loaded asset Engine/Shaders/EquirectangularToCubemap.glsl in 2.586 ms
+[16:49:31] [warning] PhysFS unavailable: initialization failed and the library did not retain an error code
+[16:49:31] [info] CoreModulesInit
+[16:49:31] [info] Loaded asset Engine/ComputeShader/BendSssGpu2.compute in 3.253 ms
+[16:49:31] [info] Loaded asset Engine/Shaders/ScreenSpaceShadow2.glsl in 7.127 ms
+[16:49:31] [info] Loaded asset Engine/Textures/White.jpg in 2.173 ms
+[16:49:31] [info] Loaded asset Engine/Shaders/EntityId.glsl in 11.967 ms
+[16:49:31] [info] Loaded asset Engine/Shaders/Blit.glsl in 4.574 ms
+[16:49:31] [info] Loaded asset Engine/Shaders/DeferredLightPassLit.glsl in 17.145 ms
+[16:49:31] [info] Loaded asset Engine/Shaders/DeferredLightPassSingleLit.glsl in 125.808 ms
+[16:49:31] [info] Loaded asset Engine/Shaders/DeferredLightPassSingleOtherLit.glsl in 18.163 ms
+[16:49:31] [info] Loaded asset Engine/Shaders/Model.glsl in 26.007 ms
+[16:49:31] [info] miniaudio initialized successfully
+[16:49:31] [info] Main Lua Run
+[16:49:31] [warning] Main Lua Run
+[16:49:31] [info] Live commands enabled for PID 548
+[16:49:32] [info] Loaded asset Engine/Shaders/ShadowMap.glsl in 26.721 ms
+[16:49:32] [warning] Uniform block Main not found.
+[16:49:32] [info] Loaded asset Engine/Shaders/ToneMappingReinhardPostFX.glsl in 4.369 ms
+[16:49:32] [info] Loaded asset Engine/Shaders/ToneMappingNeutralPostFX.glsl in 5.212 ms
+[16:49:32] [info] Loaded asset Engine/Shaders/ToneMappingACESPostFX.glsl in 5.807 ms
+[16:49:32] [info] Loaded asset Engine/Shaders/ToneMappingAgXPostFX.glsl in 5.143 ms
+[16:49:32] [info] Loaded asset Engine/Shaders/ColorGradingPostFX.glsl in 6.143 ms
+[16:49:32] [info] Loaded asset Engine/Shaders/BloomPostFX.glsl in 21.831 ms
+[16:49:32] [info] Loaded asset Engine/Shaders/BloomHorizontalPostFX.glsl in 4.505 ms
+[16:49:32] [warning] Uniform block Main not found.
+[16:49:32] [info] Loaded asset Engine/Shaders/BloomVerticalPostFX.glsl in 4.469 ms
+[16:49:32] [warning] Uniform block Main not found.
+[16:49:32] [info] Loaded asset Engine/Shaders/BloomCombinePostFX.glsl in 3.276 ms
+[16:49:32] [warning] Uniform block Main not found.
+[16:49:32] [info] Loaded asset Engine/Shaders/BloomPrefilterPostFX.glsl in 3.560 ms
+[16:49:32] [warning] Uniform block Main not found.
+[16:49:32] [info] Loaded asset Engine/Shaders/SSAOPostFX.glsl in 72.383 ms
+[16:49:32] [info] Loaded asset Engine/Shaders/SSGIPostFX4.glsl in 11.009 ms
+[16:49:32] [info] Loaded asset Engine/Shaders/SSGIBlurPostFX4.glsl in 5.507 ms
+[16:49:32] [info] Loaded asset Engine/Shaders/SSGIComposePostFX.glsl in 5.378 ms
+[16:49:32] [info] Loaded asset Engine/Shaders/SSGIUpsample.glsl in 19.980 ms
+[16:49:32] [info] Loaded asset Engine/Textures/LDR_RG01_47.png in 0.776 ms
+[16:49:32] [info] Loaded asset Engine/Shaders/SSGIBlitPostFX.glsl in 4.896 ms
+[16:49:32] [info] Loaded asset Engine/Shaders/SSGITemporalFilter.glsl in 8.104 ms
+[16:49:32] [info] Loaded asset Engine/Shaders/SkyboxCubemap.glsl in 4.637 ms
+[16:49:32] [info] Loaded asset Engine/Shaders/GamaCorrectionPP.glsl in 5.272 ms
+[16:49:32] [info] Loaded asset Engine/Shaders/Sprite.glsl in 4.574 ms
+[16:49:33] [info] Loaded asset Engine/Fonts/OpenSans/static/OpenSans-Regular.ttf in 905.142 ms
+[16:49:33] [info] Loaded asset Engine/Shaders/FontMSDF.glsl in 11.597 ms
+[16:49:33] [warning] Uniform block Main not found.
+[16:49:33] [warning] Uniform block Main not found.
+[16:49:33] [warning] Uniform block Main not found.
+[16:49:33] [warning] Uniform block Main not found.
+[16:49:33] [warning] Uniform block Main not found.
+[16:49:33] [warning] Uniform block Main not found.
+[16:49:33] [warning] Uniform block Main not found.
+[16:49:33] [warning] Uniform block Main not found.
+[16:49:33] [info] Loaded asset Sandbox/Animations/RumbaDancing3.glb in 46.188 ms
+[16:49:41] [info] Loaded asset Engine/Shaders/LitGpuAnim.glsl in 8018.321 ms
+[16:49:41] [info] Loaded asset Engine/Textures/Normal.jpg in 1.988 ms
+[16:49:41] [info] Loaded asset Engine/Textures/Black.jpg in 1.761 ms
+[16:49:41] [info] Loaded asset Sandbox/Models/plane.glb in 22.861 ms
+[16:49:41] [info] Loaded asset Engine/Shaders/LitGfx.glsl in 201.514 ms
+[16:49:41] [info] Loaded asset Sandbox/Textures/floor.jpg in 2.416 ms
+[16:49:41] [info] GPU animated characters: 2401
+[16:49:41] [info] ContentBrowserPanel CurDirectory: C:\Users\sam\Desktop\cpp\OneDudeEngine\Sandbox\Content
+[16:49:41] [info] Full file cache updated with 593 files
+[16:49:42] [info] Captured viewport: C:\Users\sam\Desktop\cpp\OneDudeEngine\build\animator-hybrid-gpu.png (176x490)
+[16:49:42] [info] Captured viewport: C:\Users\sam\Desktop\cpp\OneDudeEngine\build\animator-hybrid-cpu.png (176x490)
+[16:49:42] [info] Captured viewport: C:\Users\sam\Desktop\cpp\OneDudeEngine\build\animator-hybrid-gpu-return.png (176x490)
+[16:49:42] [warning] Uniform block Main not found.
+[16:49:42] [warning] Uniform block Main not found.
+[16:49:42] [warning] Uniform block Main not found.
+[16:49:42] [warning] Uniform block Main not found.
+[16:49:42] [warning] Uniform block Main not found.
+[16:49:42] [warning] Uniform block Main not found.
+[16:49:42] [warning] Uniform block Main not found.
+[16:49:42] [warning] Uniform block Main not found.
+[16:49:42] [warning] Uniform block Main not found.
+[16:49:42] [info] Captured viewport: C:\Users\sam\Desktop\cpp\OneDudeEngine\build\animator-hybrid-cpu-playing.png (176x512)
+[16:49:42] [info] Captured viewport: C:\Users\sam\Desktop\cpp\OneDudeEngine\build\animator-hybrid-gpu-playing.png (176x512)
+[16:49:43] [info] Glfw shutdown

@@ -69,15 +69,17 @@ void ComputeShaderSample::OnInit(){
 
     Graphics::BeginGPUTime();
     computeShader->SetTexture("inputTex", tex);
-    computeShader->SetTexture("outputTex", framebuffer, 0);
-    computeShader->SetUniformBuffer("BlurParams", buffer, 2);
+    computeShader->SetStorageImage("outputTex", framebuffer, 0, ImageAccess::WriteOnly);
+    computeShader->SetUniformBuffer("BlurParams", buffer);
     computeShader->Dispatch(framebuffer->Width() / 8, framebuffer->Height() / 8, 1);
+    Graphics::MemoryBarrier(Barrier::ShaderImage | Barrier::TextureFetch);
     double ms = Graphics::EndGPUTime();
     LogInfo("Compute GPU time: {} ms", ms);
 
     Graphics::BeginGPUTime();
-    computeShader2->SetComputeBuffer("DataBuffer", computeBuffer, 0);
+    computeShader2->SetBuffer("DataBuffer", computeBuffer);
     computeShader2->Dispatch(16,1,1);
+    Graphics::MemoryBarrier(Barrier::ShaderStorage | Barrier::BufferUpdate);
     double ms2 = Graphics::EndGPUTime();
     LogInfo("Compute GPU time: {} ms", ms2);
 

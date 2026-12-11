@@ -12,11 +12,11 @@ namespace OD{
 ToneMappingFeature::ToneMappingFeature(){
     enable = false;
     event = RenderPassEvent::PostProcess;
-    copyPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/Blit.glsl"));
-    toneMappingReinhardPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/ToneMappingReinhardPostFX.glsl"));
-    toneMappingNeutralPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/ToneMappingNeutralPostFX.glsl"));
-    toneMappingACESPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/ToneMappingACESPostFX.glsl"));
-    toneMappingAgXPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/ToneMappingAgXPostFX.glsl"));
+    copyPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Blit"));
+    toneMappingReinhardPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/ToneMappingReinhardPostFX"));
+    toneMappingNeutralPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/ToneMappingNeutralPostFX"));
+    toneMappingACESPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/ToneMappingACESPostFX"));
+    toneMappingAgXPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/ToneMappingAgXPostFX"));
 }
 
 void ToneMappingFeature::AddRenderPasses(IRenderer& renderer, RenderContext& context){

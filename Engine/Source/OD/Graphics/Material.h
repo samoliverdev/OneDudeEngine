@@ -203,6 +203,8 @@ public:
         enableInstancing = enable;
     }
 
+    Ref<SubShader> FindDrawShader(int pass, const char* keywordOverride, Shader::DrawType type);
+
     inline const Shader::SubShaderTarget& CurrentShader(int pass = -1) const{
         return currentShader[pass < 0 ? currentPass : pass];
     }

@@ -97,7 +97,7 @@ bool Shader::LoadFromFile(const std::string& path){
         return (dotPos != std::string::npos) ? path.substr(dotPos + 1) : "";
     };
 
-    LogInfo("Load Shader: {}", path);
+    //LogInfo("Load Shader: {}", path);
 
     std::string fileType = getExtension(path);
     if(fileType == "shaderbin"){
@@ -206,7 +206,6 @@ bool Shader::LoadFromPackage(const std::string& path, Package& package){
 
 std::vector<std::string> Shader::GetFileAssociations(){ 
     return std::vector<std::string>{
-        ".shader",
         ".glsl",
         ".shaderbin"
     }; 

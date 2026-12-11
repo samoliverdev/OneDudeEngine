@@ -248,7 +248,7 @@ RenderContext::RenderContext(){
     screenSpaceShadowOutput = ResourceManager::Get().Create<Framebuffer>(framebufferSpecification2);
     screenSpaceShadowOutput->name = "screenSpaceShadowOutput";
 
-    screenSpaceShadow2 = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/ScreenSpaceShadow2.glsl"));
+    screenSpaceShadow2 = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/ScreenSpaceShadow2"));
 
     FrameBufferSpecification specification = {};
     specification.width = 1024 * 1;
@@ -266,15 +266,15 @@ RenderContext::RenderContext(){
     otherShadowAtlas->name = "otherShadowAtlas";
     #endif
 
-    entityIdShader = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/EntityId.glsl"));
+    entityIdShader = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/EntityId"));
 
-    blitShader = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Blit.glsl"));
+    blitShader = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Blit"));
     //deferredGBufferShader = CreateRef<Material>(AssetManager::Get().LoadAsset<Shader>("Engine/Shaders/DeferredGBuffer.glsl"));
     //deferredLightPassShader = CreateRef<Material>(AssetManager::Get().LoadAsset<Shader>("Engine/Shaders/DeferredLightPassLit.glsl"));
-    deferredLightPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/DeferredLightPassLit.glsl"));
+    deferredLightPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/DeferredLightPassLit"));
 
-    deferredLightDirSinglePass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/DeferredLightPassSingleLit.glsl"));
-    deferredLightDirSingleOtherPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/DeferredLightPassSingleOtherLit.glsl"));
+    deferredLightDirSinglePass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/DeferredLightPassSingleLit"));
+    deferredLightDirSingleOtherPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/DeferredLightPassSingleOtherLit"));
 
     skyboxMesh = Mesh::SkyboxCube();
     spriteMesh = Mesh::CenterQuad(false);
@@ -609,10 +609,12 @@ void RenderContext::DrawSSS(Vector3 _lightDir, SSS_Settings settings){
         params.WaveOffset[1] = d.WaveOffset_Shader[1];
         screenSpaceShadowData->SetData(&params, sizeof(SSSParameters2));
 
-        screenSpaceShadow->SetTexture("DepthTexture", GetDeferredFramebuffer(), -1);
-        screenSpaceShadow->SetTexture("OutputTexture", screenSpaceShadowOutput, 0);
-        screenSpaceShadow->SetUniformBuffer("Params", screenSpaceShadowData, 2);
+        screenSpaceShadow->SetDepthTexture("DepthTexture", GetDeferredFramebuffer());
+        screenSpaceShadow->SetStorageImage("OutputTexture", screenSpaceShadowOutput, 0, ImageAccess::WriteOnly);
+        screenSpaceShadow->SetUniformBuffer("Params", screenSpaceShadowData);
+        Graphics::MemoryBarrier(Barrier::Framebuffer | Barrier::TextureFetch);
         screenSpaceShadow->Dispatch(d.WaveCount[0], d.WaveCount[1], d.WaveCount[2]);
+        Graphics::MemoryBarrier(Barrier::ShaderImage | Barrier::TextureFetch);
     }
 
     #else
@@ -661,10 +663,12 @@ void RenderContext::DrawSSS(Vector3 _lightDir, SSS_Settings settings){
         params.WaveOffset[1] = d.WaveOffset_Shader[1];
         screenSpaceShadowData->SetData(&params, sizeof(DispatchParametersGPU));
 
-        screenSpaceShadow->SetTexture("DepthTexture", GetDeferredFramebuffer(), -1);
-        screenSpaceShadow->SetTexture("OutputTexture", screenSpaceShadowOutput.get(), 0);
-        screenSpaceShadow->SetUniformBuffer("DispatchParams", screenSpaceShadowData, 2);
+        screenSpaceShadow->SetDepthTexture("DepthTexture", GetDeferredFramebuffer());
+        screenSpaceShadow->SetStorageImage("OutputTexture", screenSpaceShadowOutput, 0, ImageAccess::WriteOnly);
+        screenSpaceShadow->SetUniformBuffer("Params", screenSpaceShadowData);
+        Graphics::MemoryBarrier(Barrier::Framebuffer | Barrier::TextureFetch);
         screenSpaceShadow->Dispatch(d.WaveCount[0], d.WaveCount[1], d.WaveCount[2]);
+        Graphics::MemoryBarrier(Barrier::ShaderImage | Barrier::TextureFetch);
     }
     #endif
 }
@@ -2690,8 +2694,8 @@ void RenderContext::UpdateRenderData(Scene& scene, RendererFeatureContext& passC
         });
     }
 
-    const auto* graphicsDevice = Graphics::GetGraphicsDevice();
-    const bool canBatchSkin = graphicsDevice && graphicsDevice->SupportsGpuDrivenRendering();
+    auto* graphicsDevice = Graphics::GetGraphicsDevice();
+    const bool canBatchSkin = graphicsDevice && graphicsDevice->SupportCompute();
     {
     OD_PROFILE_SCOPE("RenderContext::UpdateRenderData::SkinnedMesh");
     auto skinnedMeshView = scene.GetRegistry().view<SkinnedMeshRendererComponent, TransformComponent, InfoComponent>(entt::exclude<HideInEditor, SelfDisable, SkipDraw>);
@@ -3090,6 +3094,7 @@ void RenderContext::DrawRenderersBuffer(RendererList& commandBuffer, bool sort, 
 
     //if(sort) 
     commandBuffer.Sort();
+    #if 0
     commandBuffer.onUpdateMaterial = [&](Material& material){ 
         //if(material.GetShader() == nullptr) return;
         //SetStandUniforms(cam, *material.GetShader()); 
@@ -3120,6 +3125,36 @@ void RenderContext::DrawRenderersBuffer(RendererList& commandBuffer, bool sort, 
     };
     commandBuffer.Submit();
     //commandBuffer.onUpdateMaterial = nullptr;
+    #else
+    commandBuffer.Submit2([&](Material& material){ 
+        //if(material.GetShader() == nullptr) return;
+        //SetStandUniforms(cam, *material.GetShader()); 
+
+        //Graphics::SetDepthTest(DepthTest::EQUAL);
+
+        if(material.MainPass() != -1) material.SetPass(material.MainPass());
+
+        #ifndef TestNewGPU_API
+        if(deferred){
+            material.EnableKeyword("Deferred");
+        } else {
+            material.EnableKeyword("Forward");
+        }
+        #endif
+
+        if(isDecal){
+            Ref<Framebuffer> deferred = deferredOutColor;
+            Ref<Framebuffer> deferredCopy = deferredOutColorCopy;
+            //decal.material->SetMatrix4("decalWorldToLocal", math::inverse(trans.GlobalModelMatrix()));
+            //material.SetTexture("gPosition", deferred, 0);
+            material.SetTexture("gNormal", deferredCopy, 0);
+            material.SetTexture("gAlbedoSpec", deferredCopy, 1);
+            material.SetTexture("gOther", deferredCopy, 2);
+            material.SetTexture("gDepth", deferred, -1);
+        }
+
+    });
+    #endif
 }
 
 void RenderContext::DrawZPreePassRenderersBuffer(RendererList& commandBuffer, bool sort, bool post){
@@ -3397,7 +3432,8 @@ void RenderContext::DrawShadows(RendererList& commandBuffer, ShadowSplitData& sp
     cam.projection = splitData.projViewMatrix;
     cam.view = Matrix4Identity;
     Graphics::SetCamera(cam);*/
- 
+    
+    #if 0
     commandBuffer.onUpdateMaterial = [&](Material& material){ 
         //Shader::SetMatrix4("lightSpaceMatrix", splitData.projViewMatrix);
         if(material.DepthPass() != -1){
@@ -3408,6 +3444,14 @@ void RenderContext::DrawShadows(RendererList& commandBuffer, ShadowSplitData& sp
     commandBuffer.Submit();
     commandBuffer.onUpdateMaterial = nullptr;
     commandBuffer.SetOverrideMaterial(INVALID_RESOURCE_ID);
+    #else
+    commandBuffer.Submit2([&](Material& material){ 
+        if(material.DepthPass() != -1){
+            material.SetPass(material.DepthPass());
+        }
+    });
+    commandBuffer.SetOverrideMaterial(INVALID_RESOURCE_ID);
+    #endif
     //#endif
 }
 

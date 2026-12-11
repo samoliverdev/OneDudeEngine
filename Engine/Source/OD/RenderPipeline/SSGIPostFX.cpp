@@ -21,15 +21,15 @@ SSGIFeature::SSGIFeature(){
     enable = false;
     event = RenderPassEvent::PostProcess;
     
-    blitPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/Blit.glsl"));
-    giPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/SSGIPostFX4.glsl"));
-    giBlurPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/SSGIBlurPostFX4.glsl"));
-    giComposePass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/SSGIComposePostFX.glsl"));
-    giUpsamplePass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/SSGIUpsample.glsl"));
-    blueNoise = ResourceManager::Get().LoadByPath<Texture2D>("Engine/Textures/LDR_RG01_47.png");
+    blitPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Blit"));
+    giPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/SSGIPostFX4"));
+    giBlurPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/SSGIBlurPostFX4"));
+    giComposePass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/SSGIComposePostFX"));
+    giUpsamplePass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/SSGIUpsample"));
+    blueNoise = ResourceManager::Get().LoadByPath<Texture2D>("Engine/Textures/LDR_RG01_47");
 
-    giBlitPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/SSGIBlitPostFX.glsl"));
-    giTemporalFilterPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/SSGITemporalFilter.glsl"));
+    giBlitPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/SSGIBlitPostFX"));
+    giTemporalFilterPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/SSGITemporalFilter"));
     //#endif
 }
 

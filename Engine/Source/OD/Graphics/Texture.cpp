@@ -26,6 +26,7 @@ Gfx::ImageFormat GetImageFormat(TextureFormat f){
         case TextureFormat::RGB8: return Gfx::ImageFormat::R8G8B8_UNORM;
         case TextureFormat::RGBA: return Gfx::ImageFormat::R8G8B8A8_UNORM;
         case TextureFormat::RGBA8: return Gfx::ImageFormat::R8G8B8A8_UNORM;
+        case TextureFormat::RGBA32F: return Gfx::ImageFormat::RGBA32F;
     }
 
     Assert(false);
@@ -40,6 +41,7 @@ size_t GetFormatSize(TextureFormat f){
         case TextureFormat::RGB8: return sizeof(uint8_t)*3;
         case TextureFormat::RGBA: return sizeof(uint8_t)*4;
         case TextureFormat::RGBA8: return sizeof(uint8_t)*4;
+        case TextureFormat::RGBA32F: return sizeof(float)*4;
     }
 
     Assert(false);
@@ -786,6 +788,8 @@ bool Texture2D::Save(const std::string& outPath, SaveType type){
         archive(cereal::binary_data(data, size));
 
         stbi_image_free(data);
+        os.close();
+        return static_cast<bool>(os);
     }
 
     return false;

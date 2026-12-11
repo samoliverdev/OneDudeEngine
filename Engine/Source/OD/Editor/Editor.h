@@ -82,6 +82,7 @@ public:
     void RequestPrefabEdit(const std::string& path);
 
     inline bool DrawSceneToCustomFramebuffer(){ return drawSceneToCustomFramebuffer; }
+    bool IsViewportActive() const { return open && drawSceneToCustomFramebuffer; }
 
     template <class Archive>
     void serialize(Archive & ar){

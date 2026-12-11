@@ -1,8 +1,39 @@
 #include <gtest/gtest.h>
 #include <OD/Core/Resource.h>
 #include <OD/Core/ResourceAllocator.h>
+#include <OD/Core/ResourceManager.h>
 
 using namespace OD;
+
+namespace {
+class CacheTestPackage : public Package{
+public:
+    bool HasFile(const char* path) override { return std::string_view(path) == "CacheTest.shaderbin"; }
+    bool ReadFileData(const char*, void*&, size_t&) override { return false; }
+    void FreeFileData(void*&) override {}
+};
+
+class CacheTestResource : public Resource{
+public:
+    std::vector<std::string> GetFileAssociations() override { return {".shaderbin"}; }
+    bool LoadFromPackage(const std::string&, Package&) override { return true; }
+};
+}
+
+TEST(ResourceManagerCache, ReusesResolvedPackagePath){
+    const auto logger = Log::GetLogger();
+    if(!logger) Log::GetLogger() = std::make_shared<spdlog::logger>("ResourceManagerCache");
+    CacheTestPackage package;
+    ResourceManager manager;
+    manager.Mount(&package);
+
+    const auto explicitPath = manager.LoadByPath<CacheTestResource>("CacheTest.shaderbin");
+    EXPECT_TRUE(explicitPath);
+    EXPECT_EQ(manager.LoadByPath<CacheTestResource>("CacheTest"), explicitPath);
+    EXPECT_EQ(manager.LoadByPath<CacheTestResource>("CacheTest"), explicitPath);
+    EXPECT_EQ(manager.LoadByPath<CacheTestResource>("CacheTest.shaderbin"), explicitPath);
+    Log::GetLogger() = logger;
+}
 
 class TestResource: public Resource{
 public:

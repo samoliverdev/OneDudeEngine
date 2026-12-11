@@ -22,7 +22,7 @@ SSAOFeature::SSAOFeature(){
     enable = false;
     event = RenderPassEvent::PostProcessBeforeForward;
     #ifndef TestNewGPU_API
-    aoPass = ResourceManager::Get().Create<Material>(Shader::CreateFromFile("Engine/Shaders/SSAOPostFX.glsl"));
+    aoPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/SSAOPostFX"));
     Assert(aoPass != nullptr);
 
     auto ourLerp = [](float a, float b, float f) -> float{

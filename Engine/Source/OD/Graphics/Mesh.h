@@ -3,6 +3,7 @@
 #include "OD/Core/Math.h"
 #include "OD/Platform/OpenGL/GL.h"
 #include "OD/Gfx/Gfx.h"
+#include "MeshBinarySerialization.h"
 
 namespace OD {
 
@@ -98,13 +99,24 @@ public:
 
     template <class Archive>
     void serialize(Archive& ar){
-        ArchiveDumpNVP(ar, vertices);
-        ArchiveDumpNVP(ar, uv);
-        ArchiveDumpNVP(ar, normals);
-        ArchiveDumpNVP(ar, colors);
-        ArchiveDumpNVP(ar, tangents);
-        ArchiveDumpNVP(ar, weights);
-        ArchiveDumpNVP(ar, influences);
+        if constexpr (std::is_same_v<Archive, cereal::BinaryInputArchive> ||
+                      std::is_same_v<Archive, cereal::BinaryOutputArchive>) {
+            Detail::ArchiveMeshAttribute(ar, vertices);
+            Detail::ArchiveMeshAttribute(ar, uv);
+            Detail::ArchiveMeshAttribute(ar, normals);
+            Detail::ArchiveMeshAttribute(ar, colors);
+            Detail::ArchiveMeshAttribute(ar, tangents);
+            Detail::ArchiveMeshAttribute(ar, weights);
+            Detail::ArchiveMeshAttribute(ar, influences);
+        } else {
+            ArchiveDumpNVP(ar, vertices);
+            ArchiveDumpNVP(ar, uv);
+            ArchiveDumpNVP(ar, normals);
+            ArchiveDumpNVP(ar, colors);
+            ArchiveDumpNVP(ar, tangents);
+            ArchiveDumpNVP(ar, weights);
+            ArchiveDumpNVP(ar, influences);
+        }
         ArchiveDumpNVP(ar, indices);
         ArchiveDumpNVP(ar, drawMode);
 

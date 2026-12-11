@@ -8,6 +8,8 @@
 #include "OD/Scene/SceneManager.h"
 #include "OD/Scene/Scripts.h"
 #include "OD/Animation/Animator.h"
+#include "OD/Animation/GpuAnimator.h"
+#include "OD/Animation/AnimatorHybrid.h"
 #include "OD/Physics/PhysicsSystem.h"  
 #include "OD/RenderPipeline/StandRenderPipeline.h"
 #include "OD/Audio/AudioClip.h"
@@ -169,6 +171,8 @@ void CoreModulesInit(){
     StandRenderPipelineModuleInit();
 
     AnimatorModuleInit();
+    GpuAnimatorModuleInit();
+    AnimatorHybridModuleInit();
     AudioModuleInit();
     NavmeshModuleInit();
     

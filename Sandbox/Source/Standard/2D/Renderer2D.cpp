@@ -43,11 +43,11 @@ inline Matrix4 MakeUITransform(Vector2 pos, Vector2 size, Vector2 pivot){
 void Init(){
     //font = OD::Font::CreateFromFile("Engine/Fonts/OpenSans/static/OpenSans-Regular.ttf", {8*1, FontType::MSDF});
     font =  ResourceManager::Get().LoadByPath<Font>("Engine/Fonts/OpenSans/static/OpenSans-Regular.ttf", FontSettings{8*3, FontType::MSDF});// OD::Font::CreateFromFile("SandboxGame/Fonts/Coolvetica/Coolvetica Rg Cond.otf", {8*3, FontType::MSDF});
-    fontMat = OD::CreateRef<OD::Material>(OD::Shader::CreateFromFile("Engine/Shaders/FontMSDF.glsl"));
+    fontMat = OD::CreateRef<OD::Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/FontMSDF"));
     fontMat->SetFloat("pxRange", font->MsdfPxRange());
     
-    spriteMat = OD::CreateRef<OD::Material>(OD::Shader::CreateFromFile("Engine/Shaders/Sprite.glsl"));
-    whiteTex = OD::Texture2D::CreateFromFile("Engine/Textures/White.jpg", {});
+    spriteMat = OD::CreateRef<OD::Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Sprite"));
+    whiteTex = ResourceManager::Get().LoadByPath<Texture2D>("Engine/Textures/White.jpg");
 
     spriteMesh = ResourceManager::Get().Create<Mesh>();
     spriteMesh->vertices = {
