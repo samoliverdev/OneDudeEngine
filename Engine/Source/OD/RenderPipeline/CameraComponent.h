@@ -1,7 +1,7 @@
 #pragma once
 #include "OD/Graphics/Camera.h"
 #include "OD/Defines.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 #include "RenderingPath.h"
 #include "PassRenderSettings.h"
 
@@ -55,16 +55,16 @@ struct OD_API CameraComponent{
 
     template <class Archive>
     void serialize(Archive & ar){
-        ArchiveDump(ar, CEREAL_NVP(type));
-        ArchiveDump(ar, CEREAL_NVP(isMain));
-        ArchiveDump(ar, CEREAL_NVP(orthographicSize));
-        ArchiveDump(ar, CEREAL_NVP(fieldOfView));
-        ArchiveDump(ar, CEREAL_NVP(nearClipPlane));
-        ArchiveDump(ar, CEREAL_NVP(farClipPlane));
-        ArchiveDump(ar, CEREAL_NVP(cleanColor));
-        ArchiveDump(ar, CEREAL_NVP(renderingPath));
-        ArchiveDump(ar, CEREAL_NVP(passRenderSettings));
-        ArchiveDump(ar, CEREAL_NVP(collectSettings));
+        ArchiveDumpNVP(ar, type);
+        ArchiveDumpNVP(ar, isMain);
+        ArchiveDumpNVP(ar, orthographicSize);
+        ArchiveDumpNVP(ar, fieldOfView);
+        ArchiveDumpNVP(ar, nearClipPlane);
+        ArchiveDumpNVP(ar, farClipPlane);
+        ArchiveDumpNVP(ar, cleanColor);
+        ArchiveDumpNVP(ar, renderingPath);
+        ArchiveDumpNVP(ar, passRenderSettings);
+        ArchiveDumpNVP(ar, collectSettings);
         ArchiveDumpNVP(ar, cpuOcclusionCulling);
         ArchiveDumpNVP(ar, gpuHiZOcclusionCulling);
     }

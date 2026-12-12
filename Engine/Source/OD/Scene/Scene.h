@@ -1,7 +1,7 @@
 #pragma once
 #include "OD/Core/Resource.h"
 #include "OD/Core/Transform.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 #include <unordered_map>
 #include <string>
 #include <functional>
@@ -86,7 +86,7 @@ struct OD_API HideInEditor{ EmptyComponentBody };
 
 class OD_API TransformComponent{
     friend class Scene;
-    friend class cereal::access;
+    //friend class cereal::access;
 public:
     //static constexpr auto in_place_delete = true;
     

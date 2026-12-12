@@ -1,7 +1,12 @@
 #pragma once
 #include "Scene.h"
-#include "OD/Serialization/Serialization.h"
+#include "OD/Serialization/SerializationBase.h"
 #include "OD/Core/Module.h"
+
+namespace cereal{
+class JSONInputArchive;
+class JSONOutputArchive;
+}
 
 namespace OD{
 
@@ -69,13 +74,13 @@ private:
         std::function<void(Entity&, Entity&,Scene&,Scene&)> copyComponent;
         std::function<void(Entity&,Scene&)> onGui;
         std::function<void(entt::registry& dst, entt::registry& src)> copy;
-        std::function<void(ODOutputArchive& out, std::vector<entt::entity>& entities, entt::registry& registry, std::string name)> snapshotOut;
-        std::function<void(ODInputArchive& out, std::unordered_map<entt::entity,entt::entity>& loadLookup, entt::registry& registry, std::string name)> snapshotIn;
+        std::function<void(cereal::JSONOutputArchive& out, std::vector<entt::entity>& entities, entt::registry& registry, std::string name)> snapshotOut;
+        std::function<void(cereal::JSONInputArchive& out, std::unordered_map<entt::entity,entt::entity>& loadLookup, entt::registry& registry, std::string name)> snapshotIn;
 
         std::function<Script*(ScriptComponent&)> addScript;
         std::function<void(ScriptComponent&)> removeScript;
-        std::function<void(ODOutputArchive&, Script*)> scriptSave;
-        std::function<void(ODInputArchive&, Script*)> scriptLoad;
+        std::function<void(cereal::JSONOutputArchive&, Script*)> scriptSave;
+        std::function<void(cereal::JSONInputArchive&, Script*)> scriptLoad;
 
         std::function<Type()> getType;
     };
@@ -86,8 +91,8 @@ private:
         std::function<void(Entity&)> removeComponent;
         std::function<void(Entity&)> onGui;
         std::function<void(entt::registry& dst, entt::registry& src)> copy;
-        std::function<void(ODOutputArchive& out, std::vector<entt::entity>& entities, entt::registry& registry, std::string name)> snapshotOut;
-        std::function<void(ODInputArchive& out, std::unordered_map<entt::entity,entt::entity>& loadLookup, entt::registry& registry, std::string name)> snapshotIn;
+        std::function<void(cereal::JSONOutputArchive& out, std::vector<entt::entity>& entities, entt::registry& registry, std::string name)> snapshotOut;
+        std::function<void(cereal::JSONInputArchive& out, std::unordered_map<entt::entity,entt::entity>& loadLookup, entt::registry& registry, std::string name)> snapshotIn;
     };*/
 
     std::vector<System*> globalStandSystems;

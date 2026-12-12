@@ -16,7 +16,7 @@ public:
     ~DeferredRenderPipeline();
 
     void SetOverrideFrameBuffer(Framebuffer* out) override;
-    void SetOverrideCamera(Camera* cam, Transform trans) override;
+    void SetOverrideCamera(Camera* cam, const Transform& trans) override;
     Framebuffer* FinalColor() override;
 
     SystemType Type() override { return SystemType::Renderer; }

@@ -21,6 +21,7 @@
 #include <OD/Navmesh/Navmesh.h>
 #include <OD/Platform/Platform.h>
 #include <OD/Scene/SceneManager.h>
+#include "OD/Scene/SceneManagerRegistration.h"
 #include <taskflow/taskflow.hpp>
 #include <algorithm>
 #include <array>

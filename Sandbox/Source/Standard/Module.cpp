@@ -1,5 +1,6 @@
 #include "Module.h"
 #include <OD/Scene/SceneManager.h>
+#include "OD/Scene/SceneManagerRegistration.h"
 #include <OD/Physics/PhysicsSystem.h>
 #include <OD/Animation/Animator.h>
 #include "Camera/FreeCamera.h"

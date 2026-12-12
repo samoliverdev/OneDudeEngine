@@ -1,6 +1,7 @@
 #include "Game.h"
 #include <OD/Defines.h>
 #include <OD/Scene/SceneManager.h>
+#include <OD/Scene/SceneManagerRegistration.h>
 #include <string>
 
 

@@ -2,7 +2,7 @@
 #include "OD/Defines.h"
 #include "OD/Core/Color.h"
 #include "OD/Scene/ECS.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 
 namespace sol{ class state; }
 
@@ -36,17 +36,17 @@ struct OD_API LightComponent{
 
     template <class Archive>
     void serialize(Archive & ar){
-        ArchiveDump(ar, CEREAL_NVP(type));
-        ArchiveDump(ar, CEREAL_NVP(color));
-        ArchiveDump(ar, CEREAL_NVP(intensity));
-        ArchiveDump(ar, CEREAL_NVP(falloff));
-        ArchiveDump(ar, CEREAL_NVP(radius));
-        ArchiveDump(ar, CEREAL_NVP(coneAngleInner));
-        ArchiveDump(ar, CEREAL_NVP(coneAngleOuter));
-        ArchiveDump(ar, CEREAL_NVP(renderShadow));
-        ArchiveDump(ar, CEREAL_NVP(shadowStrength));
-        ArchiveDump(ar, CEREAL_NVP(shadowBias));
-        ArchiveDump(ar, CEREAL_NVP(shadowNormalBias));
+        ArchiveDumpNVP(ar, type);
+        ArchiveDumpNVP(ar, color);
+        ArchiveDumpNVP(ar, intensity);
+        ArchiveDumpNVP(ar, falloff);
+        ArchiveDumpNVP(ar, radius);
+        ArchiveDumpNVP(ar, coneAngleInner);
+        ArchiveDumpNVP(ar, coneAngleOuter);
+        ArchiveDumpNVP(ar, renderShadow);
+        ArchiveDumpNVP(ar, shadowStrength);
+        ArchiveDumpNVP(ar, shadowBias);
+        ArchiveDumpNVP(ar, shadowNormalBias);
     }
 
     static void CreateLuaBind(sol::state& lua);

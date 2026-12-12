@@ -1,6 +1,6 @@
 #pragma once
 #include "OD/Defines.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 
 namespace OD{
 

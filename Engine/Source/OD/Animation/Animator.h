@@ -3,10 +3,13 @@
 #include "OD/Scene/Scene.h"
 #include "OD/Animation/Clip.h"
 #include "OD/Animation/CrossFadeController.h"
-#include "OD/RenderPipeline/MeshRendererComponent.h"
-#include "OD/RenderPipeline/ModelRendererComponent.h"
 
 namespace OD{
+
+struct MeshRendererComponent;
+struct ModelRendererComponent;
+struct SkinnedModelRendererComponent;
+struct SkinnedMeshRendererComponent;
 
 //TODO: Make Serializable
 struct OD_API AnimatorComponent{

@@ -12,6 +12,7 @@
 #include <OD/RenderPipeline/EnvironmentComponent.h>
 #include <OD/RenderPipeline/RenderContext.h>
 #include <OD/Scene/SceneManager.h>
+#include "OD/Scene/SceneManagerRegistration.h"
 #include <OD/Core/Application.h>
 #include <OD/Core/Input.h>
 #include <OD/Core/Instrumentor.h>

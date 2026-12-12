@@ -7,6 +7,8 @@
 #include "OD/Base.h"
 #include "OD/Core/Log.h"
 #include "OD/Core/Math.h"
+#include "SerializationBase.h"
+#include <utility>
 #include <magic_enum/magic_enum.hpp>
 #include <cereal/cereal.hpp>
 
@@ -18,9 +20,26 @@
 #include <cereal/types/map.hpp>
 
 #define TYPE_TO_STRING(T) #T
-#define ArchiveDump(archive, data) try{ archive(data); }catch(const cereal::Exception& e){ /*LogWarning("ErrorOnTrySerialize: {}", std::string(e.what()));*/ }
-#define ArchiveDumpNVP(archive, data) try{ archive(CEREAL_NVP(data)); }catch(const cereal::Exception& e){ /*LogWarning("ErrorOnTrySerialize: {}", std::string(e.what()));*/ }
-#define ArchiveDumpNamed(archive, name, data) try{ archive(cereal::make_nvp(name, data)); }catch(const cereal::Exception& e){ /*LogWarning("ErrorOnTrySerialize: {}", std::string(e.what()));*/ }
+
+namespace cereal {
+
+template<class Archive, class T>
+void ArchiveDumpField(Archive& archive, T&& data) {
+    try {
+        archive(std::forward<T>(data));
+    } catch (const cereal::Exception&) {
+    }
+}
+
+template<class Archive, class Name, class T>
+void ArchiveDumpField(Archive& archive, Name&& name, T&& data) {
+    try {
+        archive(cereal::make_nvp(std::forward<Name>(name), std::forward<T>(data)));
+    } catch (const cereal::Exception&) {
+    }
+}
+
+}
 
 /*
 namespace cereal {

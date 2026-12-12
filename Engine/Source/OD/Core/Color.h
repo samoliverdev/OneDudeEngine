@@ -1,7 +1,7 @@
 #pragma once
 #include "OD/Defines.h"
 #include "Math.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 //#include "OD/Core/Lua.h"
 
 namespace sol{ class state; }
@@ -50,10 +50,10 @@ struct OD_API Color{
 
     template <class Archive>
     void serialize(Archive & ar){
-        ArchiveDump(ar, CEREAL_NVP(r));
-        ArchiveDump(ar, CEREAL_NVP(g));
-        ArchiveDump(ar, CEREAL_NVP(b));
-        ArchiveDump(ar, CEREAL_NVP(a));
+        ArchiveDumpNVP(ar, r);
+        ArchiveDumpNVP(ar, g);
+        ArchiveDumpNVP(ar, b);
+        ArchiveDumpNVP(ar, a);
     }
 };
 

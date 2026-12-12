@@ -12,6 +12,7 @@
 #include "OD/Scene/Prefab.h"
 #include "OD/Scene/SceneUndos.h"
 #include "OD/Scene/SceneManager.h"
+#include <cereal/archives/json.hpp>
 #include "OD/Scene/BaseRenderPipeline.h"
 #include "OD/RenderPipeline/CameraComponent.h"
 #include "OD/RenderPipeline/LightComponent.h"

@@ -2,6 +2,7 @@
 #include "LuaScripts.h"
 #include "OD/Core/ImGui.h"
 #include "OD/Scene/SceneManager.h"
+#include "OD/Scene/SceneManagerRegistration.h"
 #include "OD/RenderPipeline/LightComponent.h"
 #include "OD/Core/Application.h"
 #include "OD/Core/Instrumentor.h"

@@ -4,6 +4,7 @@
 #include "Ultis/Ultis.h"
 #include <OD/Core/Application.h>
 #include <OD/Scene/SceneManager.h>
+#include "OD/Scene/SceneManagerRegistration.h"
 #include <OD/Graphics/Model.h>
 #include <OD/Graphics/Shader.h>
 #include <OD/RenderPipeline/CameraComponent.h>

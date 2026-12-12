@@ -1,6 +1,6 @@
 #pragma once
 #include "OD/Scene/Scene.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 #include "OD/Core/Lua.h"
 #include "OD/Core/Module.h"
 
@@ -23,24 +23,24 @@ struct LuaValue : std::variant<
 
     template <class Archive>
     void save(Archive& ar) const {
-        ar(cereal::make_nvp("index", this->index()));
+        ArchiveDumpNamed(ar, "index", this->index());
         std::visit([&](auto& val) {
-            ar(cereal::make_nvp("value", val));
+            ArchiveDumpNamed(ar, "value", val);
         }, *this);
     }
 
     template <class Archive>
     void load(Archive& ar) {
         std::size_t index;
-        ar(cereal::make_nvp("index", index));
+        ArchiveDumpNamed(ar, "index", index);
 
         switch (index) {
-            case 0: { int v; ar(cereal::make_nvp("value", v)); *this = v; break; }
-            case 1: { float v; ar(cereal::make_nvp("value", v)); *this = v; break; }
-            case 2: { bool v; ar(cereal::make_nvp("value", v)); *this = v; break; }
-            case 3: { std::string v; ar(cereal::make_nvp("value", v)); *this = v; break; }
-            case 4: { LuaTable v; ar(cereal::make_nvp("value", v)); *this = v; break; }
-            case 5: { Vector3 v; ar(cereal::make_nvp("value", v)); *this = v; break; } // ← Vector3 case
+            case 0: { int v; ArchiveDumpNamed(ar, "value", v); *this = v; break; }
+            case 1: { float v; ArchiveDumpNamed(ar, "value", v); *this = v; break; }
+            case 2: { bool v; ArchiveDumpNamed(ar, "value", v); *this = v; break; }
+            case 3: { std::string v; ArchiveDumpNamed(ar, "value", v); *this = v; break; }
+            case 4: { LuaTable v; ArchiveDumpNamed(ar, "value", v); *this = v; break; }
+            case 5: { Vector3 v; ArchiveDumpNamed(ar, "value", v); *this = v; break; } // ← Vector3 case
             default:
                 throw std::runtime_error("Invalid LuaValue variant index");
         }
@@ -58,7 +58,7 @@ struct OD_API LuaScriptComponent{
     LuaScriptComponent& operator=(const LuaScriptComponent& other);
     LuaScriptComponent& operator=(LuaScriptComponent&& other);
 
-    friend class cereal::access;
+    //friend class cereal::access;
     template <class Archive>
     void serialize(Archive& ar){
         ArchiveDumpNVP(ar, scriptPath);

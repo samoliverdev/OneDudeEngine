@@ -5,6 +5,7 @@
 #include <OD/Core/Application.h>
 #include <OD/Core/TarPackage.h>
 #include <OD/Scene/SceneManager.h>
+#include "OD/Scene/SceneManagerRegistration.h"
 #include <OD/RenderPipeline/EnvironmentComponent.h>
 #include <OD/RenderPipeline/CameraComponent.h>
 #include <OD/RenderPipeline/LightComponent.h>
@@ -14,6 +15,8 @@
 #include <OD/Editor/Editor.h>
 
 #include "SerializerStatic.h"
+#include <cereal/archives/binary.hpp>
+#include <cereal/archives/portable_binary.hpp>
 #include "SerializerStatic2.h"
 
 struct _Transform{

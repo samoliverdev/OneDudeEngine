@@ -195,7 +195,7 @@ public:
 
     static void CreateLuaBind(sol::state& lua);
 
-    friend class cereal::access;
+    //friend class cereal::access;
     template<class Archive> void save(Archive& ar) const;
     template<class Archive> void load(Archive& ar);
 
@@ -270,59 +270,59 @@ private:
 
 template<class Archive>
 void MaterialMap::save(Archive& ar) const{
-    ArchiveDump(ar, CEREAL_NVP(type));
+    ArchiveDumpNVP(ar, type);
     if(type == MaterialMap::Type::Int){
-        ArchiveDump(ar, CEREAL_NVP(valueInt));
+        ArchiveDumpNVP(ar, valueInt);
     }
     if(type == MaterialMap::Type::Float){
-        ArchiveDump(ar, CEREAL_NVP(valueFloat));
-        ArchiveDump(ar, CEREAL_NVP(valueFloatMin));
-        ArchiveDump(ar, CEREAL_NVP(valueFloatMax));
+        ArchiveDumpNVP(ar, valueFloat);
+        ArchiveDumpNVP(ar, valueFloatMin);
+        ArchiveDumpNVP(ar, valueFloatMax);
     }
     if(type == MaterialMap::Type::Vector2){
-        ArchiveDump(ar, CEREAL_NVP(vec.vector));
-        ArchiveDump(ar, CEREAL_NVP(vec.vectorIsColor));
+        ArchiveDumpNVP(ar, vec.vector);
+        ArchiveDumpNVP(ar, vec.vectorIsColor);
     }
     if(type == MaterialMap::Type::Vector3){
-        ArchiveDump(ar, CEREAL_NVP(vec.vector));
-        ArchiveDump(ar, CEREAL_NVP(vec.vectorIsColor));
+        ArchiveDumpNVP(ar, vec.vector);
+        ArchiveDumpNVP(ar, vec.vectorIsColor);
     }
     if(type == MaterialMap::Type::Vector4){
-        ArchiveDump(ar, CEREAL_NVP(vec.vector));
-        ArchiveDump(ar, CEREAL_NVP(vec.vectorIsColor));
+        ArchiveDumpNVP(ar, vec.vector);
+        ArchiveDumpNVP(ar, vec.vectorIsColor);
     }
     if(type == MaterialMap::Type::Texture){
         std::string texPath = texture == nullptr ? "" : texture->Path();
-        ArchiveDump(ar, CEREAL_NVP(texPath));
+        ArchiveDumpNVP(ar, texPath);
     }
 }
 
 template<class Archive>
 void MaterialMap::load(Archive& ar){
-    ArchiveDump(ar, CEREAL_NVP(type));
+    ArchiveDumpNVP(ar, type);
     if(type == MaterialMap::Type::Int){
-        ArchiveDump(ar, CEREAL_NVP(valueInt));
+        ArchiveDumpNVP(ar, valueInt);
     }
     if(type == MaterialMap::Type::Float){
-        ArchiveDump(ar, CEREAL_NVP(valueFloat));
-        ArchiveDump(ar, CEREAL_NVP(valueFloatMin));
-        ArchiveDump(ar, CEREAL_NVP(valueFloatMax));
+        ArchiveDumpNVP(ar, valueFloat);
+        ArchiveDumpNVP(ar, valueFloatMin);
+        ArchiveDumpNVP(ar, valueFloatMax);
     }
     if(type == MaterialMap::Type::Vector2){
-        ArchiveDump(ar, CEREAL_NVP(vec.vector));
-        ArchiveDump(ar, CEREAL_NVP(vec.vectorIsColor));
+        ArchiveDumpNVP(ar, vec.vector);
+        ArchiveDumpNVP(ar, vec.vectorIsColor);
     }
     if(type == MaterialMap::Type::Vector3){
-        ArchiveDump(ar, CEREAL_NVP(vec.vector));
-        ArchiveDump(ar, CEREAL_NVP(vec.vectorIsColor));
+        ArchiveDumpNVP(ar, vec.vector);
+        ArchiveDumpNVP(ar, vec.vectorIsColor);
     }
     if(type == MaterialMap::Type::Vector4){
-        ArchiveDump(ar, CEREAL_NVP(vec.vector));
-        ArchiveDump(ar, CEREAL_NVP(vec.vectorIsColor));
+        ArchiveDumpNVP(ar, vec.vector);
+        ArchiveDumpNVP(ar, vec.vectorIsColor);
     }
     if(type == MaterialMap::Type::Texture){
         std::string texPath = texture == nullptr ? "" : texture->Path();
-        ArchiveDump(ar, CEREAL_NVP(texPath));
+        ArchiveDumpNVP(ar, texPath);
         OnLoad(texPath);
     }
 }
@@ -330,11 +330,14 @@ void MaterialMap::load(Archive& ar){
 template<class Archive>
 void Material::save(Archive& ar) const{
     std::string shaderPath = shader == nullptr ? "" : shader->Path();
-    ar(
+    /*ar(
         CEREAL_NVP(enableInstancing),
         CEREAL_NVP(shaderPath),
         CEREAL_NVP(maps)
-    );
+    );*/
+    ArchiveDumpNVP(ar, enableInstancing);
+    ArchiveDumpNVP(ar, shaderPath);
+    ArchiveDumpNVP(ar, maps);
 
     ArchiveDumpNVP(ar, currentPass);
 }
@@ -342,11 +345,15 @@ void Material::save(Archive& ar) const{
 template<class Archive>
 void Material::load(Archive& ar){
     std::string shaderPath;
-    ar(
+    /*ar(
         CEREAL_NVP(enableInstancing),
         CEREAL_NVP(shaderPath),
         CEREAL_NVP(maps)
-    );
+    );*/
+
+    ArchiveDumpNVP(ar, enableInstancing);
+    ArchiveDumpNVP(ar, shaderPath);
+    ArchiveDumpNVP(ar, maps);
 
     ArchiveDumpNVP(ar, currentPass);
 

@@ -3,6 +3,7 @@
 #include "Ultis/CameraMovement.h"
 #include "Ultis/Ultis.h"
 #include <OD/Scene/SceneManager.h>
+#include "OD/Scene/SceneManagerRegistration.h"
 #include <OD/Core/Application.h>
 #include <OD/Editor/Editor.h>
 #include <cereal/cereal.hpp>

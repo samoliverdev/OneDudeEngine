@@ -98,23 +98,23 @@ struct OD_API TerrainComponent{
         ArchiveDumpNVP(ar, mapChunkSize);
 
         ResourceRefSerialize<Heightmap> _heightmap(heightmap);
-        ArchiveDump(ar, CEREAL_NVP(_heightmap));
+        ArchiveDumpNVP(ar, _heightmap);
 
         ResourceRefSerialize<Texture2D> _splatmap(splatmap);
-        ArchiveDump(ar, CEREAL_NVP(_splatmap));
+        ArchiveDumpNVP(ar, _splatmap);
 
         ResourceRefSerialize<Texture2D> _layer0(layer0);
-        ArchiveDump(ar, CEREAL_NVP(_layer0));
+        ArchiveDumpNVP(ar, _layer0);
         ResourceRefSerialize<Texture2D> _layer0Normal(layer0Normal);
-        ArchiveDump(ar, CEREAL_NVP(_layer0Normal));
+        ArchiveDumpNVP(ar, _layer0Normal);
         ResourceRefSerialize<Texture2D> _layer1(layer1);
-        ArchiveDump(ar, CEREAL_NVP(_layer1));
+        ArchiveDumpNVP(ar, _layer1);
         ResourceRefSerialize<Texture2D> _layer2(layer2);
-        ArchiveDump(ar, CEREAL_NVP(_layer2));
+        ArchiveDumpNVP(ar, _layer2);
         ResourceRefSerialize<Texture2D> _layer3(layer3);
-        ArchiveDump(ar, CEREAL_NVP(_layer3));
+        ArchiveDumpNVP(ar, _layer3);
         ResourceRefSerialize<Texture2D> _layer4(layer4);
-        ArchiveDump(ar, CEREAL_NVP(_layer4));
+        ArchiveDumpNVP(ar, _layer4);
     }
 private:
     

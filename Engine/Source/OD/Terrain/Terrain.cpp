@@ -4,6 +4,7 @@
 #include "Terrain.h"
 #include "Heightmap.h"
 #include "OD/Scene/SceneManager.h"
+#include "OD/Scene/SceneManagerRegistration.h"
 #include "OD/Physics/PhysicsSystem.h"
 #include "OD/RenderPipeline/MeshRendererComponent.h"
 #include "OD/Navmesh/Navmesh.h"

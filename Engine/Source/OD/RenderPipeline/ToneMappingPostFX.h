@@ -1,7 +1,7 @@
 #pragma once
 #include "RendererFeature.h"
 #include "OD/Base.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 
 namespace OD{
 
@@ -23,11 +23,11 @@ public:
 
     template <class Archive>
     void serialize(Archive& ar){
-        ArchiveDump(ar, CEREAL_NVP(enable));
-        ArchiveDump(ar, CEREAL_NVP(mode));
-        ArchiveDump(ar, CEREAL_NVP(exposure));
-        ArchiveDump(ar, CEREAL_NVP(agxContrast));
-        ArchiveDump(ar, CEREAL_NVP(agxMidGrey));
+        ArchiveDumpNVP(ar, enable);
+        ArchiveDumpNVP(ar, mode);
+        ArchiveDumpNVP(ar, exposure);
+        ArchiveDumpNVP(ar, agxContrast);
+        ArchiveDumpNVP(ar, agxMidGrey);
     }
 
 private:

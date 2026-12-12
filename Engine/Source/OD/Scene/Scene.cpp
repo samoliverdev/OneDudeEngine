@@ -7,6 +7,7 @@
 #include <filesystem>
 #include "EntityHandle.h"
 #include "SceneManager.h"
+#include "OD/Scene/SceneManagerRegistration.h"
 #include "Scripts.h"
 #include "OD/Core/Lua.h"
 #include "OD/Core/ImGui.h"

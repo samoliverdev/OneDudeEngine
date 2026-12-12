@@ -1,6 +1,7 @@
 #include "OD/pch.h"
 #include "Scripts.h"
 #include "SceneManager.h"
+#include "OD/Scene/SceneManagerRegistration.h"
 #include "OD/Core/Instrumentor.h"
 #include "OD/Core/ImGui.h"
 #include <stdlib.h>

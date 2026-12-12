@@ -1,6 +1,7 @@
 #include "OD/pch.h"
 #include "Terrain.h"
 #include <OD/Scene/SceneManager.h>
+#include "OD/Scene/SceneManagerRegistration.h"
 #include <OD/Graphics/Model.h>
 #include <OD/Graphics/Shader.h>
 #include <OD/Graphics/Material.h>

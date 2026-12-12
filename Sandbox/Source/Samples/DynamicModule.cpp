@@ -7,6 +7,7 @@
 #include <OD/Core/Input.h>
 #include <OD/Scene/Scripts.h>
 #include <OD/Scene/SceneManager.h>
+#include "OD/Scene/SceneManagerRegistration.h"
 #include <OD/RenderPipeline/LightComponent.h>
 #include <OD/RenderPipeline/CameraComponent.h>
 #include <OD/RenderPipeline/ModelRendererComponent.h>

@@ -8,6 +8,7 @@
 #include "OD/RenderPipeline/StandRenderPipeline.h"
 #include "OD/RenderPipeline/CameraComponent.h"
 #include "OD/Scene/SceneManager.h"
+#include "OD/Scene/SceneManagerRegistration.h"
 #include <taskflow/taskflow.hpp> 
 #include <taskflow/algorithm/for_each.hpp>
 #include <execution>

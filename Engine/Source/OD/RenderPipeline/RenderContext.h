@@ -6,10 +6,7 @@
 #include "RenderData.h"
 #include "RendererFeature.h"
 #include "PassRenderSettings.h"
-#include "RendererList.h"
 #include "LightComponent.h"
-#include "PostFX.h"
-#include "RendererFeature.h"
 #include "RenderingPath.h"
 #include "OD/Graphics/Camera.h"
 #include <vector>
@@ -18,6 +15,8 @@
 
 namespace OD{
 
+struct RendererList;
+class PostFX;
 class Scene;
 class Framebuffer;
 class UniformBuffer;
@@ -70,9 +69,9 @@ struct OD_API ShadowSplitData{
     //float splitDistance;
     Frustum frustum;
     
-    static void SetupCascade(ShadowSplitData* splitData, int count, Camera& cam, Transform& light, std::vector<float>& shadowCascadeLevels);
-    static void ComputeSpotShadowData(ShadowSplitData* splitData, LightComponent& light, Transform& lightTrans);
-    static void ComputePointShadowData(ShadowSplitData* splitData, LightComponent& light, Transform& lightTrans);
+    static void SetupCascade(ShadowSplitData* splitData, int count, Camera& cam, const Transform& light, std::vector<float>& shadowCascadeLevels);
+    static void ComputeSpotShadowData(ShadowSplitData* splitData, const LightComponent& light, const Transform& lightTrans);
+    static void ComputePointShadowData(ShadowSplitData* splitData, const LightComponent& light, const Transform& lightTrans);
 };
 
 struct OD_API CommandBaseData{

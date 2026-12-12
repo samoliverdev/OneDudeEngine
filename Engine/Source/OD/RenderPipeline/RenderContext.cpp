@@ -9,6 +9,8 @@
 #include "StaticRendererClusterComponent.h"
 #include "DecalRendererComponent.h"
 #include "BendSssCpu.h"
+#include "PostFX.h"
+#include "RendererList.h"
 #include "OD/Animation/Animator.h"
 #include "OD/Core/Application.h"
 #include "OD/Core/Resource.h"
@@ -3578,7 +3580,7 @@ static bool ShadowUsesZeroToOneDepth(){
 #endif
 }
 
-void ShadowSplitData::SetupCascade(ShadowSplitData* splitData, int count, Camera& cam, Transform& light, std::vector<float>& shadowCascadeLevels){
+void ShadowSplitData::SetupCascade(ShadowSplitData* splitData, int count, Camera& cam, const Transform& light, std::vector<float>& shadowCascadeLevels){
     //float shadowDistance = cam.farClip;
     //shadowDistance = 500;
 
@@ -3619,7 +3621,7 @@ void ShadowSplitData::SetupCascade(ShadowSplitData* splitData, int count, Camera
     }
 }
 
-void ShadowSplitData::ComputeSpotShadowData(ShadowSplitData* splitData, LightComponent& light, Transform& transform){
+void ShadowSplitData::ComputeSpotShadowData(ShadowSplitData* splitData, const LightComponent& light, const Transform& transform){
     auto lightProjection = glm::perspective(Mathf::Deg2Rad(light.coneAngleOuter*2), 1.0f, 0.1f, light.radius);
     auto lightView = glm::lookAt(transform.Position(), transform.Position() - (-transform.Forward()), Vector3Up);
 
@@ -3628,7 +3630,7 @@ void ShadowSplitData::ComputeSpotShadowData(ShadowSplitData* splitData, LightCom
     splitData->frustum = CreateFrustumFromMatrix(lightViewProjection);
 }
 
-void ShadowSplitData::ComputePointShadowData(ShadowSplitData* splitData, LightComponent& light, Transform& transform){
+void ShadowSplitData::ComputePointShadowData(ShadowSplitData* splitData, const LightComponent& light, const Transform& transform){
     glm::mat4 shadowProj = glm::perspective(glm::radians(90.0f), 1.0f, 0.1f, light.radius); 
     Vector3 lightPos = transform.Position();
 

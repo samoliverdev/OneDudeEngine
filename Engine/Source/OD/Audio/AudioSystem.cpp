@@ -2,6 +2,7 @@
 #include "AudioSystem.h"
 #include "AudioClip.h"
 #include "OD/Scene/SceneManager.h"
+#include "OD/Scene/SceneManagerRegistration.h"
 #include "OD/Core/ResourceManager.h"
 #include "OD/Core/Instrumentor.h"
 #include "OD/Core/ImGui.h"

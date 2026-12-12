@@ -1,6 +1,6 @@
 #pragma once
 #include "OD/Defines.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 #include "MathUtils.h"
 
 namespace OD {
@@ -224,9 +224,9 @@ public:
     template <class Archive>
     void serialize(Archive& ar){
         #ifdef TransformLessDataOptimzation
-        ArchiveDump(ar, CEREAL_NVP(position)); 
-        ArchiveDump(ar, CEREAL_NVP(rotation));
-        ArchiveDump(ar, CEREAL_NVP(scale)); 
+        ArchiveDumpNVP(ar, position); 
+        ArchiveDumpNVP(ar, rotation);
+        ArchiveDumpNVP(ar, scale); 
         #else
         ArchiveDump(ar, CEREAL_NVP(position)); 
         ArchiveDump(ar, CEREAL_NVP(rotation));

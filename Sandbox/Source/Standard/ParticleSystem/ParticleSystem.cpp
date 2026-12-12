@@ -7,6 +7,7 @@
 #include <OD/Graphics/Model.h>
 #include <OD/Graphics/Mesh.h>
 #include <OD/Core/ImGui.h>
+#include <OD/Serialization/ImGuiArchive.h>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/random.hpp> // glm::linearRand, glm::sphericalRand
 #include <algorithm>

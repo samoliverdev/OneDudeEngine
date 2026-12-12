@@ -1,6 +1,6 @@
 #pragma once
 #include "RendererFeature.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 
 namespace OD{
 
@@ -22,24 +22,24 @@ public:
 
     template <class Archive>
     void serialize(Archive& ar){
-        ArchiveDump(ar, CEREAL_NVP(enable));
+        ArchiveDumpNVP(ar, enable);
         
-        ArchiveDump(ar, CEREAL_NVP(sampleRadius));
-        ArchiveDump(ar, CEREAL_NVP(hitThickness));
-        ArchiveDump(ar, CEREAL_NVP(sampleCount));
-        ArchiveDump(ar, CEREAL_NVP(sliceCount));
-        ArchiveDump(ar, CEREAL_NVP(backfaceLighting));
-        ArchiveDump(ar, CEREAL_NVP(giIntensity));
-        ArchiveDump(ar, CEREAL_NVP(aoIntensity));
-        ArchiveDump(ar, CEREAL_NVP(useScreenSpaceSampling));
-        ArchiveDump(ar, CEREAL_NVP(useLinearThickness));
-        ArchiveDump(ar, CEREAL_NVP(debug));
+        ArchiveDumpNVP(ar, sampleRadius);
+        ArchiveDumpNVP(ar, hitThickness);
+        ArchiveDumpNVP(ar, sampleCount);
+        ArchiveDumpNVP(ar, sliceCount);
+        ArchiveDumpNVP(ar, backfaceLighting);
+        ArchiveDumpNVP(ar, giIntensity);
+        ArchiveDumpNVP(ar, aoIntensity);
+        ArchiveDumpNVP(ar, useScreenSpaceSampling);
+        ArchiveDumpNVP(ar, useLinearThickness);
+        ArchiveDumpNVP(ar, debug);
 
-        ArchiveDump(ar, CEREAL_NVP(resolutionMode));
-        ArchiveDump(ar, CEREAL_NVP(useTemporalDenoise));
+        ArchiveDumpNVP(ar, resolutionMode);
+        ArchiveDumpNVP(ar, useTemporalDenoise);
 
-        ArchiveDump(ar, CEREAL_NVP(useSpatialDenoise));
-        ArchiveDump(ar, CEREAL_NVP(denoiseMaxIterations));
+        ArchiveDumpNVP(ar, useSpatialDenoise);
+        ArchiveDumpNVP(ar, denoiseMaxIterations);
     }
 
 private:

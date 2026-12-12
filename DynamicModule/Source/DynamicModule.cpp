@@ -1,4 +1,5 @@
 #include "DynamicModule.h"
+#include "OD/Scene/SceneManagerRegistration.h"
 
 using namespace OD;
 

@@ -2,11 +2,14 @@
 #include "OD/Graphics/GraphicsDevice.h"
 #include "OD/Core/ResourceManager.h"
 #include "StandRenderPipeline.h"
+#include "LightComponent.h"
 #include "OD/Core/Application.h"
 #include "OD/Core/Lua.h"
 #include "OD/Core/Hash.h"
 #include "OD/Core/Instrumentor.h"
 #include "OD/Scene/SceneManager.h"
+#include "OD/Scene/SceneManagerRegistration.h"
+#include "OD/Serialization/Serialization.h"
 #include "OD/Graphics/Common.h"
 #include "OD/Graphics/Geometry.h"
 #include "OD/Graphics/Font.h"
@@ -495,7 +498,7 @@ void Shadows::RenderPointShadows(int index, int split, int tileSize){
     }
 }
 
-Vector2 Shadows::ReserveDirectionalShadows(LightComponent light, Transform trans){
+Vector2 Shadows::ReserveDirectionalShadows(const LightComponent& light, const Transform& trans){
     if(shadowedDirectionalLightCount < MAX_SHADOWED_DIRECTIONAL_LIGHT_COUNT && light.renderShadow){
         ShadowSplitData::SetupCascade(
             &shadowDirectionalLightsSplits[shadowedDirectionalLightCount*settings.directional.cascadeCount],
@@ -513,7 +516,7 @@ Vector2 Shadows::ReserveDirectionalShadows(LightComponent light, Transform trans
     return Vector2Zero;
 }
 
-Vector4 Shadows::ReserveOtherShadows(LightComponent light, Transform trans){
+Vector4 Shadows::ReserveOtherShadows(const LightComponent& light, const Transform& trans){
     bool isPoint = light.type == LightComponent::Type::Point;
     int newLightCount = shadowedOtherLightCount + (isPoint ? 6 : 1);
     
@@ -2018,7 +2021,7 @@ void StandRenderPipeline::SetOverrideFrameBuffer(Ref<Framebuffer> out){
     renderContext->overrideFramebuffer = out; 
 }
 
-void StandRenderPipeline::SetOverrideCamera(Camera* cam, Transform trans){
+void StandRenderPipeline::SetOverrideCamera(Camera* cam, const Transform& trans){
     overrideCamera = cam; 
     overrideCameraTrans = trans; 
 }

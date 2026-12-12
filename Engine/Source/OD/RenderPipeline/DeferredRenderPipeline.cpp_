@@ -48,7 +48,7 @@ void DeferredRenderPipeline::SetOverrideFrameBuffer(Framebuffer* out){
     overrideFramebuffer = out; 
 }
 
-void DeferredRenderPipeline::SetOverrideCamera(Camera* cam, Transform trans){
+void DeferredRenderPipeline::SetOverrideCamera(Camera* cam, const Transform& trans){
     overrideCamera = cam; 
     overrideCameraTrans = trans; 
 }

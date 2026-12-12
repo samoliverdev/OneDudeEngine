@@ -2,6 +2,7 @@
 #include "SynthCity.h"
 //#include <OD/RenderPipeline/StandRenderPipeline2.h>
 #include <OD/Scene/SceneManager.h>
+#include "OD/Scene/SceneManagerRegistration.h"
 #include <OD/RenderPipeline/CameraComponent.h>
 #include <OD/RenderPipeline/LightComponent.h>
 #include <OD/RenderPipeline/EnvironmentComponent.h>

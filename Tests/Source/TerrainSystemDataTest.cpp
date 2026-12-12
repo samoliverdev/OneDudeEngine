@@ -2,6 +2,7 @@
 #include "OD/TerrainSystem/TerrainComponents.h"
 #include "OD/TerrainSystem/TerrainPhysics.h"
 #include "OD/Scene/SceneManager.h"
+#include "OD/Scene/SceneManagerRegistration.h"
 #include "OD/Core/Log.h"
 #include <cereal/archives/json.hpp>
 #include <filesystem>

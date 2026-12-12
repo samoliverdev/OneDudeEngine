@@ -2,10 +2,10 @@
 #include "OD/Defines.h"
 #include "OD/Core/Math.h"
 #include "OD/Core/Resource.h"
+#include "OD/Core/ResourceManager.h"
 #include "OD/Graphics/Culling.h"
 #include "OD/Scene/Scene.h"
-#include "OD/Serialization/SerializationCore.h"
-#include "OD/Serialization/CerealImGui.h"
+#include "OD/Serialization/SerializationBase.h"
 #include <DetourNavMesh.h>
 #include <DetourNavMeshBuilder.h>
 #include <DetourNavMeshQuery.h>
@@ -13,14 +13,25 @@
 #include <Recast.h>
 
 namespace cereal {
+    class ImGuiArchive;
+}
+
+namespace cereal {
 
 template<class Archive>
 void serialize(Archive& ar, dtNavMeshParams& p) {
-    ar(cereal::make_nvp("orig", p.orig),
+    /*ar(cereal::make_nvp("orig", p.orig),
        cereal::make_nvp("tileWidth", p.tileWidth),
        cereal::make_nvp("tileHeight", p.tileHeight),
        cereal::make_nvp("maxTiles", p.maxTiles),
-       cereal::make_nvp("maxPolys", p.maxPolys));
+       cereal::make_nvp("maxPolys", p.maxPolys)
+	);*/
+
+	ArchiveDumpNamed(ar, "orig", p.orig);
+	ArchiveDumpNamed(ar, "tileWidth", p.tileWidth);
+	ArchiveDumpNamed(ar, "tileHeight", p.tileHeight);
+	ArchiveDumpNamed(ar, "maxTiles", p.maxTiles);
+	ArchiveDumpNamed(ar, "maxPolys", p.maxPolys);
 }
 
 } 
@@ -425,7 +436,7 @@ struct OD_API NavmeshComponent{
 		//ArchiveDumpNVP(ar, navmesh);
 
 		ResourceRefSerialize<Navmesh> _navmesh(navmesh);
-        ArchiveDump(ar, CEREAL_NVP(_navmesh));
+        ArchiveDumpNVP(ar, _navmesh);
 	}
 };
 
@@ -437,6 +448,7 @@ struct OD_API NavmeshAgentComponent{
 	float nextPathCornerDistance = 0.3f;
 	
 	bool manualUpdate = false;
+	bool externalSteering = false;
 
 	Vector3 desiredVelocity;
 

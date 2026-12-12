@@ -102,7 +102,7 @@ struct OD_API ScriptComponent{
 
     void RemoveAllScripts();
 
-    friend class cereal::access;
+    //friend class cereal::access;
     template <class Archive>
     void serialize(Archive& ar);
 

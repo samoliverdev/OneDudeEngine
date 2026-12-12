@@ -8,6 +8,7 @@
 #include "OD/Graphics/Graphics.h"
 #include "OD/Scene/Scene.h"
 #include "OD/Scene/SceneManager.h"
+#include "OD/Scene/SceneManagerRegistration.h"
 #include "OD/RenderPipeline/MeshRendererComponent.h"
 #include "OD/RenderPipeline/ModelRendererComponent.h"
 #include "OD/Core/Application.h"
@@ -2319,6 +2320,10 @@ void NavmeshSystem::LateUpdate(Scene& scene){
 			for(auto e: navmeshAgentView){
 				NavmeshAgentComponent& navmeshComponent = navmeshAgentView.get<NavmeshAgentComponent>(e);
 				TransformComponent& transform = navmeshAgentView.get<TransformComponent>(e);
+				if(navmeshComponent.externalSteering){
+					OnRemoveAgent(scene.GetRegistry(), e);
+					continue;
+				}
 
 				//updateReached(navmeshComponent, transform);
 
@@ -2390,6 +2395,10 @@ void NavmeshSystem::LateUpdate(Scene& scene){
 		OD_PROFILE_SCOPE("NavmeshSystem::Update::Crowd::1");
 		for(auto [entity, agent, trans] : navmeshAgentView.each()){
 			//updateReached(agent, trans);
+			if(agent.externalSteering){
+				OnRemoveAgent(scene.GetRegistry(), entity);
+				continue;
+			}
 
 			if(agent.crowdId == -1){
 				dtCrowdAgentParams ap;
@@ -2500,6 +2509,7 @@ void NavmeshSystem::LateUpdate(Scene& scene){
 		OD_PROFILE_SCOPE("NavmeshSystem::Update::Crowd::3");
 		// Apply positions and check arrival
 		for(auto [entity, agent, trans] : navmeshAgentView.each()){
+			if(agent.externalSteering || agent.crowdId == -1) continue;
 			const dtCrowdAgent* a = navmesh->m_crowd->getAgent(agent.crowdId);
 			if(a && a->active){
 				//agent.path = a->targetPathqRef;

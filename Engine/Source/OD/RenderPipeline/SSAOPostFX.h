@@ -1,6 +1,6 @@
 #pragma once
 #include "RendererFeature.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 
 namespace OD{
 
@@ -36,15 +36,15 @@ public:
 
     template <class Archive>
     void serialize(Archive& ar){
-        ArchiveDump(ar, CEREAL_NVP(enable));
-        ArchiveDump(ar, CEREAL_NVP(intensity));
-        ArchiveDump(ar, CEREAL_NVP(radius));
-        ArchiveDump(ar, CEREAL_NVP(bias));
-        ArchiveDump(ar, CEREAL_NVP(publishGlobalAO));
-        ArchiveDump(ar, CEREAL_NVP(compose));
-        ArchiveDump(ar, CEREAL_NVP(useBentNormals));
-        ArchiveDump(ar, CEREAL_NVP(resolutionMode));
-        ArchiveDump(ar, CEREAL_NVP(upsampleMode));
+        ArchiveDumpNVP(ar, enable);
+        ArchiveDumpNVP(ar, intensity);
+        ArchiveDumpNVP(ar, radius);
+        ArchiveDumpNVP(ar, bias);
+        ArchiveDumpNVP(ar, publishGlobalAO);
+        ArchiveDumpNVP(ar, compose);
+        ArchiveDumpNVP(ar, useBentNormals);
+        ArchiveDumpNVP(ar, resolutionMode);
+        ArchiveDumpNVP(ar, upsampleMode);
     }
 
 private:

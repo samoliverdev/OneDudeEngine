@@ -1,6 +1,6 @@
 #pragma once
 #include "OD/Scene/Scene.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 #include "OD/Graphics/Model.h"
 #include "OD/Animation/Pose.h"
 #include "concurrentqueue.h"
@@ -80,12 +80,12 @@ struct OD_API CollisionShape{
 
     template <class Archive>
     void serialize(Archive & ar){
-        ArchiveDump(ar, CEREAL_NVP(type));
-        ArchiveDump(ar, CEREAL_NVP(center));
-        ArchiveDump(ar, CEREAL_NVP(rotation));
-        ArchiveDump(ar, CEREAL_NVP(size));
-        ArchiveDump(ar, CEREAL_NVP(radius));
-        ArchiveDump(ar, CEREAL_NVP(height));
+        ArchiveDumpNVP(ar, type);
+        ArchiveDumpNVP(ar, center);
+        ArchiveDumpNVP(ar, rotation);
+        ArchiveDumpNVP(ar, size);
+        ArchiveDumpNVP(ar, radius);
+        ArchiveDumpNVP(ar, height);
 
         ResourceRefSerialize<Model> modelSourceRef(modelSource);
         ArchiveDumpNVP(ar, modelSourceRef);
@@ -224,26 +224,26 @@ struct OD_API RigidbodyComponent{
     RigidbodyConstraints Constraints();
     void Constraints(RigidbodyConstraints constraints);
 
-    friend class cereal::access;
+    //friend class cereal::access;
     template <class Archive>
     void serialize(Archive & ar){
-        ArchiveDump(ar, CEREAL_NVP(type));
-        ArchiveDump(ar, CEREAL_NVP(interpolate));
-        ArchiveDump(ar, CEREAL_NVP(shape));
-        ArchiveDump(ar, CEREAL_NVP(extraShapes));
-        ArchiveDump(ar, CEREAL_NVP(mass));
-        ArchiveDump(ar, CEREAL_NVP(friction));
-        ArchiveDump(ar, CEREAL_NVP(linearDamping));
-        ArchiveDump(ar, CEREAL_NVP(angularDamping));
-        ArchiveDump(ar, CEREAL_NVP(motionQuality));
-        ArchiveDump(ar, CEREAL_NVP(constraints));
-        ArchiveDump(ar, CEREAL_NVP(neverSleep));
-        ArchiveDump(ar, CEREAL_NVP(mask));
+        ArchiveDumpNVP(ar, type);
+        ArchiveDumpNVP(ar, interpolate);
+        ArchiveDumpNVP(ar, shape);
+        ArchiveDumpNVP(ar, extraShapes);
+        ArchiveDumpNVP(ar, mass);
+        ArchiveDumpNVP(ar, friction);
+        ArchiveDumpNVP(ar, linearDamping);
+        ArchiveDumpNVP(ar, angularDamping);
+        ArchiveDumpNVP(ar, motionQuality);
+        ArchiveDumpNVP(ar, constraints);
+        ArchiveDumpNVP(ar, neverSleep);
+        ArchiveDumpNVP(ar, mask);
 
-        ArchiveDump(ar, CEREAL_NVP(overrideCenterOfMass));
-        ArchiveDump(ar, CEREAL_NVP(centerOfMass));
+        ArchiveDumpNVP(ar, overrideCenterOfMass);
+        ArchiveDumpNVP(ar, centerOfMass);
 
-        ArchiveDump(ar, CEREAL_NVP(useTransformScale));
+        ArchiveDumpNVP(ar, useTransformScale);
     }
 
     //This can be bug, see DEFINE_COPY_MOVE_CONSTRUCTORS_SHARED comments
@@ -813,20 +813,20 @@ struct OD_API VehiclePhysic{
 
     VehiclePhysic() = default;
 
-    friend class cereal::access;
+    //friend class cereal::access;
     template <class Archive>
     void serialize(Archive & ar){ 
-        ArchiveDump(ar, CEREAL_NVP(wheels));
-        ArchiveDump(ar, CEREAL_NVP(maxSteeringAngle));
-        ArchiveDump(ar, CEREAL_NVP(maxRollAngle));
-        ArchiveDump(ar, CEREAL_NVP(maxEngineTorque));
-        ArchiveDump(ar, CEREAL_NVP(clutchStrength));
+        ArchiveDumpNVP(ar, wheels);
+        ArchiveDumpNVP(ar, maxSteeringAngle);
+        ArchiveDumpNVP(ar, maxRollAngle);
+        ArchiveDumpNVP(ar, maxEngineTorque);
+        ArchiveDumpNVP(ar, clutchStrength);
 
-        ArchiveDump(ar, CEREAL_NVP(antiRollBarsStiffness));
-        ArchiveDump(ar, CEREAL_NVP(longitudinalImpulseMultplier));
-        ArchiveDump(ar, CEREAL_NVP(lateralImpulseMultplier));
+        ArchiveDumpNVP(ar, antiRollBarsStiffness);
+        ArchiveDumpNVP(ar, longitudinalImpulseMultplier);
+        ArchiveDumpNVP(ar, lateralImpulseMultplier);
 
-        ArchiveDump(ar, CEREAL_NVP(handleDebugInputs));
+        ArchiveDumpNVP(ar, handleDebugInputs);
     }
 
     //This can be bug, see DEFINE_COPY_MOVE_CONSTRUCTORS_SHARED comments

@@ -53,9 +53,9 @@ void TransformComponent::ForEachWithTransformTaskflow(Scene& scene, Func&& func)
 
 template <class Archive>
 void TransformComponent::serialize(Archive & ar){
-    ArchiveDump(ar, cereal::make_nvp("localPosition", localTransform.position)); 
-    ArchiveDump(ar, cereal::make_nvp("localRotation", localTransform.rotation));
-    ArchiveDump(ar, cereal::make_nvp("localScale", localTransform.scale));
+    ArchiveDumpNamed(ar, "localPosition", localTransform.position); 
+    ArchiveDumpNamed(ar, "localRotation", localTransform.rotation);
+    ArchiveDumpNamed(ar, "localScale", localTransform.scale);
     
     if constexpr (Archive::is_saving::value){
         std::vector<Entity> _children;
@@ -66,12 +66,12 @@ void TransformComponent::serialize(Archive & ar){
         }
         ArchiveDumpNamed(ar, "children", _children);
     } else {
-        ArchiveDump(ar, CEREAL_NVP(children));
+        ArchiveDumpNVP(ar, children);
     }
-    ArchiveDump(ar, CEREAL_NVP(parent));
-    ArchiveDump(ar, CEREAL_NVP(hasParent));
+    ArchiveDumpNVP(ar, parent);
+    ArchiveDumpNVP(ar, hasParent);
     #ifdef ExperimentalTransformOptimzation
-    ArchiveDump(ar, CEREAL_NVP(isCollection));
+    ArchiveDumpNVP(ar, isCollection);
     #endif
 }
 

@@ -3,6 +3,7 @@
 #include "TerrainRendering.h"
 #include "TerrainPhysics.h"
 #include "OD/Scene/SceneManager.h"
+#include "OD/Scene/SceneManagerRegistration.h"
 #include "OD/RenderPipeline/RenderContext.h"
 
 namespace OD{

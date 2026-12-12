@@ -19,6 +19,7 @@
 #include <OD/RenderPipeline/LightComponent.h>
 #include <OD/RenderPipeline/ModelRendererComponent.h>
 #include <OD/Scene/SceneManager.h>
+#include "OD/Scene/SceneManagerRegistration.h"
 
 void GpuAnimatorSample::OnInit(){
     SceneManager::Get().RegisterScript<CameraMovementScript>("CameraMovementScript");

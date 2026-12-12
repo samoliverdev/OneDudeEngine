@@ -16,6 +16,7 @@
 #include <future>
 #include "OD/Core/LiveCommands.h"
 #include "OD/Graphics/ColorReadback.h"
+#include <imgui/imgui.h>
 
 namespace OD{
 

@@ -1,16 +1,16 @@
 #pragma once
-#include "GpuDrivenRenderer.h"
 #include "OD/Defines.h"
 #include "OD/Scene/Scene.h"
 #include "OD/Scene/BaseRenderPipeline.h"
 #include "OD/Graphics/Culling.h"
 #include "OD/Graphics/Graphics.h"
-#include "LightComponent.h"
-#include "EnvironmentComponent.h"
+#include "GpuDrivenRenderer.h"
 #include "RendererList.h"
 #include "RendererFeature.h"
 #include "RenderContext.h"
 #include "CpuOcclusionCulling.h"
+#include "EnvironmentComponent.h"
+#include "PostFX.h"
 
 #define UseAsGlobal 1
 
@@ -18,6 +18,7 @@ namespace OD{
 
 class ComputeShader;
 class Framebuffer;
+struct LightComponent;
 class Mesh;
 class Material;
 class RenderContex;
@@ -117,8 +118,8 @@ public:
     void Render(GpuDrivenRenderer* indirect = nullptr);
     const Ref<Material>& GetDefaultShadowMaterial() const { return shadowPass; }
 
-    Vector2 ReserveDirectionalShadows(LightComponent light, Transform trans);
-    Vector4 ReserveOtherShadows(LightComponent light, Transform trans);
+    Vector2 ReserveDirectionalShadows(const LightComponent& light, const Transform& trans);
+    Vector4 ReserveOtherShadows(const LightComponent& light, const Transform& trans);
     
     //inline Ref<Framebuffer> GetDirectionalShadowAtlas(){ return directionalShadowAtlas; };
     //inline Ref<Framebuffer> GetOtherShadowAtlas(){ return otherShadowAtlas; };
@@ -333,7 +334,7 @@ public:
     //System* Clone(Scene* inScene) const override;
 
     void SetOverrideFrameBuffer(Ref<Framebuffer> out) override;
-    void SetOverrideCamera(Camera* cam, Transform trans) override;
+    void SetOverrideCamera(Camera* cam, const Transform& trans) override;
     const Camera* GetOverrideCamera() const { return overrideCamera; }
     Ref<Framebuffer> FinalColor() override;
 

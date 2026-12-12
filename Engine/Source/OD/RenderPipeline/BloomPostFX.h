@@ -1,6 +1,6 @@
 #pragma once
 #include "RendererFeature.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 
 namespace OD{
     
@@ -24,15 +24,15 @@ public:
 
     template <class Archive>
     void serialize(Archive& ar){
-        ArchiveDump(ar, CEREAL_NVP(enable));
-        ArchiveDump(ar, CEREAL_NVP(maxIterations));
-        ArchiveDump(ar, CEREAL_NVP(downscaleLimit));
-        ArchiveDump(ar, CEREAL_NVP(bicubicUpsampling));
-        ArchiveDump(ar, CEREAL_NVP(threshold));
-        ArchiveDump(ar, CEREAL_NVP(thresholdKnee));
-        ArchiveDump(ar, CEREAL_NVP(intensity));
+        ArchiveDumpNVP(ar, enable);
+        ArchiveDumpNVP(ar, maxIterations);
+        ArchiveDumpNVP(ar, downscaleLimit);
+        ArchiveDumpNVP(ar, bicubicUpsampling);
+        ArchiveDumpNVP(ar, threshold);
+        ArchiveDumpNVP(ar, thresholdKnee);
+        ArchiveDumpNVP(ar, intensity);
 
-        ArchiveDump(ar, CEREAL_NVP(debug));
+        ArchiveDumpNVP(ar, debug);
 
         if(threshold < 0) threshold = 0;
         thresholdKnee = math::clamp<float>(thresholdKnee, 0, 1);

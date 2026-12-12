@@ -1,6 +1,6 @@
 #pragma once
 #include "OD/Defines.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 #include "OD/Core/Color.h"
 #include "OD/Scene/Scene.h"
 #include "OD/Core/ResourceManager.h"
@@ -34,12 +34,12 @@ struct OD_API CanvasComponent{
     void CalculateCanvasScale(float width, float height);
 
     template <class Archive>
-    void serialize(Archive& ar) {
-        ArchiveDump(ar, CEREAL_NVP(referenceResolution));
-        ArchiveDump(ar, CEREAL_NVP(scaleMode));
-        ArchiveDump(ar, CEREAL_NVP(screenMatchMode));
-        ArchiveDump(ar, CEREAL_NVP(matchValue));
-        ArchiveDump(ar, CEREAL_NVP(defaultScale));
+    void serialize(Archive& ar){
+        ArchiveDumpNVP(ar, referenceResolution);
+        ArchiveDumpNVP(ar, scaleMode);
+        ArchiveDumpNVP(ar, screenMatchMode);
+        ArchiveDumpNVP(ar, matchValue);
+        ArchiveDumpNVP(ar, defaultScale);
     }
 };
 
@@ -89,12 +89,12 @@ struct OD_API UIImageComponent{
 
     template <class Archive>
     void serialize(Archive& ar){
-        ArchiveDump(ar, CEREAL_NVP(color));
+        ArchiveDumpNVP(ar, color);
 
         ResourceRefSerialize<Texture2D> texRef(sourceImage);
-        ArchiveDump(ar, CEREAL_NVP(texRef));
+        ArchiveDumpNVP(ar, texRef);
         ResourceRefSerialize<Material> materialRef(material);
-        ArchiveDump(ar, CEREAL_NVP(materialRef));
+        ArchiveDumpNVP(ar, materialRef);
     }
 };
 
@@ -108,14 +108,14 @@ struct OD_API UITextComponent{
 
     template <class Archive>
     void serialize(Archive & ar){
-        ArchiveDump(ar, CEREAL_NVP(text));
-        ArchiveDump(ar, CEREAL_NVP(scale));
-        ArchiveDump(ar, CEREAL_NVP(color));
+        ArchiveDumpNVP(ar, text);
+        ArchiveDumpNVP(ar, scale);
+        ArchiveDumpNVP(ar, color);
 
         ResourceRefSerialize<Font> fontRef(font);
-        ArchiveDump(ar, CEREAL_NVP(fontRef));
+        ArchiveDumpNVP(ar, fontRef);
         ResourceRefSerialize<Material> materialRef(material);
-        ArchiveDump(ar, CEREAL_NVP(materialRef));
+        ArchiveDumpNVP(ar, materialRef);
     }
 };
 

@@ -1,11 +1,12 @@
 #pragma once
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 #include "OD/Core/ImGui.h"
 #include "OD/Core/Color.h"
 #include <entt/entt.hpp>
 #include <map>
 #include <string>
 #include <magic_enum/magic_enum.hpp>
+#include <cereal/cereal.hpp>
 
 namespace OD {
 

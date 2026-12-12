@@ -1,5 +1,6 @@
 #include "OD/pch.h"
 #include "SceneManager.h"
+#include "OD/Scene/SceneManagerRegistration.h"
 #include "Prefab.h"
 #include "EntityHandle.h"
 #include "OD/Core/Application.h"

@@ -2,6 +2,7 @@
 #include "AnimatorHybrid.h"
 #include "OD/Core/Application.h"
 #include "OD/Scene/SceneManager.h"
+#include "OD/Scene/SceneManagerRegistration.h"
 #include <taskflow/taskflow.hpp>
 
 namespace OD{

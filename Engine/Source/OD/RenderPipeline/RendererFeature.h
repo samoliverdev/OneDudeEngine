@@ -1,12 +1,19 @@
 #pragma once
 #include "OD/Defines.h"
-#include "OD/Serialization/SerializationExtra.h"
+#include "OD/Serialization/SerializationBase.h"
 #include "RenderData.h"
 #include "ChunkedVector.h"
 #include <string>
 #include <vector>
 #include <algorithm>
 #include <functional>
+#include <type_traits>
+
+namespace cereal{
+class access;
+class JSONInputArchive;
+class JSONOutputArchive;
+}
 
 namespace OD{
 
@@ -172,40 +179,7 @@ public:
 
     friend class cereal::access;
     template <class Archive>
-    void serialize(Archive& ar){
-        if constexpr(std::is_same_v<Archive, ODOutputArchive>){
-            std::vector<std::string> typeIds;
-            std::vector<Ref<RendererFeature>> _instances;
-
-            for(auto& i: instances){
-                for(auto& j: RendererFeatureGlobal::Get().GetNewRendererFeatureFuncs()){
-                    if(j.second.getType() == i.second.instance->GetTypeId()){
-                        typeIds.push_back(j.first);
-                        _instances.push_back(i.second.instance);
-                        break;
-                    }
-                }
-            }
-
-            ArchiveDumpNVP(ar, typeIds);
-            for(int i = 0; i < typeIds.size(); i++){
-                RendererFeatureGlobal::Get().GetNewRendererFeatureFuncs()[typeIds[i]].save(ar, _instances[i]);
-                //SceneManager::Get().scriptsSerializer[typeIds[i]].scriptSave(ar, _instances[i]);
-            }
-        }
-
-        if constexpr(std::is_same_v<Archive, ODInputArchive>){
-            std::vector<std::string> typeIds;
-            ArchiveDumpNVP(ar, typeIds);
-
-            for(int i = 0; i < typeIds.size(); i++){
-                auto instance = RendererFeatureGlobal::Get().GetNewRendererFeatureFuncs()[typeIds[i]].add(*this);
-                RendererFeatureGlobal::Get().GetNewRendererFeatureFuncs()[typeIds[i]].load(ar, instance);
-                //Script* instance = SceneManager::Get().scriptsSerializer[typeIds[i]].addScript(*this);
-                //SceneManager::Get().scriptsSerializer[typeIds[i]].scriptLoad(ar, instance);
-            }
-        }
-    }
+    void serialize(Archive& ar);
 
     template<typename Func>
     void ForEachFeature(Func&& func) {
@@ -232,8 +206,8 @@ public:
         std::function<void(RendererFeatures& container)> onGui;
         std::function<Ref<RendererFeature>(RendererFeatures& container)> add;
         std::function<void(RendererFeatures& container)> remove;
-        std::function<void(ODOutputArchive& ar, Ref<RendererFeature> instance)> save;
-        std::function<void(ODInputArchive& ar, Ref<RendererFeature> instance)> load;
+        std::function<void(cereal::JSONOutputArchive& ar, Ref<RendererFeature> instance)> save;
+        std::function<void(cereal::JSONInputArchive& ar, Ref<RendererFeature> instance)> load;
         std::function<Type()> getType;
     };
 
@@ -263,13 +237,13 @@ public:
             container.RemoveFeature<T>();
         };
 
-        funcs.save = [](ODOutputArchive& ar, Ref<RendererFeature> instance){
+        funcs.save = [](auto& ar, Ref<RendererFeature> instance){
             T* c = dynamic_cast<T*>(instance.get());
             Assert(c != nullptr);
             ar(*c);
         };
 
-        funcs.load = [](ODInputArchive& ar, Ref<RendererFeature> instance){
+        funcs.load = [](auto& ar, Ref<RendererFeature> instance){
             T* c = dynamic_cast<T*>(instance.get());
             Assert(c != nullptr);
             ar(*c);
@@ -285,5 +259,41 @@ private:
     Data newRendererFeatureFuncs; //TODO: use std::unored_map<typeid, std::function<RendererFeature*()>> to avoid duplicate
     RendererFeatureGlobal(){}
 };
+
+template <class Archive>
+void RendererFeatures::serialize(Archive& ar){
+    if constexpr(std::is_same_v<Archive, cereal::JSONOutputArchive>){
+        std::vector<std::string> typeIds;
+        std::vector<Ref<RendererFeature>> _instances;
+
+        for(auto& i: instances){
+            for(auto& j: RendererFeatureGlobal::Get().GetNewRendererFeatureFuncs()){
+                if(j.second.getType() == i.second.instance->GetTypeId()){
+                    typeIds.push_back(j.first);
+                    _instances.push_back(i.second.instance);
+                    break;
+                }
+            }
+        }
+
+        ArchiveDumpNVP(ar, typeIds);
+        for(int i = 0; i < typeIds.size(); i++){
+            RendererFeatureGlobal::Get().GetNewRendererFeatureFuncs()[typeIds[i]].save(ar, _instances[i]);
+            //SceneManager::Get().scriptsSerializer[typeIds[i]].scriptSave(ar, _instances[i]);
+        }
+    }
+
+    if constexpr(std::is_same_v<Archive, cereal::JSONInputArchive>){
+        std::vector<std::string> typeIds;
+        ArchiveDumpNVP(ar, typeIds);
+
+        for(int i = 0; i < typeIds.size(); i++){
+            auto instance = RendererFeatureGlobal::Get().GetNewRendererFeatureFuncs()[typeIds[i]].add(*this);
+            RendererFeatureGlobal::Get().GetNewRendererFeatureFuncs()[typeIds[i]].load(ar, instance);
+            //Script* instance = SceneManager::Get().scriptsSerializer[typeIds[i]].addScript(*this);
+            //SceneManager::Get().scriptsSerializer[typeIds[i]].scriptLoad(ar, instance);
+        }
+    }
+}
 
 }

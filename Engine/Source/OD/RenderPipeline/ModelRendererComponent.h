@@ -3,7 +3,7 @@
 #include "OD/Defines.h"
 #include "OD/Graphics/Culling.h"
 #include "OD/Graphics/Model.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 #include "OD/Scene/Ecs.h"
 #include "OD/Core/Color.h"
 

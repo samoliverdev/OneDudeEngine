@@ -1,6 +1,5 @@
 #pragma once
 #include "Scripts.h"
-#include "OD/Serialization/Serialization.h"
 #include "SceneManager.h"
 
 namespace OD{
@@ -24,7 +23,7 @@ void ScriptComponent::serialize(Archive& ar){
         }
     }*/
 
-    if constexpr(std::is_same_v<Archive, ODOutputArchive>){
+    if constexpr(std::is_same_v<Archive, cereal::JSONOutputArchive>){
         std::vector<std::string> typeIds;
         std::vector<Script*> _instances;
 
@@ -44,7 +43,7 @@ void ScriptComponent::serialize(Archive& ar){
         }
     }
 
-    if constexpr(std::is_same_v<Archive, ODInputArchive>){
+    if constexpr(std::is_same_v<Archive, cereal::JSONInputArchive>){
         std::vector<std::string> typeIds;
         ArchiveDumpNVP(ar, typeIds);
 

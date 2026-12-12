@@ -8,6 +8,7 @@
 #include "OD/Core/Instrumentor.h"
 #include "OD/Core/GlobalSettings.h"
 #include "OD/Scene/SceneManager.h"
+#include "OD/Scene/SceneManagerRegistration.h"
 #include "OD/Serialization/ImGuiArchive.h"
 #include "OD/Graphics/Graphics.h"
 #include "OD/Graphics/Mesh.h"

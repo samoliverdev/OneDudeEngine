@@ -1,7 +1,7 @@
 #pragma once
 #include "OD/Defines.h"
 #include "OD/Base.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 #include "OD/Core/Color.h"
 #include "OD/Core/ResourceManager.h"
 
@@ -25,15 +25,15 @@ struct OD_API TextRendererComponent{
 
     template <class Archive>
     void serialize(Archive & ar){
-        ArchiveDump(ar, CEREAL_NVP(text));
-        ArchiveDump(ar, CEREAL_NVP(scale));
-        ArchiveDump(ar, CEREAL_NVP(color));
-        ArchiveDump(ar, CEREAL_NVP(is3d));
+        ArchiveDumpNVP(ar, text);
+        ArchiveDumpNVP(ar, scale);
+        ArchiveDumpNVP(ar, color);
+        ArchiveDumpNVP(ar, is3d);
 
         ResourceRefSerialize<Font> fontRef(font);
-        ArchiveDump(ar, CEREAL_NVP(fontRef));
+        ArchiveDumpNVP(ar, fontRef);
         ResourceRefSerialize<Material> materialRef(material);
-        ArchiveDump(ar, CEREAL_NVP(materialRef));
+        ArchiveDumpNVP(ar, materialRef);
     }
 };
 

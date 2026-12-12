@@ -4,6 +4,7 @@
 #include "Ultis/Ultis.h"
 #include <OD/Scene/Scene.h>
 #include <OD/Scene/SceneManager.h>
+#include "OD/Scene/SceneManagerRegistration.h"
 #include <OD/Graphics/Graphics.h>
 #include <OD/Graphics/Cubemap.h>
 #include <OD/Graphics/Material.h>

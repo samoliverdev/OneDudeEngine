@@ -3,7 +3,7 @@
 #include "OD/Core/Color.h"
 #include "OD/Graphics/Texture.h"
 #include "OD/Graphics/Material.h"
-#include "OD/Serialization/SerializationCore.h"
+#include "OD/Serialization/SerializationBase.h"
 
 namespace OD{
 
@@ -20,15 +20,15 @@ struct OD_API SpriteRendererComponent{
 
     template <class Archive>
     void serialize(Archive& ar){
-        ArchiveDump(ar, CEREAL_NVP(color));
-        ArchiveDump(ar, CEREAL_NVP(flipX));
-        ArchiveDump(ar, CEREAL_NVP(flipY));
-        ArchiveDump(ar, CEREAL_NVP(pixelUnitSize));
+        ArchiveDumpNVP(ar, color);
+        ArchiveDumpNVP(ar, flipX);
+        ArchiveDumpNVP(ar, flipY);
+        ArchiveDumpNVP(ar, pixelUnitSize);
 
         ResourceRefSerialize<Texture2D> texRef(sprite);
-        ArchiveDump(ar, CEREAL_NVP(texRef));
+        ArchiveDumpNVP(ar, texRef);
         ResourceRefSerialize<Material> materialRef(material);
-        ArchiveDump(ar, CEREAL_NVP(materialRef));
+        ArchiveDumpNVP(ar, materialRef);
     }
 };
 

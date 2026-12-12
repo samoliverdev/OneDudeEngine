@@ -1,6 +1,7 @@
 #pragma once
 #include <OD/Scene/Scripts.h>
 #include <OD/Platform/Platform.h>
+#include <cereal/cereal.hpp>
 #include <stdlib.h>
 #include <time.h>
 #include <string>

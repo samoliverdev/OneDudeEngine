@@ -5,6 +5,7 @@
 #include "OD/Core/ImGui.h"
 #include "OD/Scene/Scene.h"
 #include "OD/Scene/SceneManager.h"
+#include "OD/Scene/SceneManagerRegistration.h"
 #include "OD/Graphics/Mesh.h"
 #include "OD/RenderPipeline/ModelRendererComponent.h"
 #include <box3d/collision.h>

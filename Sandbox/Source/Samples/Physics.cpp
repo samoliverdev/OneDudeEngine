@@ -8,6 +8,7 @@
 #include <OD/Graphics/Model.h>
 #include <OD/Graphics/Cubemap.h>
 #include <OD/Scene/SceneManager.h>
+#include "OD/Scene/SceneManagerRegistration.h"
 #include <OD/RenderPipeline/EnvironmentComponent.h>
 #include <OD/RenderPipeline/CameraComponent.h>
 #include <OD/RenderPipeline/LightComponent.h>
