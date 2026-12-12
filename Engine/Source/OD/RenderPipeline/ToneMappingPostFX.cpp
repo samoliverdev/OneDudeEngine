@@ -12,6 +12,7 @@ namespace OD{
 ToneMappingFeature::ToneMappingFeature(){
     enable = false;
     event = RenderPassEvent::PostProcess;
+    priority = PassPriorityPost + 100; // Run after HDR post-processing, including bloom.
     copyPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/Blit"));
     toneMappingReinhardPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/ToneMappingReinhardPostFX"));
     toneMappingNeutralPass = ResourceManager::Get().Create<Material>(ResourceManager::Get().LoadByPath<Shader>("Engine/Shaders/ToneMappingNeutralPostFX"));

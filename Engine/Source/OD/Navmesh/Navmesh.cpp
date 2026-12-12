@@ -150,6 +150,7 @@ public:
 			case DU_DRAW_TRIS:   tris.push_back(v); break;
 			case DU_DRAW_LINES:  lines.push_back(v); break;
 			case DU_DRAW_POINTS: points.push_back(v); break;
+			case DU_DRAW_QUADS:  break;
 		}
 		return;
 
@@ -164,6 +165,7 @@ public:
 			case DU_DRAW_TRIS:   tris.push_back(v); break;
 			case DU_DRAW_LINES:  lines.push_back(v); break;
 			case DU_DRAW_POINTS: points.push_back(v); break;
+			case DU_DRAW_QUADS:  break;
 		}
 		return;
 
@@ -178,6 +180,7 @@ public:
 			case DU_DRAW_TRIS:   tris.push_back(v); break;
 			case DU_DRAW_LINES:  lines.push_back(v); break;
 			case DU_DRAW_POINTS: points.push_back(v); break;
+			case DU_DRAW_QUADS:  break;
 		}
 		return;
 
@@ -193,6 +196,7 @@ public:
 			case DU_DRAW_TRIS:   tris.push_back(v); break;
 			case DU_DRAW_LINES:  lines.push_back(v); break;
 			case DU_DRAW_POINTS: points.push_back(v); break;
+			case DU_DRAW_QUADS:  break;
 		}
 		return;
 
@@ -2026,12 +2030,22 @@ bool Navmesh::SamplePosition(Vector3 position, Vector3& outClosestPoint, float m
 }
 
 // Save the navmesh state to a file
+static FILE* OpenNavmeshFile(const char* path, const char* mode){
+#ifdef _MSC_VER
+    FILE* file = nullptr;
+    if(fopen_s(&file, path, mode) != 0) return nullptr;
+    return file;
+#else
+    return fopen(path, mode);
+#endif
+}
+
 bool Navmesh::Save(const std::string& outPath, SaveType type){
 	if(type == SaveType::SettingOnly) return false;
 
 	if(!m_navMesh) return false;
 
-    FILE* fp = fopen(outPath.c_str(), "wb");
+    FILE* fp = OpenNavmeshFile(outPath.c_str(), "wb");
     if(!fp) return false;
 
     // Save navmesh params first
@@ -2056,7 +2070,7 @@ bool Navmesh::Save(const std::string& outPath, SaveType type){
 bool Navmesh::LoadFromFile(const std::string& path){
 	Cleanup(bakeData);
 
-    FILE* fp = fopen(path.c_str(), "rb");
+    FILE* fp = OpenNavmeshFile(path.c_str(), "rb");
     if (!fp) return false;
 
     // Read navmesh params

@@ -91,7 +91,7 @@ void LightComponent::OnGui(Entity& e, Scene& scene){
     auto AddTableRow = [&](const char* label, const char* id, auto&& renderControl) {
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
-        ImGui::Text(label);
+        ImGui::TextUnformatted(label);
         ImGui::TableSetColumnIndex(1);
         ImGui::PushItemWidth(-1);
         renderControl(id);
@@ -178,7 +178,7 @@ void LightComponent::OnGui(Entity& e, Scene& scene){
     auto AddTableRow = [&](const char* label, const char* id, auto&& renderControl) {
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
-        ImGui::Text(label);
+        ImGui::TextUnformatted(label);
         ImGui::TableSetColumnIndex(1);
         ImGui::PushItemWidth(-1);
         renderControl(id);

@@ -480,6 +480,7 @@ std::string DrawTypeToString(Shader::DrawType type){
         case Shader::DrawType::SkinnedDraw2: return "SKINNED2";
         case Shader::DrawType::IndirectSkinned: return "INDIRECTSKINNED";
         case Shader::DrawType::IndirectDraw: return "INDIRECT";
+        case Shader::DrawType::Count: break;
     }
     return "UNKNOWN";
 }

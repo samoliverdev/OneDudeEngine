@@ -153,7 +153,7 @@ void EnvironmentComponent::OnGui(Entity& e, Scene& scene){
     for(auto i: RendererFeatureGlobal::Get().GetNewRendererFeatureFuncs()){
         if(i.second.has(environment.features) == false) continue;
 
-        bool open = ImGui::TreeNodeEx((void*)hasher(i.first.c_str()), treeNodeFlags, i.first.c_str());
+        bool open = ImGui::TreeNodeEx((void*)hasher(i.first.c_str()), treeNodeFlags, "%s", i.first.c_str());
 
         if(ImGui::BeginPopupContextItem()){
             if(ImGui::MenuItem("Remove Feature")){

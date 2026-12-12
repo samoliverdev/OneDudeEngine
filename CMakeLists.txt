@@ -27,10 +27,6 @@ option(OD_ADD_RUNTIME_TO_BIN "ADD_RUNTIME_TO_BIN" ON)
 
 #----------------s------------------
 
-if(MSVC)
-    message(STATUS "----------Using MSVC compiler----------")
-endif()
-
 message(STATUS "#-------------USE_ASSIMP is: ${OD_USE_ASSIMP}")
 
 
@@ -43,21 +39,41 @@ message(STATUS "#-------------USE_ASSIMP is: ${OD_USE_ASSIMP}")
     endif()
 
     #add_compile_options(/O2)
-    add_compile_options(/arch:SSE2)
-    #add_compile_options(/arch:AVX2)
+    # SSE2 is the default on x64; clang-cl rejects an explicit /arch:SSE2.
     #add_compile_options(/Qvec-report:2)
 
-    add_compile_options(/permissive- /Zc:preprocessor /Zc:__cplusplus)
+    add_compile_options("$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/permissive-;/Zc:preprocessor;/Zc:__cplusplus>")
 
     #add_compile_options(/Bt+)# profiling
     #add_compile_options(/d2cgsummary) # profiling 2
 
-    if(OD_USE_SANITIZE_ADDRESS)
+#endif()
+
+project(Engine)
+
+if(MSVC AND NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
+    set(OD_MSVC_STYLE_DRIVER ON)
+else()
+    set(OD_MSVC_STYLE_DRIVER OFF)
+endif()
+
+if(OD_USE_SANITIZE_ADDRESS)
+    if(OD_MSVC_STYLE_DRIVER)
         add_compile_options(/fsanitize=address /Zi)
         add_link_options(/fsanitize=address)
+    else()
+        add_compile_options(-fsanitize=address -g)
+        add_link_options(-fsanitize=address)
     endif()
-    
-#endif()
+endif()
+
+# Keep assertions enabled in Release without changing optimization or other configurations.
+foreach(language IN ITEMS C CXX)
+    set(release_flags "CMAKE_${language}_FLAGS_RELEASE")
+    string(REGEX REPLACE "(^|[ \t])[-/]D[ \t]*NDEBUG(=[^ \t]+)?([ \t]|$)" " "
+        ${release_flags} "${${release_flags}}")
+    string(STRIP "${${release_flags}}" ${release_flags})
+endforeach()
 
 #option(EMSCRIPTEN "EMSCRIPTEN" OFF)
 
@@ -73,13 +89,10 @@ if(EMSCRIPTEN)
     set(OD_SUPPORT_WEBGPU OFF CACHE BOOL "" FORCE)
     add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Wno-nontrivial-memaccess>)
 elseif(WIN32)
-    message("Using WIN32!")
-    #if(MSVC)
-    message("Using MSVC!")
-    add_compile_options(/WX-)
-    add_compile_options(/bigobj)
-    add_compile_options(/MP)
-    #endif()
+    if(OD_MSVC_STYLE_DRIVER)
+        add_compile_options(/WX- /bigobj)
+        add_compile_options($<$<COMPILE_LANG_AND_ID:C,MSVC>:/MP> $<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/MP>)
+    endif()
 elseif(UNIX)
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 endif()
@@ -144,7 +157,9 @@ add_subdirectory(Engine/ThirdParty/lua-5.1.5)
 add_subdirectory(Engine/ThirdParty/sol2) 
 
 if(OD_USE_ASSIMP)
+    set(ASSIMP_WARNINGS_AS_ERRORS OFF CACHE BOOL "Treat Assimp warnings as errors" FORCE)
     add_subdirectory(Engine/ThirdParty/assimp)
+    target_compile_options(assimp PRIVATE "$<$<COMPILE_LANG_AND_ID:CXX,Clang>:-Wno-error=deprecated-copy>")
 endif()
 
 #add_subdirectory(Engine/ThirdParty/soloud)
@@ -154,7 +169,18 @@ add_subdirectory(Engine/ThirdParty/efsw)
 
 #if(OD_PHYSICS_BACKEND STREQUAL "JOLT")
     add_compile_definitions(JPH_DEBUG_RENDERER)
+    # Jolt exports its CPU flags to consumers. Keep the engine's x86 baseline at SSE2.
+    foreach(jolt_feature USE_SSE4_1 USE_SSE4_2 USE_AVX USE_AVX2 USE_AVX512 USE_LZCNT USE_TZCNT USE_F16C USE_FMADD)
+        set(${jolt_feature} OFF CACHE BOOL "Keep Jolt compatible with SSE2 CPUs" FORCE)
+    endforeach()
     add_subdirectory(Engine/ThirdParty/JoltPhysics-5.3.0/Build)
+    # Jolt adds NDEBUG to itself and its consumers. Keep standard Release assertions enabled.
+    foreach(jolt_property IN ITEMS COMPILE_DEFINITIONS INTERFACE_COMPILE_DEFINITIONS)
+        get_property(jolt_definitions TARGET Jolt PROPERTY ${jolt_property})
+        list(TRANSFORM jolt_definitions
+            REPLACE "^\\$<\\$<CONFIG:Release,([^>]+)>:NDEBUG>$" "$<$<CONFIG:\\1>:NDEBUG>")
+        set_property(TARGET Jolt PROPERTY ${jolt_property} "${jolt_definitions}")
+    endforeach()
 #else()
     # Box3D is embedded as a library; do not build its standalone targets.
     set(BOX3D_SAMPLES OFF CACHE BOOL "" FORCE)
@@ -162,6 +188,7 @@ add_subdirectory(Engine/ThirdParty/efsw)
     set(BOX3D_BENCHMARKS OFF CACHE BOOL "" FORCE)
     set(BOX3D_DOCS OFF CACHE BOOL "" FORCE)
     add_subdirectory(Engine/ThirdParty/box3d)
+    target_compile_definitions(box3d PRIVATE "$<$<COMPILE_LANG_AND_ID:C,Clang>:BOX3D_DISABLE_AVX2>")
 #endif()
 
 set(MSDF_ATLAS_BUILD_STANDALONE OFF CACHE BOOL "" FORCE)
@@ -247,8 +274,6 @@ if(OD_ADD_RUNTIME_TO_BIN)
     set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL ${RUN_TREE})
 endif()
 
-project(Engine)
-
 if(WIN32 OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID))
     add_executable(onedude Tools/onedude.cpp)
     target_include_directories(onedude PRIVATE Engine/Source)
@@ -289,11 +314,20 @@ set(ENGINE_SOURCE_FILES ${ENGINE_SOURCE_FILES}
 
 set(ENGINE_SOURCE_FILES ${ENGINE_SOURCE_FILES} Engine/ThirdParty/vk-bootstrap/VkBootstrap.cpp)
 set(ENGINE_SOURCE_FILES ${ENGINE_SOURCE_FILES} Engine/ThirdParty/vk_mem_alloc.cpp)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    set_property(SOURCE Engine/ThirdParty/vk_mem_alloc.cpp APPEND PROPERTY
+        COMPILE_OPTIONS -Wno-nullability-completeness)
+endif()
 
 if(OD_SUPPORT_OPENGL)
-set(ENGINE_SOURCE_FILES ${ENGINE_SOURCE_FILES}
-    Engine/ThirdParty/imgui/backends/imgui_impl_opengl3.cpp
-)
+    list(APPEND ENGINE_SOURCE_FILES Engine/ThirdParty/imgui/backends/imgui_impl_opengl3.cpp)
+    if(WIN32)
+        # The engine PCH already contains CRT declarations with deprecation attributes.
+        set_source_files_properties(Engine/ThirdParty/imgui/backends/imgui_impl_opengl3.cpp
+            PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+        set_property(SOURCE Engine/ThirdParty/imgui/backends/imgui_impl_opengl3.cpp APPEND PROPERTY
+            COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS)
+    endif()
 endif()
 if(OD_SUPPORT_WEBGPU)
 set(ENGINE_SOURCE_FILES ${ENGINE_SOURCE_FILES}
@@ -317,7 +351,10 @@ target_precompile_headers(Engine
     PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/Engine/Source/OD/pch.h>
     #PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/Engine/Source/OD/GlmPch.h>
 ) #INTERFACE
+# The vendored MSVC path mixes SSE4.1 and SSE2 in one file. Clang rejects
+# those intrinsics at the SSE2 baseline; the engine has a software fallback.
 if(NOT EMSCRIPTEN AND NOT ANDROID AND CMAKE_SIZEOF_VOID_P EQUAL 8
+   AND NOT (WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
    AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64|X86_64)$"
    AND NOT CMAKE_GENERATOR_PLATFORM MATCHES "^[Aa][Rr][Mm]"
    AND NOT CMAKE_OSX_ARCHITECTURES MATCHES "arm64"

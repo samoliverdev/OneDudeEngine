@@ -30,7 +30,7 @@ void ScriptComponent::OnGui(Entity& e, Scene& scene){
     for(auto i: SceneManager::Get().scriptsSerializer){
         if(i.second.hasComponent(e, scene) == false) continue;
 
-        bool open = ImGui::TreeNodeEx((void*)hasher(i.first.c_str()), treeNodeFlags, i.first.c_str());
+        bool open = ImGui::TreeNodeEx((void*)hasher(i.first.c_str()), treeNodeFlags, "%s", i.first.c_str());
 
         if(ImGui::BeginPopupContextItem()){
             if(ImGui::MenuItem("Remove Component")){

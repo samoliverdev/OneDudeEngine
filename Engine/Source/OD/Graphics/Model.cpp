@@ -7,7 +7,7 @@
 #include "Material.h"
 #include "Framebuffer.h"
 #include "OD/Loader/AssimpLoader.h"
-#include "OD/Loader/GltfLoader2.h"
+#include "OD/Loader/GLTFLoader2.h"
 #include "OD/Loader/ObjLoader.h"
 #include "OD/Core/ImGui.h"
 #include "OD/Serialization/SerializationExtra.h"

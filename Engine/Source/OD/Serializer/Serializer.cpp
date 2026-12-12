@@ -1,7 +1,5 @@
-#include "OD/pch.h"
 #include "Serializer.h"
 
-#include <cereal/archives/json.hpp>
 #include <cereal/archives/binary.hpp>
 #include <cereal/types/string.hpp>
 #include <cereal/types/vector.hpp>
@@ -11,12 +9,10 @@
 #include <limits>
 #include <charconv>
 #include <cmath>
-#include <cstdlib>
-#include <iomanip>
-#include <sstream>
+#include <algorithm>
+#include <string_view>
 #include <iterator>
 #include <cstring>
-#include <cerrno>
 
 namespace OD{
 
@@ -306,7 +302,7 @@ void Serializer::Load(std::istream& stream, Format format) {
 }*/
 
 namespace {
-    enum class Kind : std::uint8_t { Object, Array, Bool, Signed, Unsigned, Floating, String };
+    enum class Kind : std::uint8_t { Object, Array, Bool, Signed, Unsigned, Floating, String, FixedArray };
     
     struct Node {
         std::string name;
@@ -326,13 +322,26 @@ namespace {
         }
     };
     
-    struct Frame { Node* node; std::size_t next = 0; };
+    struct Frame { Node* node; std::size_t next = 0; std::size_t unnamed = 0; };
 
     void check_kind(const Node& node, Kind expected) {
-        if (node.kind != static_cast<std::uint8_t>(expected) &&
-            !((expected == Kind::Signed || expected == Kind::Unsigned) &&
-            (node.kind == static_cast<std::uint8_t>(Kind::Signed) || node.kind == static_cast<std::uint8_t>(Kind::Unsigned))))
-            throw std::runtime_error("Serialized field has an unexpected type: " + node.name);
+        const auto actual = static_cast<Kind>(node.kind);
+        if(actual == expected) return;
+        const bool integer = actual == Kind::Signed || actual == Kind::Unsigned;
+        if(integer && (expected == Kind::Signed || expected == Kind::Unsigned || expected == Kind::Floating))
+            return;
+        // Fixed arrays used JSON lists before cereal compatibility was added.
+        if(expected == Kind::FixedArray && (actual == Kind::Object || actual == Kind::Array))
+            return;
+        throw std::runtime_error("Serialized field has an unexpected type: " + node.name);
+    }
+
+    double read_floating(const Node& node) {
+        switch(static_cast<Kind>(node.kind)) {
+        case Kind::Signed: return static_cast<double>(node.signed_number);
+        case Kind::Unsigned: return static_cast<double>(node.unsigned_number);
+        default: return node.floating_number;
+        }
     }
 }
 
@@ -361,8 +370,9 @@ namespace {
         auto indent = [&](int d) { for (int i = 0; i < d * 2; ++i) out.put(' '); };
         switch (static_cast<Kind>(n.kind)) {
         case Kind::Object:
+        case Kind::FixedArray:
         case Kind::Array: {
-            bool object = static_cast<Kind>(n.kind) == Kind::Object;
+            bool object = static_cast<Kind>(n.kind) != Kind::Array;
             out << (object ? '{' : '[');
             for (std::size_t i = 0; i < n.children.size(); ++i) {
                 out << '\n'; indent(depth + 1);
@@ -376,15 +386,18 @@ namespace {
             return;
         }
         case Kind::Bool: out << (n.boolean ? "true" : "false"); return;
-        case Kind::Signed: out << n.signed_number; return;
-        case Kind::Unsigned: out << n.unsigned_number; return;
+        case Kind::Signed: out << std::to_string(n.signed_number); return;
+        case Kind::Unsigned: out << std::to_string(n.unsigned_number); return;
         case Kind::Floating: {
-            if (!std::isfinite(n.floating_number)) throw std::runtime_error("JSON cannot represent non-finite floats");
-            std::ostringstream temp;
-            temp << std::setprecision(std::numeric_limits<double>::max_digits10) << n.floating_number;
-            std::string num = temp.str();
-            if (num.find_first_of(".eE") == std::string::npos) num += ".0";
-            out << num;
+            const double value = n.floating_number;
+            if(std::isnan(value)) { out << "NaN"; return; }
+            if(std::isinf(value)) { out << (value < 0 ? "-Infinity" : "Infinity"); return; }
+            char buffer[64];
+            const auto result = std::to_chars(buffer, buffer + sizeof(buffer), value, std::chars_format::general);
+            if(result.ec != std::errc{}) throw std::runtime_error("Could not format JSON floating number");
+            const std::string_view number(buffer, result.ptr - buffer);
+            out << number;
+            if(number.find_first_of(".eE") == std::string_view::npos) out << ".0";
             return;
         }
         case Kind::String: write_escaped(out, n.text); return;
@@ -453,6 +466,16 @@ namespace {
             if(c=='"'){n.kind=static_cast<std::uint8_t>(Kind::String);n.text=string();return n;}
             if(data.compare(p,4,"true")==0){p+=4;n.kind=static_cast<std::uint8_t>(Kind::Bool);n.boolean=true;return n;}
             if(data.compare(p,5,"false")==0){p+=5;n.kind=static_cast<std::uint8_t>(Kind::Bool);return n;}
+            // RapidJSON's default cereal configuration accepts these extensions.
+            for(const std::string_view token : {"NaN", "Infinity", "-Infinity", "Inf", "-Inf"}) {
+                if(data.compare(p, token.size(), token) != 0) continue;
+                p += token.size();
+                n.kind = static_cast<std::uint8_t>(Kind::Floating);
+                if(token == "NaN") n.floating_number = std::numeric_limits<double>::quiet_NaN();
+                else n.floating_number = token.front() == '-' ? -std::numeric_limits<double>::infinity()
+                                                               : std::numeric_limits<double>::infinity();
+                return n;
+            }
             if(c=='-'||(c>='0'&&c<='9')) {
                 std::size_t start=p;
                 if(data[p]=='-')++p;
@@ -463,8 +486,12 @@ namespace {
                 if(p<data.size()&&data[p]=='.'){floating=true;++p;if(p==data.size()||data[p]<'0'||data[p]>'9')throw std::runtime_error("Invalid fraction");while(p<data.size()&&data[p]>='0'&&data[p]<='9')++p;}
                 if(p<data.size()&&(data[p]=='e'||data[p]=='E')){floating=true;++p;if(p<data.size()&&(data[p]=='+'||data[p]=='-'))++p;if(p==data.size()||data[p]<'0'||data[p]>'9')throw std::runtime_error("Invalid exponent");while(p<data.size()&&data[p]>='0'&&data[p]<='9')++p;}
                 std::string tok=data.substr(start,p-start);
-                if(floating){n.kind=static_cast<std::uint8_t>(Kind::Floating); char* end=nullptr; errno=0;n.floating_number=std::strtod(tok.c_str(),&end);if(errno==ERANGE||end!=tok.c_str()+tok.size()||!std::isfinite(n.floating_number))throw std::runtime_error("Invalid JSON floating number");}
-                else if(tok[0]=='-'){n.kind=static_cast<std::uint8_t>(Kind::Signed);auto res=std::from_chars(tok.data(),tok.data()+tok.size(),n.signed_number);if(res.ec!=std::errc{})throw std::runtime_error("Signed integer overflow");}
+                if(floating) {
+                    n.kind = static_cast<std::uint8_t>(Kind::Floating);
+                    const auto result = std::from_chars(tok.data(), tok.data() + tok.size(), n.floating_number);
+                    if(result.ec != std::errc{} || result.ptr != tok.data() + tok.size())
+                        throw std::runtime_error("Invalid JSON floating number");
+                } else if(tok[0]=='-'){n.kind=static_cast<std::uint8_t>(Kind::Signed);auto res=std::from_chars(tok.data(),tok.data()+tok.size(),n.signed_number);if(res.ec!=std::errc{})throw std::runtime_error("Signed integer overflow");}
                 else {n.kind=static_cast<std::uint8_t>(Kind::Unsigned);auto res=std::from_chars(tok.data(),tok.data()+tok.size(),n.unsigned_number);if(res.ec!=std::errc{})throw std::runtime_error("Unsigned integer overflow");}
                 return n;
             }
@@ -487,26 +514,28 @@ struct Serializer::Impl {
     Node& fetch(const char* name, Kind kind) {
         auto& frame = stack.back();
         Node* parent = frame.node;
+        const bool array = parent->kind == static_cast<std::uint8_t>(Kind::Array);
         if (mode == Mode::Write) {
             parent->children.emplace_back();
             Node& result = parent->children.back();
-            result.name = name;
+            if(!array)
+                result.name = name ? std::string(name) : "value" + std::to_string(frame.unnamed++);
             result.kind = static_cast<std::uint8_t>(kind);
             return result;
         }
-        Node* result = nullptr;
-        if (parent->kind == static_cast<std::uint8_t>(Kind::Array)) {
-            if (frame.next >= parent->children.size()) throw std::runtime_error("Array exhausted");
-            result = &parent->children[frame.next++];
-        } else {
-            // Named lookup makes reading independent of field order.
-            for (Node& child : parent->children) {
-                if (child.name == name) { result = &child; break; }
-            }
-            if (!result) throw std::runtime_error(std::string("Missing field: ") + name);
+        auto& children = parent->children;
+        std::size_t index = frame.next;
+        if(!array && name && (index >= children.size() || children[index].name != name)) {
+            const auto match = std::find_if(children.begin(), children.end(),
+                [name](const Node& child) { return child.name == name; });
+            if(match == children.end()) throw std::runtime_error(std::string("Missing field: ") + name);
+            index = static_cast<std::size_t>(match - children.begin());
         }
-        check_kind(*result, kind);
-        return *result;
+        if(index >= children.size()) throw std::runtime_error("No more serialized fields");
+        Node& result = children[index];
+        check_kind(result, kind);
+        frame.next = index + 1;
+        return result;
     }
 };
 
@@ -517,6 +546,7 @@ void write_binary_node(cereal::BinaryOutputArchive& ar, const Node& node) {
     case Kind::Object:
         for (const Node& child : node.children) write_binary_node(ar, child);
         return;
+    case Kind::FixedArray:
     case Kind::Array: {
         const auto count = static_cast<std::uint64_t>(node.children.size());
         ar(count);
@@ -565,7 +595,7 @@ void Serializer::BeginObject(const char* name) {
     impl_->stack.push_back({&node, 0});
 }
 
-std::size_t Serializer::BeginArray(const char* name, std::size_t count) {
+std::size_t Serializer::BeginArray(const char* name, std::size_t count, bool fixed) {
     if (impl_->binary_reader) {
         std::uint64_t size = 0;
         (*impl_->binary_reader)(size);
@@ -573,7 +603,7 @@ std::size_t Serializer::BeginArray(const char* name, std::size_t count) {
             throw std::runtime_error("Binary array size overflow");
         return static_cast<std::size_t>(size);
     }
-    Node& node = impl_->fetch(name, Kind::Array);
+    Node& node = impl_->fetch(name, fixed ? Kind::FixedArray : Kind::Array);
     impl_->stack.push_back({&node, 0});
     return IsReading() ? node.children.size() : count;
 }
@@ -595,13 +625,13 @@ void Serializer::Field(const char* name, std::string& value) {
 void Serializer::Field(const char* name, float& value) {
     if (impl_->binary_reader) { (*impl_->binary_reader)(value); return; }
     Node& n = impl_->fetch(name, Kind::Floating);
-    if (IsWriting()) { n.width = sizeof(value); n.floating_number = value; } else value = static_cast<float>(n.floating_number);
+    if (IsWriting()) { n.width = sizeof(value); n.floating_number = value; } else value = static_cast<float>(read_floating(n));
 }
 
 void Serializer::Field(const char* name, double& value) {
     if (impl_->binary_reader) { (*impl_->binary_reader)(value); return; }
     Node& n = impl_->fetch(name, Kind::Floating);
-    if (IsWriting()) { n.width = sizeof(value); n.floating_number = value; } else value = n.floating_number;
+    if (IsWriting()) { n.width = sizeof(value); n.floating_number = value; } else value = read_floating(n);
 }
 
 #define SIGNED_FIELD(Type) \
@@ -659,7 +689,10 @@ void Serializer::Save(std::ostream& stream, Format format) const {
 void Serializer::Load(std::istream& stream, Format format) {
     if (IsWriting()) throw std::logic_error("Cannot load in write mode");
     if (format == Format::Json) {
-        impl_->root = JsonParser(stream).root();
+        Node root = JsonParser(stream).root();
+        check_kind(root, Kind::Object);
+        impl_->root = std::move(root);
+        impl_->binary_reader.reset();
     } else {
         char magic[4]{};
         stream.read(magic, 4);

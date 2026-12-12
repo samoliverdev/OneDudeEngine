@@ -8,12 +8,13 @@
 
 namespace OD{
 
-void GpuAnimator::Play(Clip* inClip, unsigned int animationTextureWidth){
+void GpuAnimator::Play(Clip* inClip, unsigned int animationTextureWidth, unsigned int atlasSlot){
+    outgoing = nullptr;
+    slot = atlasSlot;
     clip = inClip;
     textureWidth = animationTextureWidth;
     clipName = clip != nullptr ? clip->GetName() : std::string{};
     currentTime = clip != nullptr ? clip->GetStartTime() : 0.0f;
-    UpdateFrameData();
 }
 
 void GpuAnimator::BindClip(Clip* inClip){
@@ -22,13 +23,11 @@ void GpuAnimator::BindClip(Clip* inClip){
     if(textureWidth < 2) textureWidth = 512;
     if(clipName.empty()) clipName = clip->GetName();
     currentTime = AdjustTime(currentTime, clip->GetStartTime(), clip->GetEndTime(), clip->GetLooping());
-    UpdateFrameData();
 }
 
 void GpuAnimator::SetTime(float time){
     if(clip == nullptr) return;
     currentTime = AdjustTime(time, clip->GetStartTime(), clip->GetEndTime(), clip->GetLooping());
-    UpdateFrameData();
 }
 
 float GpuAnimator::AdjustTime(float time, float start, float end, bool looping){
@@ -47,27 +46,49 @@ void GpuAnimator::Update(float deltaTime){
     const float start = clip->GetStartTime();
     const float end = clip->GetEndTime();
     currentTime = AdjustTime(currentTime + deltaTime, start, end, clip->GetLooping());
-    UpdateFrameData();
+    if(outgoing){
+        outgoingTime = AdjustTime(outgoingTime + deltaTime, outgoing->GetStartTime(),
+            outgoing->GetEndTime(), outgoing->GetLooping());
+        fadeWeight = std::clamp(fadeWeight + deltaTime * fadeRate, 0.0f, 1.0f);
+        if(fadeWeight >= 1.0f) outgoing = nullptr;
+    }
 }
 
-void GpuAnimator::UpdateFrameData(){
-    if(clip == nullptr || textureWidth < 2 || clip->GetDuration() <= 0.0f){
-        currentFrame = nextFrame = 0;
-        frameBlend = 0.0f;
+void GpuAnimator::CrossFade(Clip* target, float seconds, unsigned int atlasSlot){
+    if(!clip || !target || seconds <= 0.0f){
+        Play(target, textureWidth, atlasSlot);
         return;
     }
+    if(target == clip && atlasSlot == slot) return;
 
-    const float start = clip->GetStartTime();
-    const float duration = clip->GetDuration();
-    const float normalizedTime = std::clamp((currentTime - start) / duration, 0.0f, 1.0f);
-    const float frame = normalizedTime * float(textureWidth - 1);
-    currentFrame = static_cast<unsigned int>(frame);
-    nextFrame = std::min(currentFrame + 1, textureWidth - 1);
-    frameBlend = frame - float(currentFrame);
+    // Reverse an interrupted transition without restarting either clock.
+    const bool reverse = outgoing == target && outgoingSlot == atlasSlot;
+    const float start = reverse ? outgoingTime : target->GetStartTime();
+    fadeWeight = reverse ? 1.0f - fadeWeight : 0.0f;
+    fadeRate = 1.0f / seconds;
+    outgoing = clip;
+    outgoingSlot = slot;
+    outgoingTime = currentTime;
+    clip = target;
+    slot = atlasSlot;
+    clipName = clip->GetName();
+    currentTime = start;
+    if(fadeWeight >= 1.0f) outgoing = nullptr;
+}
+
+unsigned int GpuAnimator::Frame(Clip& animation, float time) const{
+    const float duration = animation.GetDuration();
+    if(duration <= 0.0f) return 0;
+    const float t = std::clamp((time - animation.GetStartTime()) / duration, 0.0f, 1.0f);
+    return static_cast<unsigned int>(t * float(textureWidth - 1) + 0.5f);
 }
 
 Vector4 GpuAnimator::GetPerInstanceData() const{
-    return Vector4(float(currentFrame), float(nextFrame), frameBlend, 0.0f);
+    if(!clip || textureWidth < 2) return Vector4(0.0f);
+    const float frame = float(slot * textureWidth + Frame(*clip, currentTime));
+    if(!outgoing) return Vector4(frame, frame, 0.0f, 0.0f);
+    const float source = float(outgoingSlot * textureWidth + Frame(*outgoing, outgoingTime));
+    return Vector4(source, frame, fadeWeight, 0.0f);
 }
 
 GpuAnimatorSystem::GpuAnimatorSystem(){

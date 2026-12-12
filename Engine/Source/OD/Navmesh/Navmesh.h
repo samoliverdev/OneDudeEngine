@@ -165,10 +165,9 @@ struct OD_API NavMeshPath{
 
 class OD_API Navmesh: public Resource{
 	friend class NavmeshSystem;
+	struct BakeData;
 public:
 	DrawMode m_drawMode = DRAWMODE_NAVMESH;
-
-	struct BakeData;
 
 	~Navmesh();
 

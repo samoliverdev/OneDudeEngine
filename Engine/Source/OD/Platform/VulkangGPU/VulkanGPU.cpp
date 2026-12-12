@@ -27,7 +27,7 @@
 #include <numeric>
 
 //#define VMA_IMPLEMENTATION
-#include <vk_mem_alloc.h>
+#include "VulkanMemoryAllocator.h"
 
 #define VK_CHECK(x)                                                 \
 	do                                                              \
@@ -302,7 +302,7 @@ EShLanguage ToGlslangStage(VkShaderStageFlagBits stage){
         case VK_SHADER_STAGE_GEOMETRY_BIT: return EShLangGeometry;
         case VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT: return EShLangTessControl;
         case VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT: return EShLangTessEvaluation;
-        //default: throw std::runtime_error("Unsupported Vulkan shader stage");
+        default: break;
     }
 
     Assert(false);
@@ -495,6 +495,9 @@ VkDescriptorType GetVulkanDescriptorType(BindingType type){
         case BindingType::Texture2D: return VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
         case BindingType::Texture2DArray: return VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
         case BindingType::TextureCube: return VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        case BindingType::StorageBuffer:
+        case BindingType::TextureCubeArray:
+            break;
     }
     Assert(false);
     return VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
@@ -2895,6 +2898,8 @@ void VulkanGPUDevice::ExecuteRenderCommand(RenderFrame& frame, const CommandBuff
     const auto swapchainImageIndex = renderState.swapchainImageIndex;
     if(skipNextEndFramebuffer && type != CommandBuffer::Type::EndFramebuffer) return;
     switch(type){
+        // Bind groups are created by ResourceCommands.
+        case CommandBuffer::Type::CreateBindGroup: break;
         case CommandBuffer::Type::Clear:{
             const auto& command = OD_GFX_COMMAND_FIELD(CommandBuffer, renderCmd, clear);
             std::vector<VkClearAttachment> clearAttachments;

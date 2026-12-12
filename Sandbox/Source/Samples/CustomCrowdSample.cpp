@@ -86,12 +86,8 @@ struct CustomCrowdSample::Simulation {
     Ref<Scene> scene;
     Ref<Navmesh> mesh;
     bool previousRuntimeGizmos = false;
-    struct Animation {
-        Ref<AnimatorHybridClip> clip;
-        Ref<Material> material;
-    };
-    Animation idle;
-    Animation walk;
+    Ref<AnimatorHybridClip> idle;
+    Ref<AnimatorHybridClip> walk;
     std::vector<Agent> agents;
     tf::Executor executor;
     bool push = false;
@@ -167,26 +163,18 @@ void CustomCrowdSample::OnInit(){
         return;
     }
 
-    auto bakeAnimation = [&](const auto& clip, Simulation::Animation& animation){
-        const auto texture = GpuAnimationBaker::Bake(model->skeleton, *clip);
-        const auto matrices = GpuAnimationBaker::BakeSkinMatrices(model->skeleton, *clip);
-        if(!texture || !matrices) return false;
-        animation.clip = CreateRef<AnimatorHybridClip>(clip);
-        animation.material = ResourceManager::Get().Create<Material>(*model->materials.front());
-        auto& material = *animation.material;
-        material.SetShader(shader);
-        material.SetTexture("animTex", texture);
-        material.SetTexture("skinMatrixTex", matrices);
-        material.SetMatrix4("invBindPose", model->skeleton.GetInvBindPose().data(),
-            static_cast<int>(model->skeleton.GetInvBindPose().size()));
-        material.SetEnableInstancing(true);
-        material.EnableKeyword("HybridBakedMatrices");
-        return true;
-    };
-    if(!bakeAnimation(idleClip, simulation->idle) || !bakeAnimation(walkClip, simulation->walk)){
+    const auto matrices = GpuAnimationBaker::BakeSkinMatrixAtlas(model->skeleton, {idleClip.get(), walkClip.get()});
+    if(!matrices){
         LogError("CustomCrowdSample could not bake Idle and Walk");
         return;
     }
+    simulation->idle = CreateRef<AnimatorHybridClip>(idleClip, 0);
+    simulation->walk = CreateRef<AnimatorHybridClip>(walkClip, 1);
+    auto animationMaterial = ResourceManager::Get().Create<Material>(*model->materials.front());
+    animationMaterial->SetShader(shader);
+    animationMaterial->SetTexture("skinMatrixTex", matrices);
+    animationMaterial->SetEnableInstancing(true);
+    animationMaterial->EnableKeyword("HybridBakedMatrices");
 
     Ref<Model> floorModel = ResourceManager::Get().LoadByPath<Model>("Sandbox/Models/plane.glb");
     if(floorModel){
@@ -239,7 +227,7 @@ void CustomCrowdSample::OnInit(){
             renderer.SetModel(model);
             renderer.useCustomData = true;
             for(Ref<Material>& materialOverride: renderer.GetMaterialsOverride()){
-                materialOverride = simulation->idle.material;
+                materialOverride = animationMaterial;
             }
 
             auto& cpuRenderer = scene->AddComponent<SkinnedModelRendererComponent>(actor);
@@ -247,11 +235,11 @@ void CustomCrowdSample::OnInit(){
             cpuRenderer.draw = false;
             cpuRenderer.useSkinnedData = true;
             for(Ref<Material>& materialOverride: cpuRenderer.GetMaterialsOverride()){
-                materialOverride = simulation->idle.material;
+                materialOverride = animationMaterial;
             }
 
             auto& animator = scene->AddComponent<AnimatorHybrid>(actor);
-            animator.Play(simulation->idle.clip);
+            animator.Play(simulation->idle);
             const float phase = float(rand()) / float(RAND_MAX);
             animator.SetTime(idleClip->GetStartTime() + phase * idleClip->GetDuration());
         }
@@ -450,9 +438,7 @@ void CustomCrowdSample::OnUpdate(float deltaTime){
         if(walking != agent.playingWalk){
             agent.playingWalk = walking;
             const auto& animation = walking ? sim.walk : sim.idle;
-            sim.scene->GetComponent<AnimatorHybrid>(agent.entity).Play(animation.clip);
-            auto& materials = sim.scene->GetComponent<ModelRendererComponent>(agent.entity).GetMaterialsOverride();
-            std::fill(materials.begin(), materials.end(), animation.material);
+            sim.scene->GetComponent<AnimatorHybrid>(agent.entity).CrossFade(animation, 0.2f);
         }
         auto& transform = sim.scene->GetComponent<TransformComponent>(agent.entity);
         transform.Position(glm::mix(agent.previousPosition, agent.position, alpha));

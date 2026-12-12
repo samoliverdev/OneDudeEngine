@@ -878,20 +878,16 @@ struct PhysicsWorld{
     std::unordered_map<Entity, std::unique_ptr<VehiclePhysicData>> vehicles;
 	//MyGroupFilter groupFilter;
 	JPH::Ref<MyGroupFilter> groupFilter;
-	MyContactListener* contactListener;
+	MyContactListener* contactListener = nullptr;
 
-    TempAllocatorImpl* tempAllocator;
+    TempAllocatorImpl* tempAllocator = nullptr;
     JobSystemThreadPool jobSystem;
 	//JobSystemSingleThreaded jobSystem = JobSystemSingleThreaded(cMaxPhysicsJobs);
 
 	MyDebugRenderer* renderer = nullptr;
 	PhysicsSystem* system = nullptr;
 
-    ~PhysicsWorld(){
-		delete contactListener;
-		//delete renderer;
-        delete tempAllocator;
-    }
+    ~PhysicsWorld();
 };
 
 // An example contact listener
@@ -1053,6 +1049,11 @@ public:
 		}
 	}
 };
+
+PhysicsWorld::~PhysicsWorld(){
+    delete contactListener;
+    delete tempAllocator;
+}
 
 class PhysicObject{
 public:
@@ -4450,7 +4451,7 @@ void PhysicsSystem::FixedPhysicsUpdate(Scene& inscene){
 	};
 
 	for(auto [entity, skinned, ragdoll, trans, info]: ragdollModelView.each()){
-		scene->GetTaskflow().emplace([entity, &skinned, &ragdoll, &trans, &info, &bodyInterface, this](){
+		scene->GetTaskflow().emplace([entity = entity, &skinned = skinned, &ragdoll = ragdoll, &trans = trans, &info = info, &bodyInterface, this](){
 
         UpdateHipsMotor(ragdoll, skinned, trans, bodyInterface);
         Pose& targetPose = skinned.finalPose;
@@ -5172,7 +5173,7 @@ void PhysicsSystem::_PostPhysicsUpdate(bool onlyPostSync, bool canInterpolate){
 			}
 		
 			if(ragdoll.type != RagdollComponent::Type::Dynamic && skinned.finalPose.Size() > 0 && ragdoll.type != RagdollComponent::Type::Disable){
-				scene->GetTaskflow().emplace([&](){
+				scene->GetTaskflow().emplace([&skinned = skinned, &ragdoll = ragdoll, &trans = trans, &bodyInterface, &SyncPoseToRagdoll](){
 					SyncPoseToRagdoll(skinned, ragdoll, trans, bodyInterface);
 				});
 			}

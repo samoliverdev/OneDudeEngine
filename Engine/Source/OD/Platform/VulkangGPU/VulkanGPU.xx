@@ -15,7 +15,7 @@
 #include <vector>
 #include <stdexcept>
 
-#include <vk_mem_alloc.h>
+#include "VulkanMemoryAllocator.h"
 
 #define VK_CHECK(x)                                                 \
 	do                                                              \

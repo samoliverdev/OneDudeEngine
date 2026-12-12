@@ -411,11 +411,8 @@ template<class T>
 bool ResourceManager::HasByPath(const std::string& path) const {
     static_assert(std::is_base_of_v<Resource, T>, "T must derive from Asset");
 
-    Type type = GetType<T>();
-    auto& dbs = GetDB(type); 
-
-    auto itDB = dbs.find(type);
-    if(itDB == dbs.end()) return false;
+    const auto itDB = data.find(GetType<T>());
+    if(itDB == data.end()) return false;
 
     const auto& db = itDB->second;
 

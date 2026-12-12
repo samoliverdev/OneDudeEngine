@@ -86,6 +86,17 @@ Gfx::FramebufferTextureFormat GetColorFormat(OD::FramebufferTextureFormat format
 
         case OD::FramebufferTextureFormat::RGBA8: return Gfx::FramebufferTextureFormat::RGBA8;
         case OD::FramebufferTextureFormat::RGBA16F: return Gfx::FramebufferTextureFormat::RGBA16F;
+
+        case OD::FramebufferTextureFormat::None:
+        case OD::FramebufferTextureFormat::RGB32F:
+        case OD::FramebufferTextureFormat::RGBA32F:
+        case OD::FramebufferTextureFormat::DEPTH24_STENCIL8:
+        case OD::FramebufferTextureFormat::DEPTH32F_STENCIL8:
+        case OD::FramebufferTextureFormat::DEPTH_COMPONENT16:
+        case OD::FramebufferTextureFormat::DEPTH_COMPONENT24:
+        case OD::FramebufferTextureFormat::DEPTH_COMPONENT32:
+        case OD::FramebufferTextureFormat::DEPTH_COMPONENT32F:
+            break;
     }
 
     Assert(false);
@@ -100,6 +111,17 @@ Gfx::FramebufferDepthTextureFormat GetDepthFormat(OD::FramebufferTextureFormat f
         case OD::FramebufferTextureFormat::DEPTH_COMPONENT24: return Gfx::FramebufferDepthTextureFormat::DEPTH_COMPONENT24;
         case OD::FramebufferTextureFormat::DEPTH_COMPONENT32: return Gfx::FramebufferDepthTextureFormat::DEPTH_COMPONENT32;
         case OD::FramebufferTextureFormat::DEPTH_COMPONENT32F: return Gfx::FramebufferDepthTextureFormat::DEPTH_COMPONENT32F;
+
+        case OD::FramebufferTextureFormat::None:
+        case OD::FramebufferTextureFormat::RGB:
+        case OD::FramebufferTextureFormat::RGBA8:
+        case OD::FramebufferTextureFormat::RGB11B10F:
+        case OD::FramebufferTextureFormat::RGB16F:
+        case OD::FramebufferTextureFormat::RGBA16F:
+        case OD::FramebufferTextureFormat::RGB32F:
+        case OD::FramebufferTextureFormat::RGBA32F:
+        case OD::FramebufferTextureFormat::RED_INTEGER:
+            break;
     }
 
     Assert(false);

@@ -120,7 +120,7 @@ public:
         ArchiveDumpNVP(ar, indices);
         ArchiveDumpNVP(ar, drawMode);
 
-        if constexpr (Archive::is_loading()){
+        if constexpr (Archive::is_loading::value){
             Submit();
         }
     }

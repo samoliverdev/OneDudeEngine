@@ -57,7 +57,7 @@ void DrawComponent(Entity e, const char* name){
         bool removeComponent = false;
 
         //ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4, 4));
-        bool open = ImGui::TreeNodeEx((void*)typeid(T).hash_code(), treeNodeFlags, name);
+        bool open = ImGui::TreeNodeEx((void*)typeid(T).hash_code(), treeNodeFlags, "%s", name);
         //ImGui::SameLine(ImGui::GetWindowWidth() - 25.0f);
         //if(ImGui::Button("+", ImVec2(20, 20))){
         //    ImGui::OpenPopup("ComponentSettings");
@@ -98,7 +98,7 @@ void DrawComponent(Entity e, Scene& scene, const char* name, UIFunction function
         | ImGuiTreeNodeFlags_FramePadding;
 
     if(scene.HasComponent<T>(e)){
-        bool open = ImGui::TreeNodeEx((void*)typeid(T).hash_code(), treeNodeFlags, name);
+        bool open = ImGui::TreeNodeEx((void*)typeid(T).hash_code(), treeNodeFlags, "%s", name);
 
         if(open){
             function(e, scene);
@@ -140,7 +140,7 @@ void InspectorPanel::DrawComponentFromCoreComponents(Entity e, std::string name,
     if(f.hasComponent(e, *scene)){
         bool removeComponent = false;
 
-        bool open = ImGui::TreeNodeEx((void*)hasher(name), treeNodeFlags, name.c_str());
+        bool open = ImGui::TreeNodeEx((void*)hasher(name), treeNodeFlags, "%s", name.c_str());
 
         ComponentOptionsMenu(e, f, removeComponent);
 
@@ -172,7 +172,7 @@ void InspectorPanel::DrawComponentFromSerializeFuncs(Entity e, std::string name,
         bool removeComponent = false;
         std::hash<std::string> hasher;
 
-        bool open = ImGui::TreeNodeEx((void*)hasher(name), treeNodeFlags, name.c_str());
+        bool open = ImGui::TreeNodeEx((void*)hasher(name), treeNodeFlags, "%s", name.c_str());
 
         ComponentOptionsMenu(e, sf, removeComponent);
 

@@ -155,7 +155,7 @@ void serialize(Archive& archive, glm::mat4& m){
         CEREAL_NVP(col3) 
     );
 
-    if constexpr (Archive::is_loading()){
+    if constexpr (Archive::is_loading::value){
         m[0] = col0;
         m[1] = col1;
         m[2] = col2;

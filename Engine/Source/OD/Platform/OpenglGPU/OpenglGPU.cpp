@@ -1648,6 +1648,8 @@ void OpenglGPUDevice::ExecuteRenderCommand(RenderFrame& frame, const CommandBuff
     }
     switch(type){
 
+    // Bind groups are created by ResourceCommands.
+    case CommandBuffer::Type::CreateBindGroup: break;
     case CommandBuffer::Type::Clear:{
         const auto& command = OD_GFX_COMMAND_FIELD(CommandBuffer, cmd, clear);
         GLbitfield mask = 0;

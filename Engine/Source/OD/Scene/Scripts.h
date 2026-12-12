@@ -124,8 +124,8 @@ private:
 
 struct OD_API ScriptSystem: public System{
     ScriptSystem(){ name = "ScriptSystem"; }
-    void OnInit(Scene& scene);
-    void OnEnd(Scene& scene);
+    void OnInit(Scene& scene) override;
+    void OnEnd(Scene& scene) override;
     //System* Clone(Scene* inScene) const override { return new ScriptSystem(inScene); }
 
     virtual inline int Type() override { return SystemType::Stand | SystemType::Late; }

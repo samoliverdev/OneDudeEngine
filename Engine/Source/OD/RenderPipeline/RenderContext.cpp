@@ -1364,7 +1364,7 @@ void RenderContext::RenderDataLoop2(Scene& scene, std::function<void(RenderData&
                     onReciveRenderData(data);
                 }
 
-                subchunk.drawIntancingCommands.Each([&](DrawInstancingCommand2& cmd){
+                subchunk.drawIntancingCommands.Each([&, &t = t](DrawInstancingCommand2& cmd){
                     RenderData data;
                     data.distance = math::distance2(cam.viewPos, t.PositionReadSafe());
                     data.targetMaterial = cmd.material;
@@ -1668,7 +1668,7 @@ void RenderContext::RenderDataLoop(Scene& scene, std::function<void(RenderData&)
                     onReciveRenderData(data);
                 }
 
-                subchunk.drawIntancingCommands.Each([&](DrawInstancingCommand2& cmd){
+                subchunk.drawIntancingCommands.Each([&, &t = t](DrawInstancingCommand2& cmd){
                     RenderData data;
                     data.distance = math::distance2(cam.viewPos, t.PositionReadSafe());
                     data.targetMaterial = cmd.material;
@@ -2846,7 +2846,7 @@ void RenderContext::UpdateRenderData(Scene& scene, RendererFeatureContext& passC
                     #endif
                 }
 
-                subchunk.drawIntancingCommands.Each([&](DrawInstancingCommand2& cmd){
+                subchunk.drawIntancingCommands.Each([&, entity = entity, &t = t](DrawInstancingCommand2& cmd){
                     RenderData& data = renderData.GetNew(0); //RenderData data;
                     data.entityId = entt::to_integral(entity);
                     data.distance = math::distance2(cam.viewPos, t.PositionReadSafe());

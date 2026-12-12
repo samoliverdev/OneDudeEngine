@@ -328,8 +328,8 @@ class OD_API StandRenderPipeline: public BaseRenderPipeline{
 public:
     StandRenderPipeline(){ name = "StandRenderPipeline"; }
 
-    void OnInit(Scene& scene);
-    void OnEnd(Scene& scene);
+    void OnInit(Scene& scene) override;
+    void OnEnd(Scene& scene) override;
     //~StandRenderPipeline(){}
     //System* Clone(Scene* inScene) const override;
 

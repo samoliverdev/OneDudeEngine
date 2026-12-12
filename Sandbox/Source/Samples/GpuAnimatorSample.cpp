@@ -153,7 +153,7 @@ void GpuAnimatorSample::OnGUI(){
 #else
     ImGui::Text("Chapter 15 animation texture crowd");
     ImGui::Text("Scene entities use ModelRendererComponent + GpuAnimator");
-    ImGui::Text("Instance data: frame A, frame B, blend");
+    ImGui::Text("Instance data: source frame, target frame, crossfade weight");
 #endif
     ImGui::End();
 }

@@ -152,6 +152,8 @@ namespace GLTFHelpers {
 				influences.push_back(joints);
 			}
 			break;
+			default:
+				break;
 			} // End switch statement
 		}
 	}// End of MeshFromAttribute function

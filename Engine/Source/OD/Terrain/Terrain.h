@@ -160,7 +160,7 @@ private:
 class OD_API TerrainSystem: public System{
 public:
     TerrainSystem(){ name = "TerrainSystem"; }
-    void OnInit(Scene& scene);
+    void OnInit(Scene& scene) override;
 
     virtual int Type() override { return SystemType::PostPhysics; }
     virtual void PostPhysicsUpdate(Scene& scene) override;

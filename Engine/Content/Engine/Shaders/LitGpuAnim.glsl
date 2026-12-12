@@ -122,13 +122,19 @@ Texture2D(0, 15, skinMatrixTex, skinMatrixTexSampler)
         return LoadBoneMatrix(joint);
     }
 #elif defined(TestBakedMatrices) || defined(HybridBakedMatrices)
-    mat4 GetBoneSkinMatrix(int joint, vec4 instanceData){
-        int frame = int((instanceData.z < 0.5 ? instanceData.x : instanceData.y) + 0.5);
+    mat4 FetchSkinMatrix(int joint, int frame){
         int row = joint * 3;
         vec4 row0 = texelFetch(skinMatrixTex, ivec2(frame, row), 0);
         vec4 row1 = texelFetch(skinMatrixTex, ivec2(frame, row + 1), 0);
         vec4 row2 = texelFetch(skinMatrixTex, ivec2(frame, row + 2), 0);
         return transpose(mat4(row0, row1, row2, vec4(0.0, 0.0, 0.0, 1.0)));
+    }
+
+    mat4 GetBoneSkinMatrix(int joint, vec4 instanceData){
+        mat4 a = FetchSkinMatrix(joint, int(instanceData.x));
+        if(instanceData.z <= 0.0) return a;
+        mat4 b = FetchSkinMatrix(joint, int(instanceData.y));
+        return a + (b - a) * instanceData.z;
     }
 #else
     vec3 QMulV(vec4 q, vec3 v){

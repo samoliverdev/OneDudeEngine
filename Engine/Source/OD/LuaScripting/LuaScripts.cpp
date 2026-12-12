@@ -7,6 +7,7 @@
 #include "OD/Core/Application.h"
 #include "OD/Core/Instrumentor.h"
 #include <stdlib.h>
+#include <algorithm>
 
 namespace OD{
 
@@ -42,9 +43,8 @@ void renderLuaObjectProperties(sol::table& luaObject) {
         }
         if (value.is<std::string>()) {
             std::string str = value.as<std::string>();
-            char buffer[256];
-            std::strncpy(buffer, str.c_str(), sizeof(buffer));
-            buffer[sizeof(buffer) - 1] = '\0';
+            char buffer[256] = {};
+            str.copy(buffer, std::min(str.size(), sizeof(buffer) - 1));
 
             if (ImGui::InputText(keyName.c_str(), buffer, sizeof(buffer))) {
                 luaObject.set(key, sol::make_object(luaObject.lua_state(), std::string(buffer)));

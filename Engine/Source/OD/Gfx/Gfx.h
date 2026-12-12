@@ -279,6 +279,17 @@ inline uint32_t VertexSemanticToSlot(VertexSemantic semantic){
         case VertexSemantic::Intancing1:    return 11;
         case VertexSemantic::Intancing2:    return 12;
         case VertexSemantic::Intancing3:    return 13;
+
+        case VertexSemantic::UV1:
+        case VertexSemantic::UV2:
+        case VertexSemantic::UV3:
+        case VertexSemantic::Color1:
+        case VertexSemantic::Custom0:
+        case VertexSemantic::Custom1:
+        case VertexSemantic::Custom2:
+        case VertexSemantic::Custom3:
+        case VertexSemantic::Invalid:
+            break;
     }
     Assert(false);
     return 0;
@@ -1162,8 +1173,8 @@ private:
 struct OD_API CommandBuffer{
 #ifdef TEST_NEW_CMD
     CommandBuffer() = default;
-    CommandBuffer(const CommandBuffer&) = default;
-    CommandBuffer& operator=(const CommandBuffer&) = default;
+    CommandBuffer(const CommandBuffer&) = delete;
+    CommandBuffer& operator=(const CommandBuffer&) = delete;
 
     CommandBuffer(CommandBuffer&& other) noexcept
         : commands(std::move(other.commands)),

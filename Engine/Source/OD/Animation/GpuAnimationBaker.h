@@ -20,6 +20,9 @@ public:
     // Three rows of the final affine skinning matrix per joint.
     static Ref<Texture2D> BakeSkinMatrices(Skeleton& skeleton, Clip& clip,
         unsigned int textureWidth = DefaultTextureWidth);
+    // Slot i occupies columns [i * framesPerClip, (i + 1) * framesPerClip).
+    static Ref<Texture2D> BakeSkinMatrixAtlas(Skeleton& skeleton, const std::vector<Clip*>& clips,
+        unsigned int framesPerClip = DefaultTextureWidth);
     static float GetBakedFrameTime(Clip& clip, unsigned int frame, unsigned int textureWidth);
 };
 

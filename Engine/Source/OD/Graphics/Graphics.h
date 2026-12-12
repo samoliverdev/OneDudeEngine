@@ -65,13 +65,11 @@ struct GraphicsDebug{
         Type type;
 
         union{
-            struct { Mesh* drawMesh; };
-            struct { Mesh* drawMeshSkinned; };
-            struct { Mesh* drawMeshSkinned; };
-            struct { Material* bindMaterial; };
-            struct { SubShader* bindSubShader; };
-            struct { Framebuffer* pass; };
-            struct { const char* uniformSet; };
+            Mesh* drawMesh;
+            Material* bindMaterial;
+            SubShader* bindSubShader;
+            Framebuffer* pass;
+            const char* uniformSet;
         }; 
     };
 

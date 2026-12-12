@@ -4,7 +4,7 @@
 #include "OD/Platform/BaseGpu/ResourcePool.h"
 #include "OD/Platform/BaseGpu/MultithreadRendererContext.h"
 #include <vulkan/vulkan.h>
-#include <vk_mem_alloc.h>
+#include "VulkanMemoryAllocator.h"
 #include <deque>
 
 namespace OD{

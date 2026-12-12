@@ -27,6 +27,16 @@ Gfx::ImageFormat GetImageFormat(TextureFormat f){
         case TextureFormat::RGBA: return Gfx::ImageFormat::R8G8B8A8_UNORM;
         case TextureFormat::RGBA8: return Gfx::ImageFormat::R8G8B8A8_UNORM;
         case TextureFormat::RGBA32F: return Gfx::ImageFormat::RGBA32F;
+
+        case TextureFormat::None:
+        case TextureFormat::RED16:
+        case TextureFormat::RGB16:
+        case TextureFormat::RGBA16:
+        case TextureFormat::RED16F:
+        case TextureFormat::RGB16F:
+        case TextureFormat::RGBA16F:
+        case TextureFormat::RGB32F:
+            break;
     }
 
     Assert(false);
@@ -42,6 +52,16 @@ size_t GetFormatSize(TextureFormat f){
         case TextureFormat::RGBA: return sizeof(uint8_t)*4;
         case TextureFormat::RGBA8: return sizeof(uint8_t)*4;
         case TextureFormat::RGBA32F: return sizeof(float)*4;
+
+        case TextureFormat::None:
+        case TextureFormat::RED16:
+        case TextureFormat::RGB16:
+        case TextureFormat::RGBA16:
+        case TextureFormat::RED16F:
+        case TextureFormat::RGB16F:
+        case TextureFormat::RGBA16F:
+        case TextureFormat::RGB32F:
+            break;
     }
 
     Assert(false);

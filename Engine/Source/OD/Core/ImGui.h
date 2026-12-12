@@ -103,9 +103,7 @@ namespace ImGui{
 
         if(preview != nullptr){
             std::string field = asset == nullptr ? "Default" : asset->Path();
-            char _field[160];
-            strcpy(_field, field.c_str()); 
-            ImGui::InputText(name.c_str(), _field, field.size(), ImGuiInputTextFlags_ReadOnly);
+            ImGui::InputText(name.c_str(), field.data(), field.size() + 1, ImGuiInputTextFlags_ReadOnly);
 
             if(ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0)){
                 _SelectionAsset(asset == nullptr ? preview : asset);
@@ -113,9 +111,7 @@ namespace ImGui{
             
         } else {
             std::string field = asset == nullptr ? "None" : asset->Path();
-            char _field[160];
-            strcpy(_field, field.c_str()); 
-            ImGui::InputText(name.c_str(), _field, field.size(), ImGuiInputTextFlags_ReadOnly);
+            ImGui::InputText(name.c_str(), field.data(), field.size() + 1, ImGuiInputTextFlags_ReadOnly);
             
             if(asset != nullptr && ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0)){
                 _SelectionAsset(asset);
@@ -168,9 +164,7 @@ namespace ImGui{
         ImGui::BeginGroup();
 
         std::string field = asset;
-        char _field[160];
-        strcpy(_field, field.c_str()); 
-        ImGui::InputText(name.c_str(), _field, field.size(), ImGuiInputTextFlags_ReadOnly);
+        ImGui::InputText(name.c_str(), field.data(), field.size() + 1, ImGuiInputTextFlags_ReadOnly);
         
         ImGui::SameLine();
         if(ImGui::SmallButton("X")){

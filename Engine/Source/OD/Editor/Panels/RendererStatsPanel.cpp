@@ -125,7 +125,7 @@ void RendererStatsPanel::OnGui() {
                     }
 
                     case GraphicsDebug::Type::DrawMeshSkinned:{
-                        Mesh* mesh = cmd.drawMeshSkinned;
+                        Mesh* mesh = cmd.drawMesh;
 
                         ImGui::BulletText("DrawMeshSkinned: %s",
                             mesh ? mesh->Path() : "null"
@@ -134,7 +134,7 @@ void RendererStatsPanel::OnGui() {
                     }
 
                     case GraphicsDebug::Type::DrawMeshInstancing:{
-                        Mesh* mesh = cmd.drawMeshSkinned;
+                        Mesh* mesh = cmd.drawMesh;
 
                         ImGui::BulletText("DrawMeshInstanced: %s",
                             mesh ? mesh->Path() : "null"
@@ -270,7 +270,7 @@ void RendererStatsPanel::OnGui() {
                             }
 
                             case GraphicsDebug::Type::DrawMeshSkinned:{
-                                Mesh* mesh = cmd.drawMeshSkinned;
+                                Mesh* mesh = cmd.drawMesh;
 
                                 std::string label = "DrawMeshSkinned: ";
                                 label += mesh ? mesh->Path() : "null";
