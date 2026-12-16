@@ -1038,11 +1038,12 @@ bool Navmesh::BakeAllTiles(Scene* scene, AABB bounds, BuildSettings inbuildSetti
 
 	for(int y = 0; y < th; ++y){
 		for(int x = 0; x < tw; ++x){
-			if(datas[x][y].data){
-				dtStatus status = m_navMesh->addTile(datas[x][y].data, datas[x][y].dataSize, DT_TILE_FREE_DATA, 0, 0);
+			auto& tile = datas[y][x];
+			if(tile.data){
+				dtStatus status = m_navMesh->addTile(tile.data, tile.dataSize, DT_TILE_FREE_DATA, 0, 0);
 				if(dtStatusFailed(status)){
 					LogError("Erro on add tile");
-					dtFree(datas[x][y].data);
+					dtFree(tile.data);
 				}
 			}
 		}

@@ -1,24 +1,6 @@
 #include "OD/pch.h"
 #include "Track.h"
 
-namespace OD{
-
-template<> float Track<float, 1>::Cast(float* value){
-    return value[0];
-}
-
-template<> Vector3 Track<Vector3, 3>::Cast(float* value){
-    return Vector3(value[0], value[1], value[2]);
-}
-
-template<> Quaternion Track<Quaternion, 4>::Cast(float* value){
-    Quaternion r = Quaternion(value[0], value[1], value[2], value[3]);
-    //return math::normalize(r);
-    return r;
-}
-
-}
-
 /*
 namespace OD{
 

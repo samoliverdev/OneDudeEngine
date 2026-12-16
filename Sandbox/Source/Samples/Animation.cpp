@@ -56,11 +56,13 @@ void AnimationSample::OnInit(){
         }
     }
 
-    ClipT& _clip = char1Clips[char1Anim.mClip];
-    for(int i = 0; i < _clip.Size(); i++){
-        LogInfo("Clip Pos Frames: {}", _clip[i].GetPositionTrack().Size());
-        LogInfo("Clip Rot Frames: {}", _clip[i].GetRotationTrack().Size());
-        LogInfo("Clip Scale Frames: {}", _clip[i].GetScaleTrack().Size());
+    // The mutable track API invalidates the baked frames, so inspect a source copy.
+    Clip sourceClip = char1Clips[char1Anim.mClip];
+    for(unsigned int i = 0; i < sourceClip.Size(); ++i){
+        auto& track = sourceClip[sourceClip.GetIdAtIndex(i)];
+        LogInfo("Clip Pos Frames: {}", track.GetPositionTrack().Size());
+        LogInfo("Clip Rot Frames: {}", track.GetRotationTrack().Size());
+        LogInfo("Clip Scale Frames: {}", track.GetScaleTrack().Size());
     }
 
     char1Controller.SetSkeleton(char1Skeleton);

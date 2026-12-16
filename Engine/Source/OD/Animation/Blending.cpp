@@ -1,4 +1,5 @@
 #include "OD/pch.h"
+#include "OD/Core/Instrumentor.h"
 #include "Blending.h"
 
 namespace OD{
@@ -19,6 +20,7 @@ bool IsInHierarchy(Pose& pose, unsigned int parent, unsigned int search){
 }
 
 void Blend(Pose& output, Pose& a, Pose& b, float t, int root){
+    OD_CAPTURE_PROFILE_SCOPE("Pose::CrossFade");
     unsigned int numJoints = output.Size();
     for(unsigned int i = 0; i < numJoints; i++){
         if(root >= 0){

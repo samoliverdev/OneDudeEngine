@@ -199,7 +199,7 @@ int Run(Arguments args){
         std::cerr << "Use onedude --help for usage.\n";
         return 2;
     }
-    if(args[0] == "capture-viewport" && args.size() == 2 && !args[1].empty()){
+    if((args[0] == "capture-viewport" || args[0] == "capture-profile") && args.size() == 2 && !args[1].empty()){
         args[1] = fs::absolute(fs::u8path(args[1])).lexically_normal().u8string();
     }
     if(pid == 0) pid = FindSession(directory);

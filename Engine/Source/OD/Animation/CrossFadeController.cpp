@@ -96,6 +96,7 @@ bool CrossFadeController::FinishesClip(float dt) const{
 }
 
 void CrossFadeController::Update(float dt, bool samplePose){
+    OD_CAPTURE_PROFILE_SCOPE("CrossFadeController::Update");
     internalTime += dt;
     if(clip == nullptr || !wasSkeletonSet) return;
 
@@ -116,7 +117,10 @@ void CrossFadeController::Update(float dt, bool samplePose){
     numTargets = targets.size();
     Transform currRoot;
     if(samplePose){
-        pose = skeleton.GetRestPose();
+        {
+            OD_CAPTURE_PROFILE_SCOPE("CrossFadeController::CopyRestPose");
+            pose = skeleton.GetRestPose();
+        }
         time = clip->Sample(pose, time + dt, rootMotionIndex, rootMotionPosMask, &currRoot);
     } else {
         time = clip->AdjustTimeToFitRange(time + dt);

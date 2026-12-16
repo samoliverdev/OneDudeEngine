@@ -47,6 +47,8 @@
 
 #include <OD/Graphics/Texture.h>
 #include <OD/Core/CommandLineOptions.h>
+#include <OD/Core/Instrumentor.h>
+#include <charconv>
 #include <filesystem>
 #include <memory>
 
@@ -59,13 +61,49 @@ OD::ApplicationConfig GetStartAppConfig(){
 }
 
 OD::Module* CreateMainModule(){
+    const auto& args = OD::Application::GetArgs();
+    if(args.size() > 2 && args[1] == "10"){
+        std::string path, frameText, warmupText, error;
+        OD::CommandLineOptions profileOptions;
+        profileOptions.Add("--capture-profile", path);
+        profileOptions.Add("--profile-frames", frameText);
+        profileOptions.Add("--profile-warmup", warmupText);
+        unsigned int frames = 120, warmup = 60;
+        auto parseCount = [](const std::string& text, unsigned int& value){
+            if(text.empty()) return true;
+            const auto end = text.data() + text.size();
+            const auto result = std::from_chars(text.data(), end, value);
+            return result.ec == std::errc{} && result.ptr == end && value <= 10000;
+        };
+        if(profileOptions.Parse({args.begin() + 1, args.end()}, error)){
+            if(path.empty() || !parseCount(frameText, frames) || frames == 0 || !parseCount(warmupText, warmup))
+                error = "Usage: Sandbox 10 --capture-profile <path> [--profile-frames 1..10000] [--profile-warmup 0..10000]";
+        }
+        if(error.empty()){
+            std::error_code pathError;
+            const auto output = std::filesystem::absolute(std::filesystem::u8path(path), pathError);
+            if(!pathError && OD::Instrumentor::CaptureCpuProfile(output, frames, warmup, [output](bool saved){
+                if(saved) LogInfo("Saved CPU profile to {}", output.u8string());
+                else LogError("Could not save CPU profile to {}", output.u8string());
+                OD::Application::SetExitCode(saved ? 0 : 1);
+                OD::Application::Quit();
+            })){
+                OD::Application::SetExitCode(1);
+                return new AnimatorSample();
+            }
+            error = "Could not start CPU profile capture";
+        }
+        auto invalid = std::make_unique<LoadSceneSample>();
+        invalid->startupError = error;
+        return invalid.release();
+    }
+
     auto sceneSample = std::make_unique<LoadSceneSample>();
     OD::CommandLineOptions options;
     options.Add("--scene", sceneSample->scenePath);
     options.Add("--mode", sceneSample->mode);
     options.Add("--capture-viewport", sceneSample->capturePath);
 
-    const auto& args = OD::Application::GetArgs();
     if(args.size() > 1 && (options.HasOptions(args) || args[1].compare(0, 2, "--") == 0)){
         if(options.Parse(args, sceneSample->startupError)){
             // Keep Content-relative asset paths and accept an existing path
@@ -88,7 +126,7 @@ OD::Module* CreateMainModule(){
         return sceneSample.release();
     }
 
-    int i = 38; //10; //-1; //35;
+    int i = 10; //10; //-1; //35;
 
     #ifdef TestNewGPU_API
     i = 10; //34; //22; //10; //-4; //-3; //-2;

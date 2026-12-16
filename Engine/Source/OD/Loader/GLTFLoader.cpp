@@ -88,6 +88,7 @@ namespace GLTFHelpers {
 				frame.out[component] = isSamplerCubic ? valueFloats[baseIndex + offset++] : 0.0f;
 			}
 		}
+		inOutTrack.PrepareUniformFrameLookup();
 	} 
 
 	void MeshFromAttribute(Mesh& outMesh, cgltf_attribute& attribute, cgltf_skin* skin, cgltf_node* nodes, unsigned int nodeCount){

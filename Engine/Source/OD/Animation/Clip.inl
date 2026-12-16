@@ -1,6 +1,8 @@
 #pragma once
 #include "Clip.h"
+#include "OD/Core/Instrumentor.h"
 #include <cstring>
+#include <cstdlib>
 
 namespace OD{
 
@@ -29,9 +31,15 @@ unsigned int TClip<TRACK>::Size(){
 
 template<typename TRACK>
 float TClip<TRACK>::Sample(Pose& outPose, float time, int rootMotionIndex, Vector3 rootMotionPosMask, Transform* outRootDelta){
+    OD_CAPTURE_PROFILE_SCOPE("Clip::Sample");
     if(GetDuration() == 0) return 0;
 
     time = AdjustTimeToFitRange(time);
+    constexpr bool sharedFramesEnabled = true;
+    const bool useSharedFrame = sharedFramesEnabled && sharedFrameTrack >= 0;
+    const LinearFrameSample frame = useSharedFrame
+        ? tracks[sharedFrameTrack].GetLinearFrameSample(time, looping)
+        : LinearFrameSample{};
 
     Vector3 motionPosMask = {
         1.0f - rootMotionPosMask.x,
@@ -43,7 +51,8 @@ float TClip<TRACK>::Sample(Pose& outPose, float time, int rootMotionIndex, Vecto
     for(unsigned int i = 0; i < size; ++i){
         unsigned int j = tracks[i].GetId();
         Transform local = outPose.GetLocalTransform(j);
-        Transform animated = tracks[i].Sample(local, time, looping);
+        Transform animated = useSharedFrame ? tracks[i].SampleLinearFrame(local, frame, time, looping)
+                                            : tracks[i].Sample(local, time, looping);
 
         //Used to ignore RootMotion 
         if(i == rootMotionIndex && hasRootMotion){
@@ -87,6 +96,7 @@ Transform TClip<TRACK>::SampleRootMotion(Pose& restPose, float adjustedTime, int
 
 template<typename TRACK>
 TRACK& TClip<TRACK>::operator[](unsigned int joint){
+    sharedFrameTrack = -1;
     /*if(_tracks.size() < joint+1){
         _tracks.resize(joint+1);
     }
@@ -127,6 +137,19 @@ void TClip<TRACK>::RecalculateDuration(){
             }
         }
     }
+    PrepareSharedFrameLookup();
+}
+
+template<typename TRACK>
+void TClip<TRACK>::PrepareSharedFrameLookup(){
+    sharedFrameTrack = -1;
+    std::vector<float> times;
+    int representative = -1;
+    for(size_t i = 0; i < tracks.size(); ++i){
+        if(!tracks[i].MatchUniformTimeline(times)) return;
+        if(representative < 0 && !times.empty()) representative = static_cast<int>(i);
+    }
+    sharedFrameTrack = representative;
 }
 
 template<typename TRACK>

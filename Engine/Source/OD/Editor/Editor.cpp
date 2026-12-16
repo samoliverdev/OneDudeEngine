@@ -571,6 +571,13 @@ void Editor::RegisterLiveCommands(){
         if(args.size() != 1) return reply(false, "Usage: capture-viewport <path>");
         RequestViewportCapture(args[0], false, std::move(reply));
     });
+    LiveCommands::Register(*this, "capture-profile", [](const auto& args, auto reply){
+        if(args.size() != 1 || args[0].empty()) return reply(false, "Usage: capture-profile <path>");
+        const auto path = std::filesystem::u8path(args[0]);
+        if(!Instrumentor::CaptureCpuProfile(path, 120, 0, [reply, path](bool saved){
+            reply(saved, (saved ? "Saved CPU profile to " : "Could not save CPU profile to ") + path.u8string());
+        })) reply(false, "CPU profiling is unavailable or another capture is in progress");
+    });
 }
 
 void Editor::OnGUI(){

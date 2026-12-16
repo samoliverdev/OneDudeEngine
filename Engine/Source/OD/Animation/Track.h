@@ -7,6 +7,15 @@
 
 namespace OD{
 
+struct LinearFrameSample{
+    int index = -1;
+    float weight = 0.0f;
+    float startTime = 0.0f;
+    float endTime = 0.0f;
+    float keyTime = 0.0f;
+    float nextKeyTime = 0.0f;
+};
+
 template<typename T, int N>
 class Track{
 public: 
@@ -20,6 +29,11 @@ public:
     float GetEndTime();
 
     T Sample(float time, bool looping);
+    void PrepareUniformFrameLookup();
+    bool MatchUniformTimeline(std::vector<float>& times) const;
+    LinearFrameSample GetLinearFrameSample(float time, bool looping);
+    T SampleLinearFrame(LinearFrameSample sample);
+    T SampleSharedLinearFrame(const LinearFrameSample& sample, float time, bool looping);
 
     Frame<N>& operator[](unsigned int index);
 
@@ -27,12 +41,17 @@ public:
     void serialize(Archive& ar){
         ar(frames);
         ar(interpolation);
+        if constexpr(Archive::is_loading::value) PrepareUniformFrameLookup();
     }
 
 protected:
     std::vector<Frame<N>> frames;
     Interpolation interpolation;
 
+private:
+    float inverseFrameStep = 0.0f;
+
+protected:
     T SampleConstant(float t, bool looping);
     T SampleLinear(float time, bool looping);
     T SampleCubic(float time, bool looping);

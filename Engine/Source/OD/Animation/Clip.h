@@ -43,7 +43,12 @@ public:
         ar(startTime);
         ar(endTime);
         ar(looping);
+        if constexpr(Archive::is_loading::value) PrepareSharedFrameLookup();
     }
+
+private:
+    void PrepareSharedFrameLookup();
+    int sharedFrameTrack = -1;
 
 protected:
     std::vector<TRACK> tracks;
@@ -61,9 +66,50 @@ typedef TClip<FastTransformTrack> FastClip;
 
 FastClip OD_API OptimizeClip(Clip& input);
 
-#if 0
-    #define OptimizeClipT(arg) OptimizeClip(arg)
-    using ClipT = FastClip; //TODO: This is bug, Check this later
+class OD_API BakedClip : public Clip{
+public:
+    BakedClip() = default;
+    explicit BakedClip(const Clip& input, unsigned int sampleRate = 30);
+
+    float Sample(Pose& outPose, float time, int rootMotionIndex = -1,
+        Vector3 rootMotionPosMask = {1, 1, 0}, Transform* outDelta = nullptr);
+    Transform SampleRootMotion(Pose& restPose, float adjustedTime, int index, Vector3 mask);
+
+    // Call RecalculateDuration after editing source tracks to rebuild the baked frames.
+    TransformTrack& operator[](unsigned int joint);
+    void SetIdAtIndex(unsigned int index, unsigned int id);
+    void RecalculateDuration();
+    void SetLooping(bool inLooping);
+
+    template <class Archive>
+    void serialize(Archive& ar){
+        Clip::serialize(ar);
+        if constexpr(Archive::is_loading::value) Bake();
+    }
+
+private:
+    enum Channel : unsigned char { Position = 1, Rotation = 2, Scale = 4, All = 7 };
+    struct JointChannels{
+        unsigned int joint;
+        unsigned char channels;
+    };
+
+    void Bake();
+    const Transform* GetFrame(float adjustedTime) const;
+
+    unsigned int sampleRate = 30;
+    size_t frameIntervals = 0;
+    float framesPerSecond = 0.0f;
+    bool bakedLooping = false;
+    std::vector<JointChannels> joints;
+    AlignedVector<Transform> samples;
+};
+
+BakedClip OD_API BakeClip(const Clip& input, unsigned int sampleRate = 60);
+
+#if 1 //defined(OD_USE_BAKED_CLIP) && OD_USE_BAKED_CLIP
+    #define OptimizeClipT(arg) BakeClip(arg)
+    using ClipT = BakedClip;
 #else
     #define OptimizeClipT(arg) arg
     using ClipT = Clip;

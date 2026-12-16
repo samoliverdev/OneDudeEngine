@@ -235,6 +235,75 @@ TEST(AnimationLodTest, ClosestCameraControlsSharedPoseAndLegacyAnimatorsRunEvery
     EXPECT_FALSE(tick());
 }
 
+TEST(AnimationLodTest, BudgetDefersOldestFirstAndFullRateBypassesQueue){
+    Scene scene(true);
+    AnimatorSystem system;
+    tf::Executor executor(1);
+    auto camera = scene.AddEntity();
+    scene.AddComponent<CameraComponent>(camera);
+    auto model = CreateRef<Model>();
+    Pose rest(1);
+    rest.SetParent(0, -1);
+    model->skeleton.Set(rest, rest, {"root"});
+    auto spawn = [&](float distance){
+        auto e = scene.AddEntity();
+        scene.GetComponent<TransformComponent>(e).Position({0, 0, distance});
+        scene.AddComponent<SkinnedModelRendererComponent>(e).SetModel(model);
+        scene.AddComponent<AnimatorComponent>(e).animationLod.enabled = true;
+        return e;
+    };
+    auto nearActor = spawn(1);
+    auto disabled = spawn(80);
+    scene.GetComponent<AnimatorComponent>(disabled).animationLod.enabled = false;
+    std::vector<Entity> crowd;
+    for(int i = 0; i < 5; ++i) crowd.push_back(spawn(i % 2 ? 20.f : 50.f));
+    auto tick = [&](){
+        system.AnimationUpdate(scene);
+        auto& tasks = scene.GetTaskflow();
+        executor.run(tasks).wait();
+        tasks.clear();
+        for(auto e: {nearActor, disabled})
+            EXPECT_FALSE(scene.GetComponent<SkinnedModelRendererComponent>(e).skipSkinnedDataUpdate);
+        return system.LastLodStats();
+    };
+    EXPECT_EQ(system.maxLodUpdatesPerFrame, 0);
+    system.maxLodUpdatesPerFrame = 2;
+    auto stats = tick();
+    EXPECT_EQ(stats.fullRate, 2);
+    EXPECT_EQ(stats.updated, 2);
+    EXPECT_EQ(stats.deferred, 3);
+    std::vector<Entity> waiting;
+    for(auto e: crowd){
+        auto& anim = scene.GetComponent<AnimatorComponent>(e);
+        if(anim.WaitingForLodBudget()){
+            EXPECT_TRUE(scene.GetComponent<SkinnedModelRendererComponent>(e).skipSkinnedDataUpdate);
+            EXPECT_TRUE(anim.GetLayer(0).controller.WasSkeletonSet());
+            waiting.push_back(e);
+        }
+    }
+    ASSERT_EQ(waiting.size(), 3u);
+    // Newly due actors cannot overtake the backlog.
+    auto newcomer = spawn(50);
+    stats = tick();
+    EXPECT_EQ(stats.updated, 2);
+    EXPECT_EQ(stats.deferred, 2);
+    EXPECT_TRUE(scene.GetComponent<AnimatorComponent>(newcomer).WaitingForLodBudget());
+    scene.GetComponent<TransformComponent>(newcomer).Position({0, 0, 1});
+    system.maxLodUpdatesPerFrame = 1;
+    stats = tick();
+    EXPECT_EQ(stats.fullRate, 3);
+    EXPECT_EQ(stats.updated, 1);
+    EXPECT_EQ(stats.deferred, 0);
+    for(auto e: waiting) EXPECT_FALSE(scene.GetComponent<AnimatorComponent>(e).WaitingForLodBudget());
+    EXPECT_FALSE(scene.GetComponent<AnimatorComponent>(newcomer).HoldingLodPose());
+    for(int i = 0; i < 4; ++i) spawn(50);
+    EXPECT_EQ(tick().deferred, 3);
+    system.maxLodUpdatesPerFrame = 0;
+    stats = tick();
+    EXPECT_EQ(stats.updated, 3);
+    EXPECT_EQ(stats.deferred, 0);
+}
+
 TEST(AnimationLodTest, HeldPosesKeepPlaybackFadesAndRootMotionInSync){
     Pose rest(1);
     rest.SetParent(0, -1);
@@ -280,6 +349,44 @@ protected:
     static void SetUpTestSuite(){ CoreModulesInit(); }
     static void TearDownTestSuite(){ CoreModulesShutdown(); }
 };
+
+TEST_F(ModelLodImportTest, LodBudgetLimitsFirstUploadsAndKeepsFullRateActors){
+    Scene scene(true);
+    AnimatorSystem animation;
+    animation.maxLodUpdatesPerFrame = 2;
+    auto camera = scene.AddEntity();
+    scene.AddComponent<CameraComponent>(camera);
+    auto model = CreateRef<Model>();
+    Pose rest(1);
+    rest.SetParent(0, -1);
+    model->skeleton.Set(rest, rest, {"root"});
+    std::vector<Entity> actors;
+    for(int i = 0; i < 6; ++i){
+        auto e = scene.AddEntity();
+        actors.push_back(e);
+        scene.GetComponent<TransformComponent>(e).Position({0, 0, i ? 50.f : 1.f});
+        auto& renderer = scene.AddComponent<SkinnedModelRendererComponent>(e);
+        renderer.SetModel(model);
+        renderer.useSkinnedData = true;
+        auto& lod = scene.AddComponent<AnimatorComponent>(e).animationLod;
+        lod.enabled = true;
+        lod.farFps = 1;
+    }
+    RenderContext context;
+    RendererFeatureContext features;
+    for(int count: {3, 5, 6}){
+        animation.AnimationUpdate(scene);
+        scene.RunAllTaskAndSync();
+        auto before = Graphics::GetStats().uniformBufferUpdates;
+        context.UpdateRenderData(scene, features);
+        EXPECT_LE(Graphics::GetStats().uniformBufferUpdates - before, 3);
+        int initialized = 0;
+        for(auto e: actors)
+            if(scene.GetComponent<SkinnedModelRendererComponent>(e).skinnedData) ++initialized;
+        EXPECT_EQ(initialized, count);
+        EXPECT_EQ(animation.LastLodStats().fullRate, 1);
+    }
+}
 
 TEST_F(ModelLodImportTest, SkinnedPaletteUploadsMatricesAndReusesHeldPoses){
     Scene scene(true);

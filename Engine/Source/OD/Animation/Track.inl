@@ -1,7 +1,24 @@
 #pragma once
 #include "Track.h"
+#include <climits>
+#include <cmath>
 
 namespace OD{
+
+template<>
+inline float Track<float, 1>::Cast(float* value){
+    return value[0];
+}
+
+template<>
+inline Vector3 Track<Vector3, 3>::Cast(float* value){
+    return Vector3(value[0], value[1], value[2]);
+}
+
+template<>
+inline Quaternion Track<Quaternion, 4>::Cast(float* value){
+    return Quaternion(value[0], value[1], value[2], value[3]);
+}
 
 namespace TrackHelpers{
     inline float Interpolate(float a, float b, float t){
@@ -60,6 +77,7 @@ Track<T,N>::Track(){
 
 template<typename T, int N>
 void Track<T,N>::Resize(unsigned int size){ 
+    inverseFrameStep = 0.0f;
     frames.resize(size); 
 }
 
@@ -75,6 +93,7 @@ Interpolation Track<T,N>::GetInterpolation(){
 
 template<typename T, int N>
 void Track<T,N>::SetInterpolation(Interpolation interp){ 
+    inverseFrameStep = 0.0f;
     interpolation = interp; 
 }
 
@@ -100,7 +119,45 @@ T Track<T,N>::Sample(float time, bool looping){
 
 template<typename T, int N>
 Frame<N>& Track<T,N>::operator[](unsigned int index){ 
+    inverseFrameStep = 0.0f;
     return frames[index]; 
+}
+
+template<typename T, int N>
+void Track<T,N>::PrepareUniformFrameLookup(){
+    inverseFrameStep = 0.0f;
+    if(interpolation != Interpolation::Linear || frames.size() < 3 ||
+       frames.size() > static_cast<size_t>(INT_MAX)) return;
+
+    const float start = frames.front().time;
+    const float duration = frames.back().time - start;
+    if(!std::isfinite(duration) || duration <= 0.0f) return;
+
+    const float inverseStep = static_cast<float>(frames.size() - 1) / duration;
+    if(!std::isfinite(inverseStep) || inverseStep <= 0.0f) return;
+
+    for(size_t i = 1; i < frames.size(); ++i){
+        const float frame = (frames[i].time - start) * inverseStep;
+        if(!(frames[i].time > frames[i - 1].time) ||
+           std::abs(frame - static_cast<float>(i)) > 0.001f) return;
+    }
+    inverseFrameStep = inverseStep;
+}
+
+template<typename T, int N>
+bool Track<T,N>::MatchUniformTimeline(std::vector<float>& times) const{
+    if(frames.size() <= 1) return true;
+    if(inverseFrameStep == 0.0f) return false;
+    if(times.empty()){
+        times.reserve(frames.size());
+        for(const auto& frame: frames) times.push_back(frame.time);
+        return true;
+    }
+    if(times.size() != frames.size()) return false;
+    for(size_t i = 0; i < times.size(); ++i){
+        if(times[i] != frames[i].time) return false;
+    }
+    return true;
 }
 
 template<typename T, int N>
@@ -116,10 +173,14 @@ T Track<T,N>::SampleConstant(float t, bool looping){
 
 template<typename T, int N>
 T Track<T,N>::SampleLinear(float time, bool looping){
-    int thisFrame = FrameIndex(time, looping);
+    return SampleLinearFrame(GetLinearFrameSample(time, looping));
+}
+
+template<typename T, int N>
+LinearFrameSample Track<T,N>::GetLinearFrameSample(float time, bool looping){
+    const int thisFrame = FrameIndex(time, looping);
     if(thisFrame < 0 || thisFrame >= (int)(frames.size() - 1)){
-        return T();
-        //return Cast(&frames[0].value[0]);
+        return {};
     }
     
     int nextFrame = thisFrame + 1;
@@ -127,16 +188,30 @@ T Track<T,N>::SampleLinear(float time, bool looping){
     float trackTime = AdjustTimeToFitTrack(time, looping);
     float frameDelta = frames[nextFrame].time - frames[thisFrame].time;
     if(frameDelta <= 0.0f){
-        return T();
-        //frameDelta = 0;
+        return {};
     }
 
-    float t = (trackTime - frames[thisFrame].time) / frameDelta;
+    return {thisFrame, (trackTime - frames[thisFrame].time) / frameDelta,
+            frames.front().time, frames.back().time, frames[thisFrame].time, frames[nextFrame].time};
+}
 
-    T start = Cast(&frames[thisFrame].value[0]);
-    T end = Cast(&frames[nextFrame].value[0]);
+template<typename T, int N>
+T Track<T,N>::SampleLinearFrame(LinearFrameSample sample){
+    if(sample.index < 0) return T();
+    T start = Cast(frames[sample.index].value);
+    T end = Cast(frames[sample.index + 1].value);
+    return TrackHelpers::Interpolate(start, end, sample.weight);
+}
 
-    return TrackHelpers::Interpolate(start, end, t);
+template<typename T, int N>
+T Track<T,N>::SampleSharedLinearFrame(const LinearFrameSample& sample, float time, bool looping){
+    // An editable track reference can outlive the clip's timeline validation.
+    if(inverseFrameStep == 0.0f || sample.index < 0 ||
+       static_cast<size_t>(sample.index) + 1 >= frames.size() ||
+       frames.front().time != sample.startTime || frames.back().time != sample.endTime ||
+       frames[sample.index].time != sample.keyTime || frames[sample.index + 1].time != sample.nextKeyTime)
+        return Sample(time, looping);
+    return SampleLinearFrame(sample);
 }
 
 template<typename T, int N>
@@ -206,6 +281,18 @@ int Track<T,N>::FrameIndex(float time, bool looping){
         }
     }
 
+    if(inverseFrameStep > 0.0f){
+        const float frame = (time - frames.front().time) * inverseFrameStep;
+        const int last = static_cast<int>(size) - 1;
+        if(frame >= 0.0f){
+            int index = frame >= static_cast<float>(last) ? last : static_cast<int>(frame);
+            // The stored times decide which side of a key the sample belongs to.
+            if(index > 0 && time < frames[index].time) --index;
+            if(index < last && time >= frames[index + 1].time) ++index;
+            if(time >= frames[index].time && (index == last || time < frames[index + 1].time)) return index;
+        }
+    }
+
     for(int i = (int)size -1; i >= 0; --i){
         if(time >= frames[i].time) return i;
     }
@@ -228,7 +315,8 @@ float Track<T,N>::AdjustTimeToFitTrack(float time, bool looping){
 
     if(looping){
         time = fmodf(time - startTime, endTime - startTime);
-        if(time <= 0.0f){
+        // Match FrameIndex: an exact loop boundary belongs to the first key.
+        if(time < 0.0f){
             time += endTime - startTime;
         }
         time = time + startTime;

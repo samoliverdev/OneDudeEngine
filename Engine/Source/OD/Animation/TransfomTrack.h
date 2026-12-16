@@ -86,6 +86,25 @@ public:
         return result;
     }
 
+    bool MatchUniformTimeline(std::vector<float>& times) const{
+        return position.MatchUniformTimeline(times) && rotation.MatchUniformTimeline(times) &&
+               scale.MatchUniformTimeline(times);
+    }
+
+    LinearFrameSample GetLinearFrameSample(float time, bool looping){
+        if(position.Size() > 1) return position.GetLinearFrameSample(time, looping);
+        if(rotation.Size() > 1) return rotation.GetLinearFrameSample(time, looping);
+        return scale.GetLinearFrameSample(time, looping);
+    }
+
+    Transform SampleLinearFrame(const Transform& ref, const LinearFrameSample& sample, float time, bool looping){
+        Transform result = ref;
+        if(position.Size() > 1) result.Position(position.SampleSharedLinearFrame(sample, time, looping));
+        if(rotation.Size() > 1) result.Rotation(rotation.SampleSharedLinearFrame(sample, time, looping));
+        if(scale.Size() > 1) result.Scale(scale.SampleSharedLinearFrame(sample, time, looping));
+        return result;
+    }
+
     template <class Archive>
     void serialize(Archive& ar){
         ar(id);

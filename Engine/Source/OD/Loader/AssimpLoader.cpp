@@ -775,7 +775,10 @@ void LoadAnimation(LoadData& loadData, aiAnimation* animation, Clip& outClip){
             rotTrack[j].out[2] = isCubic ? rot.z : 0.0f;
             rotTrack[j].out[3] = isCubic ? rot.w : 0.0f;
         }
-        
+
+        posTrack.PrepareUniformFrameLookup();
+        scaleTrack.PrepareUniformFrameLookup();
+        rotTrack.PrepareUniformFrameLookup();
     }
 
     outClip.RecalculateDuration();

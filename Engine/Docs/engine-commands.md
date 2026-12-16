@@ -18,6 +18,28 @@ echo %ERRORLEVEL%
 - `--mode edit|play` selects the editor camera or the running game's camera.
 - `--capture-viewport <png>` waits for a rendered frame, saves the PNG, and exits. Wait for exit code `0` before opening the image.
 
+## Capture a CPU profile
+
+```cmd
+start "" /wait ".\Bin\Sandbox.exe" 10 --capture-profile "%CD%\sample10-cpu.json" --profile-warmup 60 --profile-frames 120
+echo %ERRORLEVEL%
+```
+
+Sample 10 runs the CPU animator. The capture defaults to 60 warmup frames and
+120 recorded frames. Sandbox saves the JSON and exits. Create the output
+directory before starting the capture.
+
+Each frame contains the existing CPU profiler events and additional animation
+and palette-upload timings. Event offsets and durations are in microseconds.
+Detailed scopes include call counts, total time, and maximum call time in
+nanoseconds. These totals include nested scopes and can span multiple workers.
+Use the animation update and its synchronization event to measure elapsed time.
+
+For animation comparisons, set `OD_ANIMATION_SHARED_FRAMES=0` to sample tracks
+individually. Set `OD_ANIMATION_JOB_BATCH=1` to queue one job per animator, or use
+a value up to 32 to try different batch sizes. Set these variables before
+launching Sandbox and use the same warmup and capture lengths for each run.
+
 ## Control a running editor
 
 Start the game in one terminal:
@@ -35,10 +57,16 @@ Use another terminal:
 .\Bin\onedude.exe command scene open Sandbox/Scenes/PBR.scene
 .\Bin\onedude.exe command play
 .\Bin\onedude.exe command capture-viewport play.png
+.\Bin\onedude.exe command capture-profile cpu-profile.json
 .\Bin\onedude.exe command stop
 ```
 
-Live captures save relative paths from the client terminal. Stop play before opening a different scene. The client discovers a running session automatically. If several match, use `onedude --pid <pid> status` or put the same selector before another command. Exit codes are `0` for success, `1` for a command failure, and `2` for a client or connection error.
+Live captures save relative paths from the client terminal. The live CPU
+capture records the next 120 complete frames and leaves Sandbox running. Stop
+play before opening a different scene. The client discovers a running session
+automatically. If several match, use `onedude --pid <pid> status` or put the
+same selector before another command. Exit codes are `0` for success, `1` for
+a command failure, and `2` for a client or connection error.
 
 ## Use live commands in another project
 
@@ -53,7 +81,7 @@ MyGame.exe --live-commands
 
 From another terminal, run `onedude list` or `onedude list --json` to see what
 that process exposes. The Editor module adds `status`, `scene open`, `play`,
-`stop`, and `capture-viewport`. The Sandbox startup flags `--scene`, `--mode`,
+`stop`, `capture-viewport`, and `capture-profile`. The Sandbox startup flags `--scene`, `--mode`,
 and `--capture-viewport` belong to Sandbox. A project can use live commands
 with its own modules and scene system.
 
