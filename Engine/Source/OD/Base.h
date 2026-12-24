@@ -1,60 +1,18 @@
 #pragma once
 #include "Defines.h"
+#include "OD/Core/Assert.h"
+#include "OD/Core/Ref.h"
+#include "OD/Core/Type.h"
 #include <stdio.h>
 #include <stdarg.h>
-#include <memory>
-#include <typeinfo>
-#include <typeindex>
 #include <queue> 
+#include <vector>
 
 #include "OD/Core/Log.h"
 //#include <spdlog/spdlog.h>
 
 //#include <new>
 //#include <cstddef>
-
-//#undef NDEBUG
-#include <assert.h>
-
-// runtime assertion
-//#define Assert assert
-
-/*
-#define Assert(expr)                                                        \
-    do {                                                                    \
-        if (!(expr)) {                                                      \
-            fprintf(stderr, "Assertion failed: %s\n  File: %s\n  Line: %d\n", \
-                    #expr, __FILE__, __LINE__);                             \
-            abort();                                                        \
-        }                                                                   \
-    } while (0)
-*/
-
-#if defined(_MSC_VER)
-    #define DEBUG_BREAK() __debugbreak()
-#elif defined(__GNUC__) || defined(__clang__)
-    #include <signal.h>
-    #define DEBUG_BREAK() raise(SIGTRAP)
-#else
-    #define DEBUG_BREAK() abort()
-#endif
-
-//#ifndef FINAL_BUILD
-
-//fprintf(stderr, "Assertion failed: %s, file %s, line %d\n", #expr, __FILE__, __LINE__);  
-#define Assert(expr) \
-    do { \
-        if(!(expr)){ \
-            LogFatal("Assertion failed: {}, file {}, line {}", #expr, __FILE__, __LINE__); \
-            DEBUG_BREAK(); \
-        } \
-    } while (0)
-
-/*#else
-
-#define Assert(expr)   
-
-#endif*/
 
 //OD_API void* __cdecl operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 //OD_API void* __cdecl operator new[](size_t size, size_t alignment, size_t alignmentOffset, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
@@ -194,99 +152,6 @@ struct ReusableVector{
 
 using uuid64 = size_t;
 uuid64 generate_uuid();
-
-#if 1
-
-template<typename T> using Scope = std::unique_ptr<T>;
-template<typename T, typename... Args>
-Scope<T> CreateScope(Args&&... args){ 
-    //return std::unique_ptr<T>(new T(std::forward<Args>(args)...)); 
-    return std::make_unique<T>(std::forward<Args>(args)...);
-}
-
-template<typename T> using WeakRef = std::weak_ptr<T>;
-
-template<typename T> using Ref = std::shared_ptr<T>;
-template<typename T, typename... Args>
-Ref<T> CreateRef(Args&&... args){ 
-    //return std::shared_ptr<T>(new T(std::forward<Args>(args)...)); 
-    return std::make_shared<T>(std::forward<Args>(args)...);
-}
-
-#else
-
-template<typename T> using Scope = T*;
-template<typename T, typename ... Args>
-constexpr Scope<T> CreateScope(Args&& ... args){ return new T(std::forward<Args>(args)...); }
-
-template<typename T> using Ref = T*;
-template<typename T, typename ... Args>
-constexpr Ref<T> CreateRef(Args&& ... args){ return new T(std::forward<Args>(args)...); }
-
-#endif
-
-inline const uint32_t GetUniquiTypeid(){
-    static uint32_t type = 1u;
-    return type++;
-}
-
-template<typename T>
-inline const uint32_t Typeid(){
-    static const uint32_t type = GetUniquiTypeid();
-    return type;
-}
-
-using TypeV = uint64_t;
-class OD_API TypeRegistry{
-public:
-    static TypeV Generate();
-    static TypeV Register(const char* name);
-};
-
-
-constexpr uint64_t _Hash_(const char* str){
-    uint64_t hash = 1469598103934665603ULL;
-    while(*str){
-        hash ^= (uint64_t)(*str++);
-        hash *= 1099511628211ULL;
-    }
-    return hash;
-}
-
-#if 0
-
-using Type = uint32_t;
-template<typename T>
-inline Type GetType(){
-    static Type type = GetUniquiTypeid();
-    return type;
-}
-#elif 1
-
-using Type = TypeV;
-template<typename T>
-Type GetType(){
-    //static Type id = TypeRegistry::Generate();
-    //static Type id = TypeRegistry::Register(typeid(T).name());
-    static Type id = _Hash_(typeid(T).name());
-    return id;
-}
-
-#else
-
-using Type = std::type_index;
-template<typename T>
-inline Type GetType(){
-    return std::type_index(typeid(T));
-}
-
-#endif
-
-#include <type_traits>
-
-#define HAS_MEM_FUNC(func, name)                                        \
-    template <typename T, typename = int> struct name : std::false_type {}; \
-    template <typename T> struct name<T, decltype(&T::func, 0)> : std::true_type {};  
 
 /*#define HAS_TEMPLATE_FUNC(func, name)                                        \
     template <typename T, typename = int> struct name : std::false_type {}; \

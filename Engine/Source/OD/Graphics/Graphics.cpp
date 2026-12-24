@@ -11,8 +11,9 @@
 #include "Texture.h"
 #include "InstancingBuffer.h"
 #include "UniformBuffer.h"
+#include "ComputeTexture.h"
+#include "RendererTypes.h"
 #include "Common.h"
-#include "OD/Defines.h"
 #include "OD/Core/Lua.h"
 #include "OD/Gfx/Gfx.h"
 
@@ -32,29 +33,29 @@ namespace OD{
 
 void GraphicsModuleInit(){
     //TODO: Make a function what will auto do this by Asset
-    ResourceTypesDB::Get().RegisterAssetType<Texture2D>(".png", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Texture2D>(path); });
-    ResourceTypesDB::Get().RegisterAssetType<Texture2D>(".jpg", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Texture2D>(path); });
-    ResourceTypesDB::Get().RegisterAssetType<Texture2D>(".texturebin", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Texture2D>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Texture2D>(".png", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Texture2D>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Texture2D>(".jpg", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Texture2D>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Texture2D>(".texturebin", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Texture2D>(path); });
 
-    ResourceTypesDB::Get().RegisterAssetType<Cubemap>(".hdr", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Cubemap>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Cubemap>(".hdr", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Cubemap>(path); });
 
-    ResourceTypesDB::Get().RegisterAssetType<Material>(".material", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Material>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Material>(".material", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Material>(path); });
     
-    ResourceTypesDB::Get().RegisterAssetType<Model>(".model", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Model>(path); });
-    ResourceTypesDB::Get().RegisterAssetType<Model>(".obj", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Model>(path); });
-    ResourceTypesDB::Get().RegisterAssetType<Model>(".glb", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Model>(path); });
-    ResourceTypesDB::Get().RegisterAssetType<Model>(".gltf", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Model>(path); });
-    ResourceTypesDB::Get().RegisterAssetType<Model>(".fbx", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Model>(path); });
-    ResourceTypesDB::Get().RegisterAssetType<Model>(".dae", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Model>(path); });
-    ResourceTypesDB::Get().RegisterAssetType<Model>(".modelbin", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Model>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Model>(".model", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Model>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Model>(".obj", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Model>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Model>(".glb", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Model>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Model>(".gltf", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Model>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Model>(".fbx", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Model>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Model>(".dae", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Model>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Model>(".modelbin", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Model>(path); });
 
-    ResourceTypesDB::Get().RegisterAssetType<Shader>(".glsl", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Shader>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Shader>(".glsl", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Shader>(path); });
     //ResourceTypesDB::Get().RegisterAssetType<Shader>(".shader", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Shader>(path); }); //INFO: .shader is deprecated for now
-    ResourceTypesDB::Get().RegisterAssetType<Shader>(".shaderbin", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Shader>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Shader>(".shaderbin", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Shader>(path); });
 
-    ResourceTypesDB::Get().RegisterAssetType<Mesh>(".bin", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Mesh>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Mesh>(".bin", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Mesh>(path); });
 
-    ResourceTypesDB::Get().RegisterAssetType<Font>(".ttf", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Font>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Font>(".ttf", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Font>(path); });
 
     LuaBindsDB::Get().RegisterLuaBind<Camera>();
     LuaBindsDB::Get().RegisterLuaBind<Cubemap>();

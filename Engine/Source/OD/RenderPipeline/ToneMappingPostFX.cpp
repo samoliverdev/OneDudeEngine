@@ -52,12 +52,13 @@ void ToneMappingFeature::Execute(Scene& scene, RenderContext& context, RenderFra
 
 void ToneMappingFeature::OnGui(){
     cereal::ImGuiArchive ar;
-    ar(CEREAL_NVP(enable), CEREAL_NVP(mode));
+    ArchiveDumpNVP(ar, enable);
+    ArchiveDumpNVP(ar, mode);
     if(mode == Mode::AgX){
         ImGui::SliderFloat("Contrast", &agxContrast, 0.5f, 3.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SliderFloat("Mid Grey", &agxMidGrey, 0.10f, 0.30f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
     }else{
-        ar(CEREAL_NVP(exposure));
+        ArchiveDumpNVP(ar, exposure);
     }
 }
 

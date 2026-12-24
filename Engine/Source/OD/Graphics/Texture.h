@@ -1,5 +1,6 @@
 #pragma once
 #include "OD/Core/Resource.h"
+#include "OD/Serialization/SerializationBase.h"
 #include "OD/Platform/OpenGL/GL.h"
 #include "OD/Gfx/Gfx.h"
 
@@ -13,6 +14,7 @@ namespace sol{ class state; }
 namespace OD {
 
 class Package;
+class Graphics;
 
 enum class OD_API_IMPORT TextureFilter {
     Nearest,
@@ -56,8 +58,6 @@ enum class OD_API_IMPORT TextureFormat{
     RGB32F,
     RGBA32F,
 };
-
-class Graphics;
 
 struct OD_API Texture2DSetting{
     TextureFilter filter = TextureFilter::Linear;

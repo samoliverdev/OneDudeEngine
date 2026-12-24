@@ -28,7 +28,7 @@ namespace Gfx{
 
 #if OPENGL_CHECK_ERRORS
     #define glCheckError() glCheckError_(__FILE__, __LINE__)
-    #define glCheckError2(...) glCheckError_(__FILE__, __LINE__, __VA_ARGS__)
+    //#define glCheckError2(...) glCheckError_(__FILE__, __LINE__, __VA_ARGS__)
 #else
     #define glCheckError()
     #define glCheckError2(...)

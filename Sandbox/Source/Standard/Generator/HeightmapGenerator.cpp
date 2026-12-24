@@ -210,7 +210,7 @@ Ref<Heightmap> HeightmapGenerator::GenerateHeightmapFast(int seed){
 
         if(y_start >= y_end) continue;
 
-        taskflow.emplace([=, &noise2, &noiseMap]() {
+        taskflow.emplace([this, y_start, y_end, &noise2, &noiseMap]() {
             for(int y = y_start; y < y_end; y++) {
                 for(int x = 0; x < width; x++) {
                     float _x = x / (float)width * 2 - 1;
@@ -291,7 +291,7 @@ Ref<Heightmap> HeightmapGeneratorAdvanced::GenerateHeightmap(int seed, int genOn
 
         if(y_start >= y_end) continue;
 
-        taskflow.emplace([=, &layer0, &layer1, &layer2, &noiseMap]() {
+        taskflow.emplace([this, y_start, y_end, genOnlyLayer, &layer0, &layer1, &layer2, &noiseMap]() {
             for(int y = y_start; y < y_end; y++) {
                 for(int x = 0; x < width; x++) {
                     /*float _x = x / (float)width * 2 - 1;

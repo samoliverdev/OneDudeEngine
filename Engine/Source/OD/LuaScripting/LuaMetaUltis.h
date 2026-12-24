@@ -1,6 +1,6 @@
 #pragma once
 #include "OD/Defines.h"
-#include "OD/Base.h"
+#include "OD/Core/Assert.h"
 #include "OD/Core/Log.h"
 #include "OD/Core/Lua.h"
 #define ENTT_ASSERT(condition, msg) Assert((condition) && (msg))

@@ -1,13 +1,11 @@
 #pragma once
 #include "OD/Defines.h"
+#include "OD/Core/Type.h"
 #include "OD/Serialization/SerializationBase.h"
 #include "RenderData.h"
 #include "ChunkedVector.h"
 #include <string>
 #include <vector>
-#include <algorithm>
-#include <functional>
-#include <type_traits>
 
 namespace cereal{
 class access;
@@ -202,13 +200,13 @@ private:
 class OD_API RendererFeatureGlobal{
 public:
     struct SerializeFuncs{
-        std::function<bool(RendererFeatures& container)> has;
-        std::function<void(RendererFeatures& container)> onGui;
-        std::function<Ref<RendererFeature>(RendererFeatures& container)> add;
-        std::function<void(RendererFeatures& container)> remove;
-        std::function<void(cereal::JSONOutputArchive& ar, Ref<RendererFeature> instance)> save;
-        std::function<void(cereal::JSONInputArchive& ar, Ref<RendererFeature> instance)> load;
-        std::function<Type()> getType;
+        bool (*has)(RendererFeatures& container) = nullptr;
+        void (*onGui)(RendererFeatures& container) = nullptr;
+        Ref<RendererFeature> (*add)(RendererFeatures& container) = nullptr;
+        void (*remove)(RendererFeatures& container) = nullptr;
+        void (*save)(cereal::JSONOutputArchive& ar, Ref<RendererFeature> instance) = nullptr;
+        void (*load)(cereal::JSONInputArchive& ar, Ref<RendererFeature> instance) = nullptr;
+        Type (*getType)() = nullptr;
     };
 
     using Data = std::unordered_map<std::string, SerializeFuncs>;
@@ -229,7 +227,7 @@ public:
             container.GetFeature<T>()->OnGui();
         };
         
-        funcs.add = [](RendererFeatures& container){
+        funcs.add = [](RendererFeatures& container) -> Ref<RendererFeature>{
             return container.AddFeature<T>();
         };
 
@@ -237,13 +235,13 @@ public:
             container.RemoveFeature<T>();
         };
 
-        funcs.save = [](auto& ar, Ref<RendererFeature> instance){
+        funcs.save = [](cereal::JSONOutputArchive& ar, Ref<RendererFeature> instance){
             T* c = dynamic_cast<T*>(instance.get());
             Assert(c != nullptr);
             ar(*c);
         };
 
-        funcs.load = [](auto& ar, Ref<RendererFeature> instance){
+        funcs.load = [](cereal::JSONInputArchive& ar, Ref<RendererFeature> instance){
             T* c = dynamic_cast<T*>(instance.get());
             Assert(c != nullptr);
             ar(*c);

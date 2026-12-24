@@ -159,7 +159,7 @@ add_subdirectory(Engine/ThirdParty/sol2)
 if(OD_USE_ASSIMP)
     set(ASSIMP_WARNINGS_AS_ERRORS OFF CACHE BOOL "Treat Assimp warnings as errors" FORCE)
     add_subdirectory(Engine/ThirdParty/assimp)
-    target_compile_options(assimp PRIVATE "$<$<COMPILE_LANG_AND_ID:CXX,Clang>:-Wno-error=deprecated-copy>")
+    target_compile_options(assimp PRIVATE "$<$<COMPILE_LANG_AND_ID:CXX,Clang>:-Wno-deprecated-copy>")
 endif()
 
 #add_subdirectory(Engine/ThirdParty/soloud)
@@ -201,6 +201,9 @@ else()
     set(MSDF_ATLAS_DYNAMIC_RUNTIME OFF CACHE BOOL "" FORCE)
 endif()
 add_subdirectory(Engine/ThirdParty/msdf-atlas-gen)
+if(OD_MSVC_STYLE_DRIVER)
+    target_compile_definitions(msdf-atlas-gen PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
 
 #if(OD_SUPPORT_WEBGPU)
     add_subdirectory(Engine/ThirdParty/glslang)
@@ -237,6 +240,11 @@ set(PHYSFS_BUILD_SHARED FALSE CACHE BOOL "" FORCE)
 set(PHYSFS_BUILD_TEST FALSE CACHE BOOL "" FORCE)
 set(PHYSFS_BUILD_DOCS FALSE CACHE BOOL "" FORCE)
 add_subdirectory(Engine/ThirdParty/physfs-release-3.2.0)
+if(CMAKE_C_COMPILER_ID STREQUAL "Clang" AND CMAKE_C_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+    get_target_property(physfs_compile_options physfs-static COMPILE_OPTIONS)
+    list(REMOVE_ITEM physfs_compile_options -Wall)
+    set_property(TARGET physfs-static PROPERTY COMPILE_OPTIONS ${physfs_compile_options} -clang:-Wall)
+endif()
 
 #set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
@@ -282,7 +290,7 @@ if(WIN32 OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID))
     endif()
 endif()
 
-file(GLOB_RECURSE ENGINE_SOURCE_FILES 
+file(GLOB_RECURSE ENGINE_SOURCE_FILES CONFIGURE_DEPENDS
     Engine/ThirdParty/tinyfiledialogs/*.c
     #Engine/ThirdParty/glad/*.c 
     Engine/ThirdParty/stb/*.c 

@@ -9,6 +9,7 @@
 #include "OD/Platform/OpenGL/GL.h"
 #include "OD/Serialization/SerializationExtra.h"
 #include "OD/Core/FileSystemUltis.h"
+#include "OD/Base.h"
 
 namespace OD{
 

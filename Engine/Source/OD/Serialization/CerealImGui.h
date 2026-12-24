@@ -1,27 +1,25 @@
 #pragma once
-#include "OD/Serialization/SerializationCore.h"
 #include "OD/Defines.h"
 #include "OD/Scene/Scene.h"
 #include "OD/Core/ImGui.h"
 #include "OD/Core/Color.h"
 #include "OD/Core/Resource.h"
-//#include <entt/entt.hpp>
 #include <map>
 #include <string>
 #include <magic_enum/magic_enum.hpp>
 #include <utility>
 #include <type_traits>
+#include <array>
+#include <vector>
+#include <memory>
+#include <optional>
+#include "SerializationBase.h"
 
 namespace cereal {
     
-/*class ImGuiArchiveInternal: public OutputArchive<ImGuiArchiveInternal>{
-public:
-    ImGuiArchiveInternal(): OutputArchive<ImGuiArchiveInternal>(this){}
-    ~ImGuiArchiveInternal() override = default;
-
-    std::string nextPolymorhphicTypeName{};
-};*/
-
+// Keep the public namespace and legacy named-field interface compatible
+// with existing serializers without including or inheriting from cereal.
+template<class T> class NameValuePair;
 class ImGuiArchive;
 
 template <typename, typename = void>
@@ -35,8 +33,10 @@ struct has_ongui<T, std::void_t<
 template <typename T>
 constexpr bool has_ongui_v = has_ongui<T>::value;
 
-class ImGuiArchive: public InputArchive<ImGuiArchive>{
+class ImGuiArchive{
 public:
+    using is_loading = std::true_type;
+    using is_saving = std::false_type;
     class Options{
     public:
         
@@ -94,8 +94,13 @@ public:
         
     };
     
-    ImGuiArchive(): InputArchive<ImGuiArchive>(this){}
-    ~ImGuiArchive(){}
+    ImGuiArchive() = default;
+
+    template<class... T>
+    ImGuiArchive& operator()(T&&... values){
+        (Visit(values), ...);
+        return *this;
+    }
 
     int test = 20; //if constexpr (std::is_same_v<Archive, cereal::ImGuiArchive>){
     
@@ -126,6 +131,54 @@ public:
     }
 private:
 
+    template<class T, class = void>
+    struct HasSerialize : std::false_type {};
+
+    template<class T>
+    struct HasSerialize<T, std::void_t<decltype(std::declval<T&>().serialize(std::declval<ImGuiArchive&>()))>> : std::true_type {};
+
+    template<class T, class = void>
+    struct HasLoad : std::false_type {};
+
+    template<class T>
+    struct HasLoad<T, std::void_t<decltype(std::declval<T&>().load(std::declval<ImGuiArchive&>()))>> : std::true_type {};
+
+    template<class T, class = void>
+    struct HasFreeSerialize : std::false_type {};
+
+    template<class T>
+    struct HasFreeSerialize<T, std::void_t<decltype(serialize(std::declval<ImGuiArchive&>(), std::declval<T&>()))>> : std::true_type {};
+
+    template<class T>
+    static constexpr bool HasObjectSerializer = HasSerialize<T>::value || HasLoad<T>::value || HasFreeSerialize<T>::value;
+
+    template<class T>
+    void SerializeObject(T& value){
+        if constexpr(HasSerialize<T>::value){
+            value.serialize(*this);
+        } else if constexpr(HasFreeSerialize<T>::value){
+            serialize(*this, value);
+        } else if constexpr(HasLoad<T>::value){
+            value.load(*this);
+        } else {
+            ImGui::TextUnformatted("No inspector available");
+        }
+    }
+
+    template<class T>
+    void Visit(T& value){
+        if constexpr(HasObjectSerializer<T>){
+            SerializeObject(value);
+        } else {
+            draw("", value);
+        }
+    }
+
+    template<class T>
+    void Visit(NameValuePair<T>& field){
+        draw(field.name, field.value);
+    }
+
     //template<class T, std::enable_if_t<!std::is_enum<T>{}> * = nullptr>
     template<class T, typename = std::enable_if_t<!std::is_enum_v<T>>>
     void DrawUI(const char* name, T& value, Options opt = Options()){
@@ -153,7 +206,7 @@ private:
         } else {
             // Default serialization fallback
             if (ImGui::TreeNodeEx(name)) {
-                (*this)(value);
+                SerializeObject(value);
                 ImGui::TreePop();
             }
         }
@@ -218,7 +271,13 @@ private:
             for(auto &&value : vector){
                 std::string _name = std::to_string(i);
 
-                DrawUI(_name.c_str(), value);
+                if constexpr(std::is_same_v<T, bool>){
+                    bool checked = value;
+                    DrawUI(_name.c_str(), checked);
+                    value = checked;
+                } else {
+                    DrawUI(_name.c_str(), value);
+                }
 
                 ImGui::PushID(elementCount++);
                 ImGui::SameLine();
@@ -242,6 +301,26 @@ private:
             vector.push_back({});
         }
         ImGui::PopID();
+    }
+
+    template<class T, size_t N>
+    void DrawUI(const char* name, std::array<T, N>& values, Options opt = Options()){
+        if(ImGui::TreeNodeEx(name)){
+            for(size_t i = 0; i < N; ++i){
+                ImGui::PushID(elementCount++);
+                DrawUI(std::to_string(i).c_str(), values[i], opt);
+                ImGui::PopID();
+            }
+            ImGui::TreePop();
+        }
+    }
+
+    void DrawUI(const char* name, unsigned int& value, Options opt = Options()){
+        ImGui::DragScalar(name, ImGuiDataType_U32, &value, opt.getStep());
+    }
+
+    void DrawUI(const char* name, double& value, Options opt = Options()){
+        ImGui::DragScalar(name, ImGuiDataType_Double, &value, opt.getStep());
     }
 
     void DrawUI(const char * name, entt::entity& value, Options opt = Options()){
@@ -431,38 +510,14 @@ private:
     std::map<std::string, Options> mElementOptions;
 };
 
-// ----
-/*
-template <class T> inline
-void prologue(ImGuiArchive &, NameValuePair<T> const &){}
-
-template <class T> inline
-void epilogue(ImGuiArchive &, NameValuePair<T> const &){}
-
-template <class T, traits::DisableIf<traits::has_minimal_base_class_serialization<T, traits::has_minimal_input_serialization, ImGuiArchive>::value ||
-traits::has_minimal_input_serialization<T, ImGuiArchive>::value> = traits::sfinae> inline
-void prologue(ImGuiArchive & ar, T const &){}
-
-template <class T, traits::DisableIf<traits::has_minimal_base_class_serialization<T, traits::has_minimal_input_serialization, ImGuiArchive>::value ||
-traits::has_minimal_input_serialization<T, ImGuiArchive>::value> = traits::sfinae> inline
-void epilogue(ImGuiArchive & ar, T const &){}
-*/
-
-// ----
-template <class T> inline
-void CEREAL_LOAD_FUNCTION_NAME(ImGuiArchive & ar, NameValuePair<T> & t){
-    ar.draw<T>(t.name, t.value);
+template<class T>
+void ArchiveDumpField(ImGuiArchive& archive, T&& value){
+    archive(std::forward<T>(value));
 }
 
-template <class T, traits::EnableIf<std::is_arithmetic<T>::value> = traits::sfinae> inline
-void CEREAL_LOAD_FUNCTION_NAME(ImGuiArchive & ar, T & t){
-    ar.draw<T>("", t);
+template<class Name, class T>
+void ArchiveDumpField(ImGuiArchive& archive, Name&& name, T&& value){
+    archive.draw(std::forward<Name>(name), value);
 }
-
-//    template<class CharT, class Traits, class Alloc> inline
-//    void CEREAL_LOAD_FUNCTION_NAME(ImGuiArchive & ar, std::basic_string<CharT, Traits, Alloc> & str)
-//    {
-//        ar.draw<std::string>("", str);
-//    }
 
 }

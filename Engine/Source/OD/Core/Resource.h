@@ -1,8 +1,10 @@
 #pragma once
-#include "OD/Base.h"
-#include "OD/Serialization/SerializationBase.h"
+#include "OD/Defines.h"
+#include "OD/Core/Ref.h"
+//#include "OD/Serialization/SerializationBase.h"
 #include "Package.h"
 #include <cstdint>
+#include <type_traits>
 
 namespace OD{
 

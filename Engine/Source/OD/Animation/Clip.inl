@@ -174,8 +174,12 @@ void TClip<TRACK>::SetTag(const char* newTag){
         return;
     }
 
+#if defined(_MSC_VER)
+    strncpy_s(tag, sizeof(tag), newTag, _TRUNCATE);
+#else
     std::strncpy(tag, newTag, sizeof(tag) - 1);
-    tag[sizeof(tag) - 1] = '\0'; // guarantee null termination
+    tag[sizeof(tag) - 1] = '\0';
+#endif
 }
 
 template<typename TRACK>

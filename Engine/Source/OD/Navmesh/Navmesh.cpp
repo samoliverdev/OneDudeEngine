@@ -21,7 +21,8 @@
 #include <DetourCommon.h>
 #include <DetourCrowd.h>
 #include <DetourObstacleAvoidance.h>
-
+#include <DetourNavMeshQuery.h>
+#include <DetourNavMeshBuilder.h>
 #include <taskflow/taskflow.hpp> 
 #include <taskflow/algorithm/for_each.hpp>
 
@@ -35,7 +36,7 @@ void NavmeshModuleInit(){
 	SceneManager::Get().RegisterCoreComponent<NavmeshAgentComponent>("NavmeshAgentComponent", "AI");
 	SceneManager::Get().RegisterSystem<NavmeshSystem>("NavmeshSystem");
 
-	ResourceTypesDB::Get().RegisterAssetType<Navmesh>(".navmesh", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Navmesh>(path); });
+	ResourceTypesDB::Get().RegisterAssetType<Navmesh>(".navmesh", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Navmesh>(path); });
 }
 
 void NavmeshComponent::QuickBake(Scene& scene, Entity& e){

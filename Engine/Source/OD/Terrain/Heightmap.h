@@ -1,5 +1,6 @@
 #pragma once
 #include "OD/Core/Resource.h"
+#include "OD/Serialization/SerializationBase.h"
 #include <vector>
 
 namespace OD{

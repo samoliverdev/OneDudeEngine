@@ -19,7 +19,7 @@ void TerrainModuleInit(){
     SceneManager::Get().RegisterCoreComponent<TerrainComponent>("TerrainComponent", "Terrain");
     SceneManager::Get().RegisterSystem<TerrainSystem>("TerrainSystem");
     
-    ResourceTypesDB::Get().RegisterAssetType<Heightmap>(".heightmap", [](const std::string& path){ return ResourceManager::Get().LoadByPath<Heightmap>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<Heightmap>(".heightmap", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Heightmap>(path); });
 }
 
 int ManhattanDistance(IVector2 a, IVector2 b){

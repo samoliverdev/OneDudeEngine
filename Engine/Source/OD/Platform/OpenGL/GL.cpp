@@ -49,7 +49,7 @@ void CheckVRAM_AMD()
     previousFreeKB = freeKB;
 }
 
-int glCheckError_(const char *file, int line, std::function<void()> callback){
+int glCheckError_(const char *file, int line/*, std::function<void()> callback*/){
     //CheckVRAM_AMD();
 
     GLenum errorCode;
@@ -68,7 +68,7 @@ int glCheckError_(const char *file, int line, std::function<void()> callback){
         //std::cout << error << " | " << file << " (" << line << ")" << std::endl;
         LogFatal("OpenGL:ERROR: {}({}) | {} ({})\n", error.c_str(), errorCode, file, line);
         //Assert(false);
-        if(callback != nullptr) callback();
+        //if(callback != nullptr) callback();
 
         Assert(false);
     }

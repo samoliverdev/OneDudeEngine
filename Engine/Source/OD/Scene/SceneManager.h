@@ -67,22 +67,22 @@ private:
         std::string groupName;
         std::string displayName;
         
-        std::function<bool(Entity&,Scene&)> hasComponent;
-        std::function<void(Entity&,Scene&)> addComponent;
-        std::function<void(Entity&,Scene&)> removeComponent;
-        std::function<void(Entity&,Scene&)> resetComponent;
-        std::function<void(Entity&, Entity&,Scene&,Scene&)> copyComponent;
-        std::function<void(Entity&,Scene&)> onGui;
-        std::function<void(entt::registry& dst, entt::registry& src)> copy;
-        std::function<void(cereal::JSONOutputArchive& out, std::vector<entt::entity>& entities, entt::registry& registry, std::string name)> snapshotOut;
-        std::function<void(cereal::JSONInputArchive& out, std::unordered_map<entt::entity,entt::entity>& loadLookup, entt::registry& registry, std::string name)> snapshotIn;
+        bool (*hasComponent)(Entity&, Scene&) = nullptr;
+        void (*addComponent)(Entity&, Scene&) = nullptr;
+        void (*removeComponent)(Entity&, Scene&) = nullptr;
+        void (*resetComponent)(Entity&, Scene&) = nullptr;
+        void (*copyComponent)(Entity&, Entity&, Scene&, Scene&) = nullptr;
+        void (*onGui)(Entity&, Scene&) = nullptr;
+        void (*copy)(entt::registry& dst, entt::registry& src) = nullptr;
+        void (*snapshotOut)(cereal::JSONOutputArchive& out, std::vector<entt::entity>& entities, entt::registry& registry, std::string name) = nullptr;
+        void (*snapshotIn)(cereal::JSONInputArchive& out, std::unordered_map<entt::entity, entt::entity>& loadLookup, entt::registry& registry, std::string name) = nullptr;
 
-        std::function<Script*(ScriptComponent&)> addScript;
-        std::function<void(ScriptComponent&)> removeScript;
-        std::function<void(cereal::JSONOutputArchive&, Script*)> scriptSave;
-        std::function<void(cereal::JSONInputArchive&, Script*)> scriptLoad;
+        Script* (*addScript)(ScriptComponent&) = nullptr;
+        void (*removeScript)(ScriptComponent&) = nullptr;
+        void (*scriptSave)(cereal::JSONOutputArchive&, Script*) = nullptr;
+        void (*scriptLoad)(cereal::JSONInputArchive&, Script*) = nullptr;
 
-        std::function<Type()> getType;
+        Type (*getType)() = nullptr;
     };
 
     /*struct CoreComponent{

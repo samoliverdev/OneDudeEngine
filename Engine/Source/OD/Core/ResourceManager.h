@@ -1,6 +1,8 @@
 #pragma once
 #pragma once
-#include "OD/Base.h"
+#include "OD/Core/Assert.h"
+#include "OD/Core/Ref.h"
+#include "OD/Core/Type.h"
 #include "OD/Serialization/SerializationBase.h"
 #include "OD/Utils/Allocators.h"
 #include "Resource.h"
@@ -10,6 +12,7 @@
 #include <chrono>
 #include <filesystem>
 #include <mutex>
+#include <unordered_set>
 //#include <efsw/efsw.hpp>
 
 namespace efsw{
@@ -24,8 +27,8 @@ namespace OD{
 class OD_API ResourceTypesDB{
 public:
     struct ResourceFuncs{
-        std::function<Ref<Resource>()> Create;
-        std::function<Ref<Resource>(const std::string&)> CreateFromFile;
+        Ref<Resource> (*Create)() = nullptr;
+        Ref<Resource> (*CreateFromFile)(const std::string&) = nullptr;
     };
 
     template<typename T>
@@ -34,11 +37,11 @@ public:
 
         ResourceFuncs funcs;
 
-        funcs.Create = [](){
+        funcs.Create = []() -> Ref<Resource>{
             return CreateRef<T>();
         };
 
-        funcs.CreateFromFile = [](const char* path){
+        funcs.CreateFromFile = [](const std::string& path) -> Ref<Resource>{
             return T::CreateFromFile(path);
         };
         
@@ -47,12 +50,12 @@ public:
     }
 
     template<typename T>
-    void RegisterAssetType(std::string fileExtension, std::function<Ref<Resource>(const std::string&)> createFromFile){
+    void RegisterAssetType(std::string fileExtension, Ref<Resource> (*createFromFile)(const std::string&)){
         Assert(assetFuncs.find(fileExtension) == assetFuncs.end());
 
         ResourceFuncs funcs;
         funcs.CreateFromFile = createFromFile;
-        funcs.Create = [](){
+        funcs.Create = []() -> Ref<Resource>{
             return CreateRef<T>();
         };
 

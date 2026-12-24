@@ -1,6 +1,7 @@
 #pragma once
 #include "OD/Graphics/Camera.h"
 #include "OD/Defines.h"
+#include "OD/Core/Ref.h"
 #include "OD/Serialization/SerializationBase.h"
 #include "RenderingPath.h"
 #include "PassRenderSettings.h"

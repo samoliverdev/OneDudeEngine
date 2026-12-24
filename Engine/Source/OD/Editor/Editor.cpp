@@ -12,6 +12,7 @@
 #include "OD/Scene/Prefab.h"
 #include "OD/Scene/SceneUndos.h"
 #include "OD/Scene/SceneManager.h"
+#include "OD/Serialization/SerializationCore.h"
 #include <cereal/archives/json.hpp>
 #include "OD/Scene/BaseRenderPipeline.h"
 #include "OD/RenderPipeline/CameraComponent.h"
@@ -220,6 +221,7 @@ void Editor::OnInit(){
     mainWorkspace.AddPanel(&contentBrowserPanel);
     mainWorkspace.AddPanel(&viewportPanel);
     mainWorkspace.AddPanel(&profilePanel);
+    mainWorkspace.AddPanel(&buildProfilerPanel);
     mainWorkspace.AddPanel(&rendererStatsPanel);
     mainWorkspace.AddPanel(&globalSettingsPanel);
     mainWorkspace.AddPanel(&runtimeInfoPanel);

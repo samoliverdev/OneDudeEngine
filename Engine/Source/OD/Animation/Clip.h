@@ -107,7 +107,7 @@ private:
 
 BakedClip OD_API BakeClip(const Clip& input, unsigned int sampleRate = 60);
 
-#if 1 //defined(OD_USE_BAKED_CLIP) && OD_USE_BAKED_CLIP
+#if 0 //defined(OD_USE_BAKED_CLIP) && OD_USE_BAKED_CLIP
     #define OptimizeClipT(arg) BakeClip(arg)
     using ClipT = BakedClip;
 #else

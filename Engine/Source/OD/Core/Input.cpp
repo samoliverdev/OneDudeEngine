@@ -1,7 +1,7 @@
 #include "Input.h"
 #include "Math.h"
 #include "Lua.h"
-#include "OD/Base.h"
+#include "OD/Core/Assert.h"
 #include "OD/Core/Instrumentor.h"
 
 namespace OD {

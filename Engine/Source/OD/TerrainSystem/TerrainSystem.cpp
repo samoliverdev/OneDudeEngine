@@ -15,7 +15,7 @@ void TerrainSystemModuleInit(){
     manager.RegisterCoreComponent<TerrainNavmeshDataComponent>("TerrainNavmeshDataComponent", "Terrain System");
     manager.RegisterCoreComponent<TerrainEditorComponent>("TerrainEditorComponent", "Terrain System");
     manager.RegisterSystem<TerrainCollisionSystem>("TerrainCollisionSystem");
-    ResourceTypesDB::Get().RegisterAssetType<TerrainPaintMap>(".terrainpaint", [](const std::string& path){
+    ResourceTypesDB::Get().RegisterAssetType<TerrainPaintMap>(".terrainpaint", [](const std::string& path) -> Ref<Resource>{
         return ResourceManager::Get().LoadByPath<TerrainPaintMap>(path);
     });
     RendererFeatureContext::RegisterRenderFeature<TerrainQuadtreeRenderer>();

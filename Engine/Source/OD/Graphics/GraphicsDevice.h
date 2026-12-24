@@ -1,17 +1,14 @@
 #pragma once
-#include "OD/Graphics/ColorReadback.h"
 #include "OD/Defines.h"
 #include "OD/Core/Math.h"
 #include "OD/Core/Color.h"
+#include "OD/Graphics/ColorReadback.h"
 #include "Camera.h"
 #include "RendererTypes.h"
-//#include "Framebuffer.h"
 #include "Texture.h"
 #include "SubShader.h"
 #include "Shader.h"
 #include <vector>
-#include <functional>
-//#include "InstancingBuffer.h"
 
 namespace OD{
 

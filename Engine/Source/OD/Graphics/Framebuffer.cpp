@@ -5,6 +5,7 @@
 #include "OD/Core/Lua.h"
 #include "OD/Defines.h"
 #include "SubShader.h"
+#include "RendererTypes.h"
 #include "OD/Gfx/FramebufferUtils.h"
 #include <algorithm>
 

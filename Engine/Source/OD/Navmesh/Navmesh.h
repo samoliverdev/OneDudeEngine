@@ -7,10 +7,11 @@
 #include "OD/Scene/Scene.h"
 #include "OD/Serialization/SerializationBase.h"
 #include <DetourNavMesh.h>
-#include <DetourNavMeshBuilder.h>
-#include <DetourNavMeshQuery.h>
-#include <DetourCrowd.h>
 #include <Recast.h>
+
+class dtNavMesh;
+class dtNavMeshQuery;
+class dtCrowd;
 
 namespace cereal {
     class ImGuiArchive;
@@ -353,7 +354,7 @@ private:
 	
 	BakeData bakeData;
 	dtNavMesh* m_navMesh;
-	class dtNavMeshQuery* m_navQuery;
+	dtNavMeshQuery* m_navQuery;
 	dtCrowd* m_crowd;
 
 	int m_partitionType;

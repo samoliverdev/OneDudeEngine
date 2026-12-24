@@ -199,7 +199,7 @@ void SceneManager::RegisterCoreComponent(const std::string& name, const std::str
         }
     };
 
-    funcs.snapshotOut = [&](cereal::JSONOutputArchive& out, std::vector<entt::entity>& entities, entt::registry& registry, std::string name){
+    funcs.snapshotOut = [](cereal::JSONOutputArchive& out, std::vector<entt::entity>& entities, entt::registry& registry, std::string name){
         //LogWarning("Saving Component %s", name.c_str());
         _SaveComponent<T>(out, entities, registry, name);
     };

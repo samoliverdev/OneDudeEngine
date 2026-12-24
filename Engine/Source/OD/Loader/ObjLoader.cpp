@@ -28,7 +28,7 @@ bool ObjLoadModel(
     };
 
     tinyobj::ObjReaderConfig reader_config;
-    reader_config.mtl_search_path = getDirectoryPath(path); "./"; // Path to material files
+    reader_config.mtl_search_path = getDirectoryPath(path); // Path to material files
     tinyobj::ObjReader reader;
 
     // Attempt to parse the OBJ file

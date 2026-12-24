@@ -5,6 +5,7 @@
 #include "OD/Editor/Panels/InspectorPanel.h"
 #include "OD/Editor/Panels/ViewportPanel.h"
 #include "OD/Editor/Panels/ProfilePanel.h"
+#include "OD/Editor/Panels/BuildProfilerPanel.h"
 #include "OD/Editor/Panels/RendererStatsPanel.h"
 #include "OD/Editor/Panels/GlobalSettingsPanel.h"
 #include "OD/Editor/Panels/RuntimeInfoPanel.h"
@@ -108,6 +109,7 @@ private:
     InspectorPanel inspectorPanel;
     ViewportPanel viewportPanel;
     ProfilePanel profilePanel;
+    BuildProfilerPanel buildProfilerPanel;
     RendererStatsPanel rendererStatsPanel;
     GlobalSettingsPanel globalSettingsPanel; 
     RuntimeInfoPanel runtimeInfoPanel;

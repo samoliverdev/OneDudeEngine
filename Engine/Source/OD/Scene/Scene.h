@@ -1,4 +1,5 @@
 #pragma once
+#include "OD/Core/Type.h"
 #include "OD/Core/Resource.h"
 #include "OD/Core/Transform.h"
 #include "OD/Serialization/SerializationBase.h"

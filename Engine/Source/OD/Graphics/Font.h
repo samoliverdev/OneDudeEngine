@@ -2,7 +2,14 @@
 #include "OD/Core/Resource.h"
 #include "OD/Core/Math.h"
 #include <map>
+#if defined(__clang__) && defined(_MSC_VER)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+#endif
 #include <msdf-atlas-gen.h>
+#if defined(__clang__) && defined(_MSC_VER)
+#pragma clang diagnostic pop
+#endif
 
 namespace sol{ class state; }
 

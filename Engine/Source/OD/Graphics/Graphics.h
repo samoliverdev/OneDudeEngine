@@ -3,13 +3,7 @@
 #include <vector>
 #include "OD/Defines.h"
 #include "OD/Core/Math.h"
-#include "OD/Core/Color.h"
-#include "RendererTypes.h"
-#include "ComputeTexture.h"
 #include "OD/Gfx/Gfx.h"
-//#include "Framebuffer.h"
-
-//#define EnableExperimentalPerDrawCustomData 1
 
 namespace sol{ class state; }
 
@@ -25,6 +19,7 @@ class Font;
 class Material;
 class InstancingBuffer;
 class UniformBuffer;
+class ComputeTexture;
 struct TextParams;
 
 class GraphicsDevice;

@@ -10,6 +10,7 @@
 #include "OD/Core/Resource.h"
 #include "OD/Core/ImGui.h"
 #include "OD/Core/Lua.h"
+#include "OD/Base.h"
 
 namespace OD{
 

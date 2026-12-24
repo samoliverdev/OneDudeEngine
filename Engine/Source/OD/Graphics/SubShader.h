@@ -1,10 +1,9 @@
 #pragma once
 #include "OD/Core/Resource.h"
 #include "OD/Core/Math.h"
+#include "OD/Serialization/SerializationBase.h"
 #include "RendererTypes.h"
-
 #include "OD/Platform/OpenGL/GL.h"
-
 #include "OD/Gfx/Gfx.h"
 
 namespace OD {

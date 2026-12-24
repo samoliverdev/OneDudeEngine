@@ -12,13 +12,13 @@ public:
         bindFuncs.push_back(&T::CreateLuaBind);
     }
 
-    inline void RegisterLuaBind(std::function<void(sol::state&)> func){
+    inline void RegisterLuaBind(void (*func)(sol::state&)){
         bindFuncs.push_back(func);
     }
 
     static LuaBindsDB& Get();
 
-    std::vector<std::function<void(sol::state&)>> bindFuncs;
+    std::vector<void (*)(sol::state&)> bindFuncs;
 };
 
 }

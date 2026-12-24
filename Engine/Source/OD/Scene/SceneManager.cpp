@@ -27,7 +27,7 @@ void SceneManagerModuleInit(){
     SceneManager::Get().RegisterComponent<HideInEditor>("HideInEditor");
 
     ResourceTypesDB::Get().RegisterAssetType<Prefab>(".prefab", 
-        [](const std::string& path){ return ResourceManager::Get().LoadByPath<Prefab>(path); }
+        [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<Prefab>(path); }
     );
 
     GlobalSettings::Get().Register<GlobalSceneData>("Layers");

@@ -1,5 +1,4 @@
 #include "GfxReflection.h"
-#include "OD/Base.h"
 #include "OD/Core/Log.h"
 #include <spirv_reflect.h>
 #include <glslang/Public/ShaderLang.h>
@@ -470,7 +469,7 @@ void ShaderReflectionToPipelineInfo(const ShaderReflection& reflection, Pipeline
     for(const ShaderVertexAttribute& attribute : reflection.vertexAttributes){
         VertexAttribute& dst = pipelineOut.vertexLayout.attributes[pipelineOut.vertexLayout.attributeCount++];
 
-        dst.semantic = SlotToVertexSemanticTo(attribute.location); VertexSemantic::Custom0; // map below
+        dst.semantic = SlotToVertexSemanticTo(attribute.location);
         dst.format = attribute.format;
         dst.bufferSlot = 0;
         dst.offset = 0;

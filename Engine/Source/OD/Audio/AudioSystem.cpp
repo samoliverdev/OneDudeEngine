@@ -373,8 +373,8 @@ inline bool IsMainThread(){
 }
 
 void AudioModuleInit(){
-    ResourceTypesDB::Get().RegisterAssetType<AudioClip>(".mp3", [](const std::string& path){ return ResourceManager::Get().LoadByPath<AudioClip>(path); });
-    ResourceTypesDB::Get().RegisterAssetType<AudioClip>(".wav", [](const std::string& path){ return ResourceManager::Get().LoadByPath<AudioClip>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<AudioClip>(".mp3", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<AudioClip>(path); });
+    ResourceTypesDB::Get().RegisterAssetType<AudioClip>(".wav", [](const std::string& path) -> Ref<Resource>{ return ResourceManager::Get().LoadByPath<AudioClip>(path); });
 
     SceneManager::Get().RegisterCoreComponent<AudioSourceComponent>("AudioSourceComponent", "Audio");
     SceneManager::Get().RegisterSystem<AudioSystem>("AudioSystem");

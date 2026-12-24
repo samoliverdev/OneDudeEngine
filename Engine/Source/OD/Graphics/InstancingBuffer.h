@@ -1,5 +1,4 @@
 #pragma once
-#include "OD/Base.h"
 #include "OD/Core/Resource.h"
 #include "OD/Platform/OpenGL/GL.h"
 #include "OD/Core/Math.h"
