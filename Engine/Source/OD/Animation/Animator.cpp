@@ -263,6 +263,21 @@ void AnimatorSystem::Blend(AnimatorComponent::Layer& layer, Pose& in, Pose& toBl
         for(int i = 0; i < cur.Size(); i++){
             in.SetLocalTransform(i, Transform::Mix(in.GetLocalTransform(i), toBlend.GetLocalTransform(i), layer.mask[i]));
         }
+        if(layer.blendMode == AnimatorComponent::LayerBlendMode::SpineProxy){
+            // Re-express the clip rotation under the blended parent. Descendants
+            // already inherit the correction through their local transforms.
+            for(int i = 0; i < in.Size(); i++){
+                if(!layer.mask[i]) continue;
+                int parent = in.GetParent(i);
+                if(parent < 0 || layer.mask[parent]) continue;
+
+                auto local = in.GetLocalTransform(i);
+                auto parentRotation = in.GetGlobalTransform(parent).Rotation();
+                auto targetRotation = toBlend.GetGlobalTransform(i).Rotation();
+                local.Rotation(math::normalize(math::inverse(parentRotation) * targetRotation));
+                in.SetLocalTransform(i, local);
+            }
+        }
     } else {
         auto& cur = layer.controller.GetCurrentPose();
         for(int i = 0; i < cur.Size(); i++){

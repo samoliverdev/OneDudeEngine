@@ -121,6 +121,10 @@ public:
     //Material& operator=(const Material& other) = default;
 
     Ref<Shader> GetShader();
+    const MaterialMap* FindProperty(const std::string& name) const{
+        const auto it = maps.find(name);
+        return it == maps.end() ? nullptr : &it->second;
+    }
     void SetShader(Ref<Shader> s);
 
     inline uint32_t MaterialId(){ return id; }

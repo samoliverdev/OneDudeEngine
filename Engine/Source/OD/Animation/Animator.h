@@ -14,7 +14,12 @@ struct SkinnedMeshRendererComponent;
 //TODO: Make Serializable
 struct OD_API AnimatorComponent{
     friend struct AnimatorSystem;
-    enum class LayerBlendMode { Override };
+    enum class LayerBlendMode {
+        Override,
+        // Preserve the clip's model-space rotation at each masked subtree root.
+        // For upper-body attacks, include the spine and exclude the hips.
+        SpineProxy
+    };
     struct Layer{
         CrossFadeController controller;
         std::vector<unsigned char> mask;
