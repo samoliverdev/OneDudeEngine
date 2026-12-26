@@ -139,7 +139,7 @@ Cubemap::Cubemap(){
 }
 
 Cubemap::~Cubemap(){
-    //LogInfo("OnDestroy: {}", path);
+    //LogInfo("OnDestroy: %s", path.c_str());
     #ifdef TestNewGPU_API
     if(tex != Gfx::InvalidID) gfxDevice->DestroyCubemap(tex);
     #endif
@@ -161,7 +161,7 @@ Ref<Cubemap> Cubemap::CreateFromFile(const char* right, const char* left, const 
         int channels = 0;
         unsigned char* data = stbi_load(faces[face], &faceWidth, &faceHeight, &channels, 4);
         if(data == nullptr){
-            LogError("Cubemap tex failed to load at path: {}", faces[face]);
+            LogError("Cubemap tex failed to load at path: %s", faces[face]);
             return nullptr;
         }
 
@@ -170,7 +170,7 @@ Ref<Cubemap> Cubemap::CreateFromFile(const char* right, const char* left, const 
             height = faceHeight;
             pixels.resize(static_cast<size_t>(width) * height * 4 * CubemapFaceCount);
         } else if(faceWidth != width || faceHeight != height){
-            LogError("Cubemap face dimensions do not match at path: {}", faces[face]);
+            LogError("Cubemap face dimensions do not match at path: %s", faces[face]);
             stbi_image_free(data);
             return nullptr;
         }
@@ -229,7 +229,7 @@ bool Cubemap::LoadFromHDRFile(const char* hdri){
     stbi_set_flip_vertically_on_load(true);
     float* data = stbi_loadf(hdri, &width, &height, &channels, 4);
     if(data == nullptr){
-        LogError("Failed to load HDR image: {}", hdri);
+        LogError("Failed to load HDR image: %s", hdri);
         return false;
     }
 

@@ -61,7 +61,7 @@ bool ZipDirectory(
             zippedFiles.push_back(filePath);
         }
         else{
-            LogError("Failed to add to zip: {}", filePath.generic_string());
+            LogError("Failed to add to zip: %s", filePath.generic_string().c_str());
         }
     }
 
@@ -77,7 +77,7 @@ void DeleteZippedFiles(const std::vector<fs::path>& files){
         fs::remove(f, ec);
 
         if(ec){
-            LogError("Failed to delete: {}", f.generic_string());
+            LogError("Failed to delete: %s", f.generic_string().c_str());
         }
     }
 }
@@ -101,7 +101,7 @@ void RemoveEmptyDirectories(const fs::path& root){
             fs::remove(dir, ec);
 
             if(ec){
-                LogError("Failed to remove dir: {}", dir.string());
+                LogError("Failed to remove dir: %s", dir.string().c_str());
             }
         }
     }
@@ -161,7 +161,7 @@ void CopyDirectoryRecursive(
             try {
                 fs::copy_file(path, destPath, fs::copy_options::overwrite_existing);
             } catch(const std::exception& e){
-                //LogError("Failed to copy {} : {}", path.c_str(), e.what());
+                //LogError("Failed to copy %s : %s", path.c_str(), e.what());
                 std::cerr << "Failed to copy " << path << " : " << e.what() << "\n";
             }
         }
@@ -250,7 +250,7 @@ void ProcessTextAssets(
         out << content;
         out.close();
 
-        LogInfo("Processed text asset: {}", entry.path().generic_string());
+        LogInfo("Processed text asset: %s", entry.path().generic_string().c_str());
     }
 }
 
@@ -267,7 +267,7 @@ bool BuildAsset(
 
     // 2 Get normalized relative source path
     std::string relativeSrc = GetNormalizedRelativePathFromCurrent(src);
-    LogInfo("Building model: {}", relativeSrc);
+    LogInfo("Building model: %s", relativeSrc.c_str());
 
     fs::path relativePath(relativeSrc);
 
@@ -290,7 +290,7 @@ bool BuildAsset(
     // 6 Load and save
     Ref<T> asset = ResourceManager::Get().LoadByPath<T>(relativeSrc);
     if(asset == nullptr){
-        LogError("Erro to load {}", relativeSrc);
+        LogError("Erro to load %s", relativeSrc.c_str());
         return false;
     }
 
@@ -364,7 +364,7 @@ void RemoveConvertedAssetMeta(
 
         if(fs::exists(meta)){
             fs::remove(meta);
-            LogInfo("Removed old meta: {}", meta.string());
+            LogInfo("Removed old meta: %s", meta.string().c_str());
         }
     }
 }
@@ -457,7 +457,7 @@ void BuildsPanel::Build(){
     fs::path zipPath = fs::path(buildPath) / packZipName; //"Build.zip";
 
     std::vector<fs::path> zippedFiles;
-    LogInfo("Creating zip: {}", zipPath.generic_string());
+    LogInfo("Creating zip: %s", zipPath.generic_string().c_str());
 
     if(ZipDirectory(buildPath, zipPath, dontZipAssetFolders, zippedFiles)){
         LogInfo("Zip created successfully!");

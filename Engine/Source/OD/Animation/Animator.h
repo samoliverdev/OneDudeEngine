@@ -1,7 +1,7 @@
 #pragma once
 #include "OD/Defines.h"
-#include "OD/Scene/Scene.h"
-#include "OD/Animation/Clip.h"
+#include "OD/Scene/System.h"
+#include "OD/Serialization/SerializationBase.h"
 #include "OD/Animation/CrossFadeController.h"
 
 namespace OD{

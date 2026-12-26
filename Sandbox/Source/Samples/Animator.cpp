@@ -525,7 +525,7 @@ void AnimatorSample::OnInit(){
     */
 
     LogInfo("Game Init");
-    LogInfo("RenderData Size: {}", sizeof(RenderData));
+    LogInfo("RenderData Size: %zu", sizeof(RenderData));
 
     //Application::Vsync(false);
 
@@ -591,7 +591,7 @@ void AnimatorSample::OnInit(){
     //charRenderer.CreateSkeletonEntites(*scene, charEntity);
     charRenderer.SetAABB(Vector3(0,0.01f,0), Vector3(0.01f/2, 0.01f, 0.01f/4));
     charRenderer.UpdatePosePalette();
-    LogInfo("CharModel Skeleton RestPose Size: %d", charModel->skeleton.GetRestPose().Size());
+    LogInfo("CharModel Skeleton RestPose Size: %u", charModel->skeleton.GetRestPose().Size());
     Assert(charRenderer.posePalette.size() == charModel->skeleton.GetRestPose().Size());
     AnimatorComponent& charAnim = charEntity.AddComponent<AnimatorComponent>();
     charAnim.Play(charModel->animationClips[0].get());*/
@@ -613,7 +613,7 @@ void AnimatorSample::OnInit(){
             charRenderer.SetModel(charModel);
             //charRenderer.SetAABB(Vector3(0,0.01f,0), Vector3(0.01f/2, 0.01f, 0.01f/4));
             charRenderer.UpdatePosePalette();
-            //LogInfo("CharModel Skeleton RestPose Size: %d", charModel->skeleton.GetRestPose().Size());
+            //LogInfo("CharModel Skeleton RestPose Size: %u", charModel->skeleton.GetRestPose().Size());
             Assert(charRenderer.posePalette.size() == charModel->skeleton.GetRestPose().Size());
             
             AnimatorComponent& charAnim = scene->AddComponent<AnimatorComponent>(charEntity);
@@ -622,13 +622,13 @@ void AnimatorSample::OnInit(){
             count += 1;
         }
     }
-    LogInfo("Characters Count: {}", count);
+    LogInfo("Characters Count: %d", count);
 
     scene->Start();
     //RenderContext::GetSettings().enableGizmos = false;
     Application::AddModule<Editor>(true);
 
-    LogInfo("Animation Count: {}", charModel->animationClips.size());
+    LogInfo("Animation Count: %zu", charModel->animationClips.size());
 
     //TODO: Add this patter to the Animator system to impruve cache acess
     /*auto view = scene->GetRegistry().group<InfoComponent, AnimatorComponent>();

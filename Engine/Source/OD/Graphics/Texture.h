@@ -16,26 +16,26 @@ namespace OD {
 class Package;
 class Graphics;
 
-enum class OD_API_IMPORT TextureFilter {
+enum class TextureFilter {
     Nearest,
     Linear
 };
 
-enum class OD_API_IMPORT TextureWrapping{
+enum class TextureWrapping{
     Repeat,
     MirroredRepeat,
     ClampToEdge,
     ClampToBorder
 };
 
-enum class OD_API_IMPORT TextureDataType{
+enum class TextureDataType{
     UnsignedByte,
     UnsignedInt,
     Int,
     Float
 };
 
-enum class OD_API_IMPORT TextureFormat{
+enum class TextureFormat{
     None,
     RGB,
     RGBA,

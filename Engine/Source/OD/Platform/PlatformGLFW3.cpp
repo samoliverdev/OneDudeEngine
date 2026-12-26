@@ -358,7 +358,7 @@ bool Platform::SystemStartup(const ApplicationConfig& config){
         glfwWindowHint(GLFW_MOUSE_PASSTHROUGH, GLFW_TRUE); //INFO: to this work, i modied: imgui_impl_glfw see in the: "INFO: Disable to...."
     }
 
-    LogInfo("Glfw creationg windows: {} {} {}", config.name, config.startWidth, config.startHeight);
+    LogInfo("Glfw creationg windows: %s %d %d", config.name.c_str(), config.startWidth, config.startHeight);
     window = glfwCreateWindow(config.startWidth, config.startHeight, config.name.c_str(), NULL, NULL);
 
     /*const GLFWvidmode* mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
@@ -372,7 +372,7 @@ bool Platform::SystemStartup(const ApplicationConfig& config){
 
         const char* desc;
         int code = glfwGetError(&desc);
-        LogError("GLFW Error {}: {}", code, desc);
+        LogError("GLFW Error %d: %s", code, desc);
 
         return false;
     }
@@ -413,10 +413,10 @@ bool Platform::SystemStartup(const ApplicationConfig& config){
         glfwSetWindowAttrib(window, GLFW_MOUSE_PASSTHROUGH, GLFW_TRUE); //INFO: to this work, i modied: imgui_impl_glfw see in the: "INFO: Disable to...."
     }
 
-    /*LogInfo("Opengl Version: %s", glGetString(GL_VERSION));
-    LogInfo("GL_VENDOR: %s", glGetString(GL_VENDOR));
-    LogInfo("GL_RENDERER: %s", glGetString(GL_RENDERER));
-    LogInfo("GL_SHADING_LANGUAGE_VERSION: %s", glGetString(GL_SHADING_LANGUAGE_VERSION));*/
+    /*LogInfo("Opengl Version: %s", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
+    LogInfo("GL_VENDOR: %s", reinterpret_cast<const char*>(glGetString(GL_VENDOR)));
+    LogInfo("GL_RENDERER: %s", reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
+    LogInfo("GL_SHADING_LANGUAGE_VERSION: %s", reinterpret_cast<const char*>(glGetString(GL_SHADING_LANGUAGE_VERSION)));*/
 
     //glEnable(GL_POLYGON_SMOOTH);
 

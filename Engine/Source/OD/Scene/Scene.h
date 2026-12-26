@@ -8,6 +8,7 @@
 #include <functional>
 #include <algorithm>
 #include "ECS.h"
+#include "System.h"
 #include "Layers.h"
 
 namespace cereal{ class JSONInputArchive; }
@@ -15,19 +16,6 @@ namespace sol{ class state; }
 namespace tf{ class Taskflow; }
 
 namespace OD{
-
-struct Camera;
-
-/*using Entity = entt::entity;
-using Registry = entt::registry;
-#define EntityNull entt::null*/
-//#define EntityNull (Entity)UINT32_MAX
-
-//struct Entity;
-class System;
-class Scene;
-class Model;
-class Prefab;
 
 struct OD_API GlobalSceneData{
     std::array<std::string, LayerCount> layerNames = {
@@ -71,12 +59,6 @@ struct OD_API GlobalSceneData{
 
     void OnImGuiRender();
 };
-
-OD_API GlobalSceneData& GetGlobalSceneData();
-
-//Fix DLL Problem
-#define EmptyComponentBody char _dummy = 0; \
-    template <class Archive> void serialize(Archive & ar){} 
 
 struct OD_API SelfDisable{ EmptyComponentBody };
 struct OD_API SkipDraw{ EmptyComponentBody };
@@ -205,7 +187,7 @@ enum class EntityType{
 };
 
 struct OD_API InfoComponent{
-    friend struct Scene;
+    friend class Scene;
 
     std::string name = "Entity";
     std::string tag =  "";
@@ -230,51 +212,10 @@ private:
     std::string prefabPath;
 };
 
-enum SystemType{//FIXME: Maybe Rename
-    None = 0,
-    Stand = 1 << 1, 
-    Animation = 1 << 2,
-    PrePhysics = 1 << 3,
-    FixedPhysics = 1 << 4,
-    PostPhysics =  1 << 5, 
-    Late = 1 << 6,
-    Renderer = 1 << 7
-};
-
-class OD_API System{
-public:
-    virtual ~System(){}
-
-    virtual void OnInit(Scene& scene){} // Called a System Constructor
-    virtual void OnEnd(Scene& scene){} // Called a System Destructor
-
-    virtual void OnStart(Scene& scene){} // Call On Start running scene
-    virtual void OnStop(Scene& scene){} // Call On Stop running scene
-
-    virtual int Type(){ return SystemType::Stand; } //FIXME: Maybe Rename
-    virtual void Update(Scene& scene){}
-    virtual void AnimationUpdate(Scene& scene){}
-    virtual void PrePhysicsUpdate(Scene& scene){}
-    virtual void FixedPhysicsUpdate(Scene& scene){}
-    virtual void PostPhysicsUpdate(Scene& scene){}
-    virtual void LateUpdate(Scene& scene){}
-    virtual void Render(Scene& scene){}
-    virtual void OnDrawGizmos(Scene& scene, Camera& cam){} //FIXME: Maybe Add a SystemType::OnDrawGizmos
-    virtual void OnDrawGizmosSelected(Scene& scene, Camera& cam, Entity entity){} //FIXME: Maybe Add a SystemType::OnDrawGizmosSelected
-    
-    virtual int ExecutionSortPriority(SystemType type){ return 1; }; 
-    virtual bool ExecuteAlways(){ return false; }
-    
-    inline const std::string& Name(){ return name; }
-
-protected:
-    std::string name;
-};
-
 class OD_API Scene: public Resource{
 public:
     friend struct EntityHandle;
-    friend struct Prefab;
+    friend class Prefab;
 
     inline bool Running(){ return running; }
 

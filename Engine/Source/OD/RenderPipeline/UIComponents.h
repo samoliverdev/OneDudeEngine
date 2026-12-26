@@ -2,7 +2,7 @@
 #include "OD/Defines.h"
 #include "OD/Serialization/SerializationBase.h"
 #include "OD/Core/Color.h"
-#include "OD/Scene/Scene.h"
+#include "OD/Scene/SceneFwd.h"
 #include "OD/Core/ResourceManager.h"
 
 namespace OD{

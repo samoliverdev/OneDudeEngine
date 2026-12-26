@@ -5,6 +5,7 @@
 #include "OD/Graphics/Mesh.h"
 #include "OD/Graphics/Model.h"
 #include "OD/Graphics/InstancingBuffer.h"
+#include "OD/Scene/Scene.h"
 
 namespace OD{
 

@@ -119,14 +119,14 @@ VKAPI_ATTR VkBool32 VKAPI_CALL VulkanValidationCallback(VkDebugUtilsMessageSever
     const char* message = callbackData != nullptr && callbackData->pMessage != nullptr ? callbackData->pMessage : "No validation message supplied";
 
     if((messageSeverity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) != 0){
-        LogError("Vulkan validation error [{}]: {}", messageId, message);
+        LogError("Vulkan validation error [%s]: %s", messageId, message);
         Assert(false && "Vulkan validation error");
     } else if((messageSeverity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT) != 0){
-        LogWarning("Vulkan validation warning [{}]: {}", messageId, message);
+        LogWarning("Vulkan validation warning [%s]: %s", messageId, message);
     } else if((messageSeverity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT) != 0){
-        LogInfo("Vulkan validation info [{}]: {}", messageId, message);
+        LogInfo("Vulkan validation info [%s]: %s", messageId, message);
     } else {
-        LogInfo("Vulkan validation message [{}]: {}", messageId, message);
+        LogInfo("Vulkan validation message [%s]: %s", messageId, message);
     }
 
     return VK_FALSE;
@@ -330,7 +330,7 @@ std::vector<uint32_t> CompileGLSL(const std::string& source, VkShaderStageFlagBi
 
     if(!shader.parse(resources, 450, false, messages)){
         std::string error = "GLSL compilation failed:\n" + std::string(shader.getInfoLog()) + "\n" + shader.getInfoDebugLog();
-        LogError("Error: {}", error);
+        LogError("Error: %s", error.c_str());
         throw std::runtime_error(error);
     }
 
@@ -339,7 +339,7 @@ std::vector<uint32_t> CompileGLSL(const std::string& source, VkShaderStageFlagBi
 
     if(!program.link(messages)){
         std::string error = "GLSL linking failed:\n" + std::string(program.getInfoLog()) + "\n" + program.getInfoDebugLog();
-        LogInfo("Error: {}", error);
+        LogInfo("Error: %s", error.c_str());
         throw std::runtime_error(error);
     }
 
@@ -1488,7 +1488,7 @@ bool VulkanGPUDevice::_CreateBindGroupLayout(BindGroupLayoutData& data, const Bi
     for(int i = 0; i < info.entriesCount; i++){
         auto& e = info.entries[i];
         
-        //LogInfo("binding={} type={}", e.binding, static_cast<int>(e.type));
+        //LogInfo("binding=%d type=%d", e.binding, static_cast<int>(e.type));
         entries.push_back(Convert(e));
     }
 
@@ -3061,7 +3061,7 @@ void VulkanGPUDevice::ExecuteRenderCommand(RenderFrame& frame, const CommandBuff
         case CommandBuffer::Type::BeginFramebuffer:{
             const auto& command = OD_GFX_COMMAND_FIELD(CommandBuffer, renderCmd, beginFramebuffer);
             if(!framebufferPool.IsValid(command.framebuffer)){
-                LogWarning("Ignoring BeginFramebuffer for a destroyed framebuffer (id={})", command.framebuffer);
+                LogWarning("Ignoring BeginFramebuffer for a destroyed framebuffer (id=%u)", command.framebuffer);
                 skipNextEndFramebuffer = true;
                 break;
             }
@@ -3078,7 +3078,7 @@ void VulkanGPUDevice::ExecuteRenderCommand(RenderFrame& frame, const CommandBuff
             Assert(mip < data.subresourceMipCount);
             const size_t framebufferIndex = static_cast<size_t>(mip) * layerCount + layer;
             if(layer >= layerCount || mip >= data.subresourceMipCount || framebufferIndex >= data.subresourceFramebuffers.size()){
-                LogError("Vulkan framebuffer subresource index out of range: mip={}, layer={}, mipCount={}, layerCount={}, framebufferCount={}",
+                LogError("Vulkan framebuffer subresource index out of range: mip=%u, layer=%u, mipCount=%u, layerCount=%u, framebufferCount=%zu",
                     mip, layer, data.subresourceMipCount, layerCount, data.subresourceFramebuffers.size());
                 Assert(false);
                 skipNextEndFramebuffer = true;
@@ -3270,7 +3270,7 @@ void VulkanGPUDevice::ExecuteRenderCommand(RenderFrame& frame, const CommandBuff
         case CommandBuffer::Type::BlitFramebuffer:{
             const auto& command = OD_GFX_COMMAND_FIELD(CommandBuffer, renderCmd, blitFramebuffer);
             if(!framebufferPool.IsValid(command.src)){
-                LogWarning("Ignoring BlitFramebuffer for a destroyed framebuffer (id={})", command.src);
+                LogWarning("Ignoring BlitFramebuffer for a destroyed framebuffer (id=%u)", command.src);
                 skipNextEndFramebuffer = true;
                 break;
             }

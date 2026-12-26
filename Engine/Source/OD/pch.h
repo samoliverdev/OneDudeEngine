@@ -35,7 +35,6 @@
 #include <stdarg.h>
 #include <assert.h>
 
-#include <spdlog/spdlog.h>
 #include <taskflow/taskflow.hpp>
 #include <sol/sol.hpp>
 

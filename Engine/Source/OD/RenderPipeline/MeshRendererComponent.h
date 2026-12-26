@@ -1,14 +1,12 @@
 #pragma once
 #include "SkinnedPalette.h"
 #include "OD/Defines.h"
-#include "OD/Scene/ECS.h"
+#include "OD/Scene/SceneFwd.h"
 #include "OD/Graphics/Culling.h"
 #include "OD/Animation/Skeleton.h"
 
 namespace OD{
 
-class Scene;
-struct TransformComponent;
 class Mesh;
 class Material;
 

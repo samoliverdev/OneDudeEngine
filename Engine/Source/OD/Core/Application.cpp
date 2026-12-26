@@ -62,9 +62,9 @@ const std::vector<Module*> Application::Modules(){
 bool Application::Create(Module* inMainModule, ApplicationConfig appConfig, const char* projectPath, ApplicationCallbacks incallbacks, Ref<Project> customProj){
     Log::Init();
 
-    LogInfo("Engine Texture2D TypeId: {}", GetType<Texture2D>());
-    //LogInfo("Engine ApplicationConfig EnttTypeId: {}", entt::type_id<ApplicationConfig>().index());
-    //LogInfo("Engine Texture2D EnttTypeId: {}", entt::type_id<Texture2D>().index());
+    LogInfo("Engine Texture2D TypeId: %llu", static_cast<unsigned long long>(GetType<Texture2D>()));
+    //LogInfo("Engine ApplicationConfig EnttTypeId: %u", entt::type_id<ApplicationConfig>().index());
+    //LogInfo("Engine Texture2D EnttTypeId: %u", entt::type_id<Texture2D>().index());
 
     Ref<Project> project = nullptr;
 
@@ -262,11 +262,11 @@ void Application::Loop(){
     if(allocationStats.allocationCount != 0){
         const double allocatedBytes = static_cast<double>(allocationStats.allocatedBytes);
         if(allocationStats.allocatedBytes >= 1024ull * 1024ull){
-            LogInfo("Memory allocations this frame: {} calls, {:.2f} MiB", allocationStats.allocationCount, allocatedBytes / (1024.0 * 1024.0));
+            LogInfo("Memory allocations this frame: %llu calls, %.2f MiB", static_cast<unsigned long long>(allocationStats.allocationCount), allocatedBytes / (1024.0 * 1024.0));
         } else if(allocationStats.allocatedBytes >= 1024ull){
-            LogInfo("Memory allocations this frame: {} calls, {:.2f} KiB", allocationStats.allocationCount, allocatedBytes / 1024.0);
+            LogInfo("Memory allocations this frame: %llu calls, %.2f KiB", static_cast<unsigned long long>(allocationStats.allocationCount), allocatedBytes / 1024.0);
         } else {
-            LogInfo("Memory allocations this frame: {} calls, {} bytes", allocationStats.allocationCount, allocationStats.allocatedBytes);
+            LogInfo("Memory allocations this frame: %llu calls, %llu bytes", static_cast<unsigned long long>(allocationStats.allocationCount), static_cast<unsigned long long>(allocationStats.allocatedBytes));
         }
     }
 
@@ -344,7 +344,7 @@ bool Application::Run(){
         
         gpuDevice->StartRender();
         {
-            //SimpleTimer s([](float t){ LogInfo("CpuTime: {}", t); });
+            //SimpleTimer s([](float t){ LogInfo("CpuTime: %g", t); });
             Loop();
             Platform::PollEvents();
         }

@@ -1,6 +1,5 @@
 #include "OD/pch.h"
 #include "Texture.h"
-//#include "SubShader.h"
 #include "OD/Core/Lua.h"
 #include "OD/Core/ImGui.h"
 #include "OD/Core/Package.h"
@@ -170,7 +169,7 @@ bool Texture2D::LoadFromFileMemory(void* indata, size_t insize, const std::strin
     unsigned char* data = stbi_load_from_memory((const stbi_uc*)indata, insize, &width, &height, &nrChannels, 0);
 
     if(!data){
-        LogError("Cannot load file image {}\nSTB Reason: {}\n", path, stbi_failure_reason());
+        LogError("Cannot load file image %s\nSTB Reason: %s\n", path.c_str(), stbi_failure_reason());
         stbi_image_free(data);
         return false;
     }
@@ -214,7 +213,7 @@ bool Texture2D::LoadFromFile(const std::string& inpath){
     unsigned char* data = stbi_load(inpath.c_str(), &width, &height, &nrChannels, 0);
 
     if(!data){
-        LogError("Cannot load file image {}\nSTB Reason: {}\n", inpath, stbi_failure_reason());
+        LogError("Cannot load file image %s\nSTB Reason: %s\n", inpath.c_str(), stbi_failure_reason());
         stbi_image_free(data);
         return false;
     }
@@ -264,7 +263,7 @@ bool Texture2D::LoadFromFile(const std::string& inpath){
         unsigned char* data = stbi_load(path.c_str(), &width, &height, &nrChannels, 0);
 
         if(!data){
-            LogError("Cannot load file image {}\nSTB Reason: {}\n", path, stbi_failure_reason());
+            LogError("Cannot load file image %s\nSTB Reason: %s\n", path.c_str(), stbi_failure_reason());
             return false;
         }
 
@@ -654,7 +653,7 @@ Texture2D::Texture2D(){
 }
 
 Texture2D::~Texture2D(){
-    //LogInfo("OnDestroy: {}", path);
+    //LogInfo("OnDestroy: %s", path.c_str());
     #ifdef TestNewGPU_API
     //Assert(false);
     Assert(gfxDevice != nullptr);
@@ -790,7 +789,7 @@ bool Texture2D::Save(const std::string& outPath, SaveType type){
         int nrChannels = 0;
         unsigned char* data = stbi_load(path.c_str(), &width, &height, &nrChannels, 0);
         if(!data){
-            LogError("Cannot load file image {}\nSTB Reason: {}\n", path, stbi_failure_reason());
+            LogError("Cannot load file image %s\nSTB Reason: %s\n", path.c_str(), stbi_failure_reason());
             return false;
         }
 

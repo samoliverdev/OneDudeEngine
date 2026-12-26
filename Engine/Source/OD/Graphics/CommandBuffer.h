@@ -1,6 +1,6 @@
 #pragma once
 #include "OD/Defines.h"
-#include "OD/Core/Math.h"
+#include "OD/Core/MathFwd.h"
 #include <vector>
 
 namespace OD{

@@ -204,7 +204,7 @@ bool Model::LoadFromFile(const std::string& path){
 		return AssimpLoadModel(*this, path, settings);
 		#endif
 
-		LogError("File Type Not Supported: {}", fileType);
+		LogError("File Type Not Supported: %s", fileType.c_str());
 		return false;
 	};
 

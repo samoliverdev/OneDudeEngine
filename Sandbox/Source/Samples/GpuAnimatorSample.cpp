@@ -123,7 +123,7 @@ void GpuAnimatorSample::OnInit(){
             ++characterCount;
         }
     }
-    LogInfo("GPU animated characters: {}", characterCount);
+    LogInfo("GPU animated characters: %d", characterCount);
 
     //scene->Start();
     Application::AddModule<Editor>(true);

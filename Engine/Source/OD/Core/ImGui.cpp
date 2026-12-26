@@ -17,7 +17,7 @@ void AcceptFileMovePayload(std::function<void(std::filesystem::path*)> func){
         const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(FILE_MOVE_PAYLOAD);
         if(payload != nullptr){
             std::filesystem::path* path = (std::filesystem::path*)payload->Data;
-            LogInfo("Dragdrop: {}, {}", path->generic_string(), path->extension().string());
+            LogInfo("Dragdrop: %s, %s", path->generic_string().c_str(), path->extension().string().c_str());
             func(path);
         }
         ImGui::EndDragDropTarget();

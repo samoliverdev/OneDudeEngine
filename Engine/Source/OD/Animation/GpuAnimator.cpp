@@ -1,5 +1,7 @@
 #include "OD/pch.h"
 #include "GpuAnimator.h"
+#include "OD/Animation/Clip.h"
+#include "OD/RenderPipeline/ModelRendererComponent.h"
 #include "OD/Core/Application.h"
 #include "OD/Scene/SceneManager.h"
 #include "OD/Scene/SceneManagerRegistration.h"

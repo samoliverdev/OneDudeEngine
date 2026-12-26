@@ -60,9 +60,9 @@ void AnimationSample::OnInit(){
     Clip sourceClip = char1Clips[char1Anim.mClip];
     for(unsigned int i = 0; i < sourceClip.Size(); ++i){
         auto& track = sourceClip[sourceClip.GetIdAtIndex(i)];
-        LogInfo("Clip Pos Frames: {}", track.GetPositionTrack().Size());
-        LogInfo("Clip Rot Frames: {}", track.GetRotationTrack().Size());
-        LogInfo("Clip Scale Frames: {}", track.GetScaleTrack().Size());
+        LogInfo("Clip Pos Frames: %u", track.GetPositionTrack().Size());
+        LogInfo("Clip Rot Frames: %u", track.GetRotationTrack().Size());
+        LogInfo("Clip Scale Frames: %u", track.GetScaleTrack().Size());
     }
 
     char1Controller.SetSkeleton(char1Skeleton);
@@ -70,11 +70,11 @@ void AnimationSample::OnInit(){
     char1Controller.Update(0.0f);
     char1Controller.GetCurrentPose().GetMatrixPalette(char1Anim.mPosePalette);
 
-    LogInfo("Clip Count: {}", char1Clips.size());
+    LogInfo("Clip Count: %zu", char1Clips.size());
     for(auto i: char1Clips){
-        LogInfo("Clip Name: {}", i.GetName().c_str());
+        LogInfo("Clip Name: %s", i.GetName().c_str());
     }
-    LogInfo("Mesh Count: {}", char1Meshs.size());
+    LogInfo("Mesh Count: %zu", char1Meshs.size());
 
     //char2Model = OD::AssimpLoadModel("res/animations/Walking.fbx", shader);
     char2Model = CreateRef<Model>();
@@ -104,9 +104,9 @@ void AnimationSample::OnInit(){
     char2Controller.Update(0.0f);
     char2Controller.GetCurrentPose().GetMatrixPalette(char2Anim.mPosePalette);
 
-    LogInfo("Char2 Clip Count: {}", char2Model->animationClips.size());
+    LogInfo("Char2 Clip Count: %zu", char2Model->animationClips.size());
     for(auto i: char2Model->animationClips){
-        LogInfo("Char2 Clip Name: {}", i->GetName().c_str());
+        LogInfo("Char2 Clip Name: %s", i->GetName().c_str());
     }
 
 };

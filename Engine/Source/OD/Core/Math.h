@@ -1,16 +1,6 @@
 #pragma once
 
-//#define GLM_FORCE_PURE
-//#define GLM_FORCE_AVX2
-//#define GLM_FORCE_SSE2
-#define GLM_FORCE_CXX11
-//#define GLM_FORCE_INTRINSICS
-#define GLM_FORCE_SSE2
-//#define GLM_FORCE_ALIGNED
-#define GLM_FORCE_DEFAULT_ALIGNED_GENTYPES
-
-#define GLM_FORCE_QUAT_DATA_XYZW
-#define GLM_ENABLE_EXPERIMENTAL
+#include "MathFwd.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -28,22 +18,11 @@
 
 namespace OD {
 
-using Vector2 = glm::vec2;
-using Vector3 = glm::vec3;
-using Vector4 = glm::vec4;
-using Quaternion = glm::quat;
-using Matrix4 = glm::aligned_mat4;// glm::mat4;
-using IVector2 = glm::ivec2;
-using IVector3 = glm::ivec3;
-using IVector4 = glm::ivec4;
-
 struct Matrix4x3{
     Vector4 v0;
     Vector4 v1;
     Vector4 v2;
 };
-
-namespace math = glm;
 
 const Vector2 Vector2Left(-1.0f, 0.0f);
 const Vector2 Vector2Right(1.0f, 0.0f);

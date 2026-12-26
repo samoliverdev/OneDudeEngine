@@ -284,7 +284,7 @@ Ref<T> ResourceManager::LoadByPath(const std::string& path, Args&& ... args){
         }
 
         if(find == false){
-            LogError("Not found with any supported extension: {}", path);
+            LogError("Not found with any supported extension: %s", path.c_str());
             return nullptr;
         }
 
@@ -330,7 +330,7 @@ Ref<T> ResourceManager::LoadByPath(const std::string& path, Args&& ... args){
 
     if(hasLoadedFromPackage == false){
         if(asset->LoadFromFile(resolvedPath) == false){
-            LogError("Could not be loaded: {}", path);
+            LogError("Could not be loaded: %s", path.c_str());
             return nullptr;
         }
     }
@@ -343,7 +343,7 @@ Ref<T> ResourceManager::LoadByPath(const std::string& path, Args&& ... args){
     
     const auto loadTime = std::chrono::steady_clock::now() - loadStart;
     const auto loadTimeMs = std::chrono::duration<double, std::milli>(loadTime).count();
-    LogInfo("Loaded asset {} in {:.3f} ms", resolvedPath, loadTimeMs);
+    LogInfo("Loaded asset %s in %.3f ms", resolvedPath.c_str(), loadTimeMs);
 
     //return reinterpret_cast<const Ref<T>&>(asset);
     return std::static_pointer_cast<T>(asset);
@@ -402,7 +402,7 @@ void ResourceManager::AddByPath(const std::string& path, Ref<T> asset){
     //auto& db = GetDB(entt::type_hash<T>::value()); 
     auto& db = GetDB(GetType<T>()); 
 
-    LogInfo("AddAsset: {}", path);
+    LogInfo("AddAsset: %s", path.c_str());
     #ifdef USE_WEAK_PTR
     db[path] = std::static_pointer_cast<Resource>(asset); //asset;
     #else

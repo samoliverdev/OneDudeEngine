@@ -2,7 +2,6 @@
 #include "OD/Defines.h"
 #include "OD/Serialization/SerializationBase.h"
 #include "OD/Core/Color.h"
-#include "OD/Scene/Scene.h"
 
 namespace OD{
 
@@ -21,14 +20,13 @@ struct OD_API Text3DRendererComponent{
 
     template <class Archive>
     void serialize(Archive & ar){
-        ArchiveDump(ar, CEREAL_NVP(text));
-        //ArchiveDump(ar, CEREAL_NVP(scale));
-        ArchiveDump(ar, CEREAL_NVP(color));
+        ArchiveDumpNVP(ar, text);
+        ArchiveDumpNVP(ar, color);
 
         ResourceRefSerialize<Font> fontRef(font);
-        ArchiveDump(ar, CEREAL_NVP(fontRef));
+        ArchiveDumpNVP(ar, fontRef);
         ResourceRefSerialize<Material> materialRef(material);
-        ArchiveDump(ar, CEREAL_NVP(materialRef));
+        ArchiveDumpNVP(ar, materialRef);
     }
 };
 

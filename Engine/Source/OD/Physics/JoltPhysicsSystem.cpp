@@ -805,7 +805,7 @@ Ref<MeshShapeData> CreateMeshShapeData(const std::vector<Vector3>& vertices, con
 		if((v1 - v0).Cross(v2 - v0).Length() >= 1e-6f) {
 			out->joltTriangles.push_back(JPH::IndexedTriangle(i0, i1, i2));
 		} else {
-			LogWarning("Skipped degenerate triangle: {}, {}, {}", i0, i1, i2);
+			LogWarning("Skipped degenerate triangle: %u, %u, %u", i0, i1, i2);
 		}
     }
 
@@ -846,7 +846,7 @@ Ref<MeshShapeData> CreateMeshShapeData(const std::vector<Vector3>& vertices, con
     maxExtent = std::max(maxExtent, extent.GetY());
     maxExtent = std::max(maxExtent, extent.GetZ());
     if(maxExtent > 1000.0f){ // Adjust threshold based on your game’s scale
-        LogError("CreateMeshShapeData: Mesh bounding box too large (extent: {})", std::to_string(maxExtent));
+        LogError("CreateMeshShapeData: Mesh bounding box too large (extent: %s)", std::to_string(maxExtent).c_str());
         return nullptr;
     }
 
@@ -1823,7 +1823,7 @@ void PhysicsSystem::AddRagdoll(Entity entity, RagdollComponent& ragdoll, Transfo
 	}
 
 	//BodyID id = ragdoll.data->ragdoll->GetBodyID(0);
-	//LogInfo("---------Layer = {}----------", bodyInterface.GetObjectLayer(id));
+	//LogInfo("---------Layer = %d----------", bodyInterface.GetObjectLayer(id));
 
 	//ragdoll.data->ragdoll->AddToPhysicsSystem(EActivation::Activate);
 }
@@ -2480,7 +2480,7 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
 		return;
 	}
 
-	//LogInfo("AddRigidbody on: {} valid: {}, name: {}", (uint32_t)entity, scene->IsValid(entity), info.name);
+	//LogInfo("AddRigidbody on: %u valid: %s, name: %s", (uint32_t)entity, scene->IsValid(entity) ? "true" : "false", info.name.c_str());
 
 	rb.data = new PhysicObject();
 	Assert(rb.data != nullptr);
@@ -2616,7 +2616,7 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
 			for(auto& s : subShapes) settings.AddShape(Vec3::sZero(), Quat::sIdentity(), s); //TODO: update to use compad on here: pos, rot
 			auto result = settings.Create();
 			if(result.HasError()){
-				LogError("{}", result.GetError().c_str());
+				LogError("%s", result.GetError().c_str());
 				Assert(false && result.GetError().c_str());
 			}
 			
@@ -2626,12 +2626,12 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
 			for(auto& s : subShapes) compoundSettings.AddShape(Vec3::sZero(), Quat::sIdentity(), s); //TODO: update to use compad on here: pos, rot
 			auto result = compoundSettings.Create();
 			if(result.HasError()){
-				LogError("{}", result.GetError().c_str());
+				LogError("%s", result.GetError().c_str());
 				Assert(false && result.GetError().c_str());
 			}
 
 			//if(result.HasError()){
-			//	LogError("Compound shape error: {}", result.GetError());
+			//	LogError("Compound shape error: %s", result.GetError().c_str());
 			//	return;
 			//}
 
@@ -2651,7 +2651,7 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
 		finalShape = new OffsetCenterOfMassShape(finalShape, offset);
 
 		auto cm = finalShape->GetCenterOfMass();
-		LogInfo("CenterOfMass: ({}, {}, {})", cm.GetX(), cm.GetY(), cm.GetZ());
+		LogInfo("CenterOfMass: (%g, %g, %g)", cm.GetX(), cm.GetY(), cm.GetZ());
 	}
 
 	BodyCreationSettings settings(
@@ -2679,7 +2679,7 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
     rb.data->bodyID = bodyInterface.CreateAndAddBody(settings, rb.type == RigidbodyComponent::Type::Dynamic ? EActivation::Activate : EActivation::DontActivate);
 	// Verify body creation
     if (!bodyInterface.IsAdded(rb.data->bodyID)) {
-        LogError("Failed to add body for entity {}", info.name);
+        LogError("Failed to add body for entity %s", info.name.c_str());
         return;
     }
 
@@ -2731,7 +2731,7 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
 
             auto result = settings.Create();
             if(result.HasError()){
-                LogError("BoxShape error on {}: {}", info.name, result.GetError().c_str());
+                LogError("BoxShape error on %s: %s", info.name.c_str(), result.GetError().c_str());
                 return nullptr;
             }
 
@@ -2741,7 +2741,7 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
 
             auto result = settings.Create();
             if(result.HasError()){
-                LogError("SphereShape error on {}: {}", info.name, result.GetError().c_str());
+                LogError("SphereShape error on %s: %s", info.name.c_str(), result.GetError().c_str());
                 return nullptr;
             }
 
@@ -2750,7 +2750,7 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
             float halfHeight = (s.height - 2.0f * s.radius) * 0.5f;
 
             if(halfHeight < 0.0f){
-                LogError("Invalid capsule on {}: height must be >= radius * 2", info.name);
+                LogError("Invalid capsule on %s: height must be >= radius * 2", info.name.c_str());
                 return nullptr;
             }
 
@@ -2758,7 +2758,7 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
 
             auto result = settings.Create();
             if(result.HasError()){
-                LogError("CapsuleShape error on {}: {}", info.name, result.GetError().c_str());
+                LogError("CapsuleShape error on %s: %s", info.name.c_str(), result.GetError().c_str());
                 return nullptr;
             }
 
@@ -2772,28 +2772,28 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
                 } else if(s.modelSourceMeshIndex < s.modelSource->meshs.size()){
                     s.meshData = CreateMeshShapeData(*s.modelSource->meshs[s.modelSourceMeshIndex]);
                 } else {
-                    LogError("Invalid modelSourceMeshIndex on {}", info.name);
+                    LogError("Invalid modelSourceMeshIndex on %s", info.name.c_str());
                     return nullptr;
                 }
             }
 
             if(s.meshData == nullptr){
-                LogError("Missing meshData on {}", info.name);
+                LogError("Missing meshData on %s", info.name.c_str());
                 return nullptr;
             }
 
             if(s.meshData->joltVertices.empty()){
-                LogError("Mesh shape has no joltVertices on {}", info.name);
+                LogError("Mesh shape has no joltVertices on %s", info.name.c_str());
                 return nullptr;
             }
 
             if(s.meshData->joltTriangles.empty()){
-                LogError("Mesh shape has no joltTriangles on {}", info.name);
+                LogError("Mesh shape has no joltTriangles on %s", info.name.c_str());
                 return nullptr;
             }
 
             if(s.meshData->convexPoints.empty()){
-                LogError("Mesh shape has no convexPoints on {}", info.name);
+                LogError("Mesh shape has no convexPoints on %s", info.name.c_str());
                 return nullptr;
             }
 
@@ -2802,7 +2802,7 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
 
                 auto result = settings.Create();
                 if(result.HasError()){
-                    LogError("ConvexHullShape error on {}: {}", info.name, result.GetError().c_str());
+                    LogError("ConvexHullShape error on %s: %s", info.name.c_str(), result.GetError().c_str());
                     return nullptr;
                 }
 
@@ -2813,7 +2813,7 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
 
                 auto result = settings.Create();
                 if(result.HasError()){
-                    LogError("MeshShape error on {}: {}", info.name, result.GetError().c_str());
+                    LogError("MeshShape error on %s: %s", info.name.c_str(), result.GetError().c_str());
                     return nullptr;
                 }
 
@@ -2879,7 +2879,7 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
 
             auto result = offsetSettings.Create();
             if(result.HasError()){
-                LogError("RotatedTranslatedShape error on {}: {}", info.name, result.GetError().c_str());
+                LogError("RotatedTranslatedShape error on %s: %s", info.name.c_str(), result.GetError().c_str());
                 delete rb.data;
                 rb.data = nullptr;
                 return;
@@ -2905,7 +2905,7 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
 
             auto result = settings.Create();
             if(result.HasError()){
-                LogError("MutableCompoundShape error on {}: {}", info.name, result.GetError().c_str());
+                LogError("MutableCompoundShape error on %s: %s", info.name.c_str(), result.GetError().c_str());
                 delete rb.data;
                 rb.data = nullptr;
                 return;
@@ -2926,7 +2926,7 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
 
             auto result = settings.Create();
             if(result.HasError()){
-                LogError("StaticCompoundShape error on {}: {}", info.name, result.GetError().c_str());
+                LogError("StaticCompoundShape error on %s: %s", info.name.c_str(), result.GetError().c_str());
                 delete rb.data;
                 rb.data = nullptr;
                 return;
@@ -2950,7 +2950,7 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
         auto result = ScaledShapeSettings(finalShape, scale).Create();
 
         if(result.HasError()){
-            LogError("ScaledShape error on {}: {}", info.name, result.GetError().c_str());
+            LogError("ScaledShape error on %s: %s", info.name.c_str(), result.GetError().c_str());
             delete rb.data;
             rb.data = nullptr;
             return;
@@ -2968,8 +2968,8 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
 
         Vec3 cm = finalShape->GetCenterOfMass();
         LogInfo(
-            "CenterOfMass on {}: ({}, {}, {})",
-            info.name,
+            "CenterOfMass on %s: (%g, %g, %g)",
+            info.name.c_str(),
             cm.GetX(),
             cm.GetY(),
             cm.GetZ()
@@ -3004,7 +3004,7 @@ void PhysicsSystem::AddRigidbody(Entity entity, RigidbodyComponent& rb, Transfor
     rb.data->bodyID = bodyInterface.CreateAndAddBody(settings, activation);
 
     if(!bodyInterface.IsAdded(rb.data->bodyID)){
-        LogError("Failed to add body for entity {}", info.name);
+        LogError("Failed to add body for entity %s", info.name.c_str());
 
         delete rb.data;
         rb.data = nullptr;
@@ -3030,7 +3030,7 @@ void PhysicsSystem::RemoveRigidbody(Entity entity, RigidbodyComponent& rb){
     bodyInterface.RemoveBody(rb.data->bodyID);
     bodyInterface.DestroyBody(rb.data->bodyID);
 
-	//LogInfo("Removing from world: {} {}", (uint32_t)entity, (void*)&physicsWorld->physicsSystem);
+	//LogInfo("Removing from world: %u %p", (uint32_t)entity, (void*)&physicsWorld->physicsSystem);
 
 	delete rb.data;
 	rb.data = nullptr;
@@ -5122,7 +5122,7 @@ void PhysicsSystem::_PostPhysicsUpdate(bool onlyPostSync, bool canInterpolate){
 				RemoveRigidbody(e, rb);
 				AddRigidbody(e, rb, rbView.get<TransformComponent>(e), rbView.get<InfoComponent>(e));
 			} else if(type != RigidbodyComponent::Type::Disable && rb.data == nullptr){
-				LogError("Entity {}, {} Bugged", rbView.get<InfoComponent>(e).name, (uint32_t)e);
+				LogError("Entity %s, %u Bugged", rbView.get<InfoComponent>(e).name.c_str(), (uint32_t)e);
 				Assert(rb.data != nullptr);
 			}
 
@@ -5353,7 +5353,7 @@ bool PhysicsSystem::Raycast(Vector3 pos, Vector3 dir, RayResult& hit){
 		//Yes is a bug; //I dont now know if this a bug, but is possible destroy a entity and still have a physic body, Review this Later, for now just return false
 		/*if(scene->IsValid(hit.entity) == false){
 			LogError("Physic Body has a invalid Entity");
-			//LogInfo("Removing from world: {}", (void*)&physicsWorld->physicsSystem);
+			//LogInfo("Removing from world: %p", (void*)&physicsWorld->physicsSystem);
 			return false;
 		}*/
 		Assert(scene->IsValid(hit.entity) && "Physic Body without a valid entity!!!!!");
@@ -5416,7 +5416,7 @@ bool PhysicsSystem::Raycast(Vector3 pos, Vector3 dir, RayResult& hit, LayerMask 
 		//Yes is a bug; //I dont now know if this a bug, but is possible destroy a entity and still have a physic body, Review this Later, for now just return false
 		/*if(scene->IsValid(hit.entity) == false){
 			LogError("Physic Body has a invalid Entity");
-			//LogInfo("Removing from world: {}", (void*)&physicsWorld->physicsSystem);
+			//LogInfo("Removing from world: %p", (void*)&physicsWorld->physicsSystem);
 			return false;
 		}*/
 		Assert(scene->IsValid(hit.entity) && "Physic Body without a valid entity!!!!!");
@@ -5470,7 +5470,7 @@ bool PhysicsSystem::RaycastIgnoreSensor(Vector3 pos, Vector3 dir, RayResult& hit
 		//Yes is a bug; //I dont now know if this a bug, but is possible destroy a entity and still have a physic body, Review this Later, for now just return false
 		/*if(scene->IsValid(hit.entity) == false){
 			LogError("Physic Body has a invalid Entity");
-			//LogInfo("Removing from world: {}", (void*)&physicsWorld->physicsSystem);
+			//LogInfo("Removing from world: %p", (void*)&physicsWorld->physicsSystem);
 			return false;
 		}*/
 		Assert(scene->IsValid(hit.entity) && "Physic Body without a valid entity!!!!!");
@@ -5565,7 +5565,7 @@ std::vector<RayResult> PhysicsSystem::OverlapSphere(Vector3 center, float radius
 			//Yes is a bug; //I dont now know if this a bug, but is possible destroy a entity and still have a physic body, Review this Later
 			/*if(scene->IsValid(hit.entity) == false){
 				LogError("Physic Body has a invalid Entity");
-				//LogInfo("Removing from world: {}", (void*)&mPhysicsSystem);
+				//LogInfo("Removing from world: %p", (void*)&mPhysicsSystem);
 				return;
 			}*/
 			Assert(scene->IsValid(hit.entity) && "Physic Body without a valid entity!!!!!");
@@ -5648,7 +5648,7 @@ std::vector<RayResult> PhysicsSystem::OverlapSphere(Vector3 center, float radius
 			//Yes is a bug; //I dont now know if this a bug, but is possible destroy a entity and still have a physic body, Review this Later
 			/*if(scene->IsValid(hit.entity) == false){
 				LogError("Physic Body has a invalid Entity");
-				//LogInfo("Removing from world: {}", (void*)&mPhysicsSystem);
+				//LogInfo("Removing from world: %p", (void*)&mPhysicsSystem);
 				return;
 			}*/
 			Assert(scene->IsValid(hit.entity) && "Physic Body without a valid entity!!!!!");
@@ -5737,7 +5737,7 @@ std::vector<RayResult> PhysicsSystem::OverlapBox(Vector3 size, Vector3 center, Q
 			//Yes is a bug;// I dont now know if this a bug, but is possible destroy a entity and still have a physic body, Review this Later
 			/*if(scene->IsValid(hit.entity) == false){
 				LogError("Physic Body has a invalid Entity");
-				//LogInfo("Removing from world: {}", (void*)&mPhysicsSystem);
+				//LogInfo("Removing from world: %p", (void*)&mPhysicsSystem);
 				return;
 			}*/
 			Assert(scene->IsValid(hit.entity) && "Physic Body without a valid entity!!!!!");

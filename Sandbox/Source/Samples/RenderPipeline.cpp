@@ -318,7 +318,7 @@ void RenderPipelineSample::OnInit(){
     charRenderer.SetModel(charModel);
     //charRenderer.SetDefaultAABB();
     charRenderer.UpdatePosePalette();
-    LogInfo("CharModel Skeleton RestPose Size: %d", charModel->skeleton.GetRestPose().Size());
+    LogInfo("CharModel Skeleton RestPose Size: %u", charModel->skeleton.GetRestPose().Size());
     Assert(charRenderer.posePalette.size() == charModel->skeleton.GetRestPose().Size());
     AnimatorComponent& charAnim = charEntity.AddComponent<AnimatorComponent>();
     charAnim.Play(charModel->animationClips[0].get());

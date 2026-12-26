@@ -20,7 +20,7 @@ class UniformBuffer;
 class Framebuffer;
 
 struct OD_API MaterialMap{
-    enum class OD_API_IMPORT Type{
+    enum class Type{
         None = 0, Int, Float, Vector2, Vector3, Vector4, Matrix4, Texture, TextureArray, Cubemap, Framebuffer, FloatList, Vector4List, Matrix4List, Buffer
     };
 

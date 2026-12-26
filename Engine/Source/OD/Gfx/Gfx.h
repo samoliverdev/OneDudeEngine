@@ -2,7 +2,7 @@
 #include "OD/Graphics/ColorReadback.h"
 #include "OD/Defines.h"
 #include "OD/Core/Assert.h"
-#include "OD/Core/Math.h"
+#include "OD/Core/MathFwd.h"
 #include "OD/Gfx/ImGuiImages.h"
 #include "OD/Gfx/RenderingMode.h"
 #include <unordered_map>
@@ -39,12 +39,12 @@ enum class CubemapFace : uint8_t{
     NegativeZ
 };
 
-enum class OD_API_IMPORT TextureFilter : uint8_t{
+enum class TextureFilter : uint8_t{
     Nearest,
     Linear
 };
 
-enum class OD_API_IMPORT TextureWrapping : uint8_t{
+enum class TextureWrapping : uint8_t{
     Repeat,
     MirroredRepeat,
     ClampToEdge,
@@ -66,15 +66,15 @@ struct ResourceStats{
 
 constexpr uint32_t MAX_COLOR_ATTACHMENTS = 7;
 
-enum class OD_API_IMPORT FramebufferTextureFormat: uint8_t{
+enum class FramebufferTextureFormat: uint8_t{
     None, RGB, RGBA8, RGB11B10F, RGB16F, RGBA16F, RGB32F, RGBA32F, RED_INTEGER
 };
 
-enum class OD_API_IMPORT FramebufferDepthTextureFormat: uint8_t{
+enum class FramebufferDepthTextureFormat: uint8_t{
     None, DEPTH24_STENCIL8, DEPTH32F_STENCIL8, DEPTH_COMPONENT16, DEPTH_COMPONENT24, DEPTH_COMPONENT32, DEPTH_COMPONENT32F
 };
 
-enum class OD_API_IMPORT FramebufferAttachmentType: uint8_t{
+enum class FramebufferAttachmentType: uint8_t{
     TEXTURE_2D,
     TEXTURE_2D_MULTISAMPLE,
     TEXTURE_2D_ARRAY,
@@ -400,7 +400,7 @@ struct BindGroupInfo{
 
 //////////////////////////////////////
 
-enum class OD_API_IMPORT DepthTest: uint8_t{
+enum class DepthTest: uint8_t{
     DISABLE         = 0,
     LESS            = 1,
     LESS_EQUAL      = 2,
@@ -412,14 +412,14 @@ enum class OD_API_IMPORT DepthTest: uint8_t{
     ALWAYS          = 8
 };
 
-enum class OD_API_IMPORT CullFace: uint8_t{
+enum class CullFace: uint8_t{
     NONE            = 0,
     BACK            = 1,
     FRONT           = 2,
     FRONT_AND_BACK  = 3
 };
 
-enum class OD_API_IMPORT BlendMode: uint8_t{
+enum class BlendMode: uint8_t{
     ZERO,
     ONE,
     SRC_COLOR,
@@ -436,7 +436,7 @@ enum class OD_API_IMPORT BlendMode: uint8_t{
     ONE_MINUS_CONSTANT_ALPHA	
 };
 
-enum class OD_API_IMPORT BlendOp: uint8_t{
+enum class BlendOp: uint8_t{
     FUNC_ADD,
     FUNC_SUBTRACT,
     FUNC_REVERSE_SUBTRACT,

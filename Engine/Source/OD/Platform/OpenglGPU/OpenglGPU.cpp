@@ -51,7 +51,7 @@ int glCheckError_(const char *file, int line, std::function<void()> callback = n
         }
 
         //std::cout << error << " | " << file << " (" << line << ")" << std::endl;
-        LogFatal("OpenGL:ERROR: {}({}) | {} ({})\n", error.c_str(), errorCode, file, line);
+        LogFatal("OpenGL:ERROR: %s(%u) | %s (%d)\n", error.c_str(), errorCode, file, line);
         //Assert(false);
         if(callback != nullptr) callback();
 
@@ -102,7 +102,7 @@ static const char* OpenGLDebugSeverity(GLenum severity){
 static void APIENTRY OpenGLDebugCallback(GLenum source, GLenum type, GLuint id,
                                          GLenum severity, GLsizei, const GLchar* message,
                                          const void*){
-    LogError("OpenGL debug: source={} type={} id={} severity={} message={}",
+    LogError("OpenGL debug: source=%s type=%s id=%u severity=%s message=%s",
         OpenGLDebugSource(source), OpenGLDebugType(type), id,
         OpenGLDebugSeverity(severity), message != nullptr ? message : "<null>");
 }
@@ -204,9 +204,9 @@ std::string ProcessShaderSource(std::string shaderSource, std::vector<ShaderBind
         auto binding = ParseLayoutBinding(line);
 
         if(binding){
-            /*LogInfo("set:     {}", binding->set);
-            LogInfo("binding: {}", binding->binding);
-            LogInfo("name:    {}", binding->name);*/
+            /*LogInfo("set:     %u", binding->set);
+            LogInfo("binding: %u", binding->binding);
+            LogInfo("name:    %s", binding->name.c_str());*/
 
             bindings.push_back(binding.value());
         }
@@ -229,7 +229,7 @@ bool OpenglGPUDevice::_CreatePipeline(PipelineData& data, const char* _source, c
     //std::vector<ShaderBinding> bindings;
     std::string source = _source; //ProcessShaderSource(cmd.createPipeline().source, bindings);
     //auto out = ProcessShaderSource(source, bindings);
-    //LogInfo("-----------------\n{}-------------------\n", out);
+    //LogInfo("-----------------\n%s-------------------\n", out.c_str());
 
     Gfx::ShaderReflection reflection;
     Gfx::Reflect(_source, reflection);
@@ -272,7 +272,7 @@ bool OpenglGPUDevice::_CreatePipeline(PipelineData& data, const char* _source, c
         //printf("%s", infoLog.data());
         //Assert(false && "Shader compilation failure!");
         LogError("Shader compilation failure!");
-        LogError("{}", infoLog.data());
+        LogError("%s", infoLog.data());
     }
     Assert(success);
 
@@ -297,7 +297,7 @@ bool OpenglGPUDevice::_CreatePipeline(PipelineData& data, const char* _source, c
         //printf("%s", infoLog.data());
         //Assert(false && "Shader compilation failure!");
         LogError("Shader compilation failure!");
-        LogError("{}", infoLog.data());
+        LogError("%s", infoLog.data());
     }
     Assert(success);
 
@@ -1065,10 +1065,10 @@ void OpenglGPUDevice::_Init(){
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
     
-    LogInfo("Opengl Version: {}", (char*)glGetString(GL_VERSION));
-    LogInfo("GL_VENDOR: {}", (char*)glGetString(GL_VENDOR));
-    LogInfo("GL_RENDERER: {}", (char*)glGetString(GL_RENDERER));
-    LogInfo("GL_SHADING_LANGUAGE_VERSION: {}", (char*)glGetString(GL_SHADING_LANGUAGE_VERSION));
+    LogInfo("Opengl Version: %s", (char*)glGetString(GL_VERSION));
+    LogInfo("GL_VENDOR: %s", (char*)glGetString(GL_VENDOR));
+    LogInfo("GL_RENDERER: %s", (char*)glGetString(GL_RENDERER));
+    LogInfo("GL_SHADING_LANGUAGE_VERSION: %s", (char*)glGetString(GL_SHADING_LANGUAGE_VERSION));
 
 #if defined(OpenGL46) && !defined(__EMSCRIPTEN__) && ENABLE_OPENL_ERROR
     glEnable(GL_DEBUG_OUTPUT);
@@ -1096,16 +1096,16 @@ void OpenglGPUDevice::_Init(){
 
     std::vector<ShaderBinding> bindings;
     auto out = ProcessShaderSource(shaderSource, bindings);
-    LogInfo("-----------------\n{}-------------------\n", out);*/
+    LogInfo("-----------------\n%s-------------------\n", out.c_str());*/
 
     /*std::string line = "layout       (     set        =    0,       binding =       0      )   uniform         CameraBuffer";
 
     auto binding = ParseLayoutBinding(line);
     if(binding){
-        LogInfo("set:     {}", binding->set);
-        LogInfo("binding: {}", binding->binding);
-        LogInfo("name:    {}", binding->name);
-        LogInfo("line:    {}", line);
+        LogInfo("set:     %u", binding->set);
+        LogInfo("binding: %u", binding->binding);
+        LogInfo("name:    %s", binding->name.c_str());
+        LogInfo("line:    %s", line.c_str());
     }*/
 }
 
@@ -1167,7 +1167,7 @@ void OpenglGPUDevice::InitializeRendering(){
         multithreadRendererContext.shut = [&](){ _Shut(); }; //_Shut;
         multithreadRendererContext.runRender = [&](RenderFrame& f){ 
             SimpleTimer s([&](float t){ 
-                //LogInfo("RunRender: {}", t);
+                //LogInfo("RunRender: %g", t);
                 profilesGpu.push_back({"RunRender", t}); 
             });
             RunRender(f); 
@@ -1239,7 +1239,7 @@ void OpenglGPUDevice::UpdateRender(){
         }
     } else {
         SimpleTimer s([&](float t){ 
-            //LogInfo("RunRender: {}", t);
+            //LogInfo("RunRender: %g", t);
             profilesGpu.push_back({"RunRender", t}); 
         });
         {
@@ -1954,7 +1954,7 @@ void OpenglGPUDevice::ExecuteRenderCommand(RenderFrame& frame, const CommandBuff
     case CommandBuffer::Type::BeginFramebuffer:{
         const auto& command = OD_GFX_COMMAND_FIELD(CommandBuffer, cmd, beginFramebuffer);
         if(!framebufferPool.IsValid(command.framebuffer)){
-            LogWarning("Ignoring BeginFramebuffer for a destroyed framebuffer (id={})", command.framebuffer);
+            LogWarning("Ignoring BeginFramebuffer for a destroyed framebuffer (id=%u)", command.framebuffer);
             skipFramebufferPass = true;
             break;
         }
@@ -1967,7 +1967,7 @@ void OpenglGPUDevice::ExecuteRenderCommand(RenderFrame& frame, const CommandBuff
         const uint32_t layer = command.layer;
         const uint32_t mip = command.mip;
         if(layer >= layerCount || mip >= data.info.mipLevels){
-            LogError("OpenGL framebuffer subresource index out of range: mip={}, layer={}", mip, layer);
+            LogError("OpenGL framebuffer subresource index out of range: mip=%u, layer=%u", mip, layer);
             skipFramebufferPass = true;
             break;
         }

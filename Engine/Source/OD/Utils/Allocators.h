@@ -1,4 +1,10 @@
 #pragma once
+#include <algorithm>
+#include <functional>
+#include <memory>
+#include <stdexcept>
+#include <utility>
+#include <vector>
 
 namespace OD{
 

@@ -1,7 +1,8 @@
 #include "OD/pch.h"
-#include "OD/Graphics/Camera.h"
 #include "UIComponents.h"
+#include "OD/Graphics/Camera.h"
 #include "OD/Core/ImGui.h"
+#include "OD/Scene/Scene.h"
 
 namespace OD{
 

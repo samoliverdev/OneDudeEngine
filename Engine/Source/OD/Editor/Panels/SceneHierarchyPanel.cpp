@@ -99,7 +99,7 @@ void SceneHierarchyPanel::OnGui(){
         }*/
         
         if(_toDestroy){
-            LogInfo("To Destroy Entity2: {}", (unsigned int)_toDestroyEntity);
+            LogInfo("To Destroy Entity2: %u", (unsigned int)_toDestroyEntity);
             editor->SetSelectionEntity(EntityNull);
             scene->DestroyEntityImmediate(_toDestroyEntity); //scene->DestroyEntity(_toDestroyEntity);
             _toDestroy = false;
@@ -149,7 +149,7 @@ void SceneHierarchyPanel::OnGui(){
                 const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("EntityMoveDragDrop");
                 if(payload != nullptr){
                     Entity* targetEntity = (Entity*)payload->Data;
-                    LogInfo("this: {}", scene->GetComponent<InfoComponent>(*targetEntity).name);
+                    LogInfo("this: %s", scene->GetComponent<InfoComponent>(*targetEntity).name.c_str());
                     if(scene->IsValid(*targetEntity) && scene->GetComponent<InfoComponent>(*targetEntity).Type() != EntityType::PrefabChild){
                         scene->CleanParent(*targetEntity);
                     }
@@ -182,7 +182,7 @@ void SceneHierarchyPanel::OnGui(){
                         //scene->InstantiatePrefab(*AssetManager::Get().LoadAsset<Prefab>(path->string()));
                     }
 
-                    LogInfo("Reciving File: {}", path->string());
+                    LogInfo("Reciving File: %s", path->string().c_str());
                 }
 
                 ImGui::EndDragDropTarget();
@@ -311,7 +311,7 @@ void SceneHierarchyPanel::DrawEntityNode(Entity entity, bool root){
                 if(instance != EntityNull) scene->SetParent(entity, instance);
             }
 
-            LogInfo("Reciving File: {}", path->string());
+            LogInfo("Reciving File: %s", path->string().c_str());
         }
         ImGui::EndDragDropTarget();
     }
@@ -443,7 +443,7 @@ void SceneHierarchyPanel::DrawEntityNode(Entity entity, bool root){
     }
 
     if(entityDeleted){
-        LogInfo("To Destroy Entity: {}", (unsigned int)entity);
+        LogInfo("To Destroy Entity: %u", (unsigned int)entity);
 
         scene->DestroyEntityImmediate(entity); //scene->DestroyEntity(entity);
         editor->SetSelectionEntity(EntityNull);

@@ -11,7 +11,7 @@
     #define EXPORT_FN
 #endif
 
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(OD_STATIC)
     #ifdef OD_BUILD_DLL
         #define OD_API __declspec(dllexport)
         #define OD_API_IMPORT

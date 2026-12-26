@@ -74,14 +74,14 @@ void ComputeShaderSample::OnInit(){
     computeShader->Dispatch(framebuffer->Width() / 8, framebuffer->Height() / 8, 1);
     Graphics::MemoryBarrier(Barrier::ShaderImage | Barrier::TextureFetch);
     double ms = Graphics::EndGPUTime();
-    LogInfo("Compute GPU time: {} ms", ms);
+    LogInfo("Compute GPU time: %g ms", ms);
 
     Graphics::BeginGPUTime();
     computeShader2->SetBuffer("DataBuffer", computeBuffer);
     computeShader2->Dispatch(16,1,1);
     Graphics::MemoryBarrier(Barrier::ShaderStorage | Barrier::BufferUpdate);
     double ms2 = Graphics::EndGPUTime();
-    LogInfo("Compute GPU time: {} ms", ms2);
+    LogInfo("Compute GPU time: %g ms", ms2);
 
     float result[1024];
     //computeBuffer->GetData(result, sizeof(result));

@@ -83,8 +83,8 @@ OD::Module* CreateMainModule(){
             std::error_code pathError;
             const auto output = std::filesystem::absolute(std::filesystem::u8path(path), pathError);
             if(!pathError && OD::Instrumentor::CaptureCpuProfile(output, frames, warmup, [output](bool saved){
-                if(saved) LogInfo("Saved CPU profile to {}", output.u8string());
-                else LogError("Could not save CPU profile to {}", output.u8string());
+                if(saved) LogInfo("Saved CPU profile to %s", reinterpret_cast<const char*>(output.u8string().c_str()));
+                else LogError("Could not save CPU profile to %s", reinterpret_cast<const char*>(output.u8string().c_str()));
                 OD::Application::SetExitCode(saved ? 0 : 1);
                 OD::Application::Quit();
             })){

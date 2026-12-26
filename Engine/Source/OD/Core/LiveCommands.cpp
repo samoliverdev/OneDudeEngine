@@ -176,10 +176,10 @@ void LiveCommands::Start(bool requested){
         1, MaxMessage, MaxMessage, 0, &security);
     const DWORD error = GetLastError();
     LocalFree(descriptor);
-    if(pipe == INVALID_HANDLE_VALUE) LogError("Could not open live command pipe (Windows error {})", error);
+    if(pipe == INVALID_HANDLE_VALUE) LogError("Could not open live command pipe (Windows error %lu)", error);
     else{
         PublishSession(LiveCommandProtocol::SessionDirectory(), pid);
-        LogInfo("Live commands enabled for PID {}", pid);
+        LogInfo("Live commands enabled for PID %lu", pid);
     }
 #elif defined(__linux__) && !defined(__ANDROID__)
     const char* enabled = std::getenv("OD_LIVE_COMMANDS");
@@ -207,7 +207,7 @@ void LiveCommands::Start(bool requested){
     }
     socketPath = address.sun_path;
     PublishSession(directory, pid);
-    LogInfo("Live commands enabled for PID {}", pid);
+    LogInfo("Live commands enabled for PID %lu", pid);
 #endif
 }
 

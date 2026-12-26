@@ -1,5 +1,6 @@
 #include "OD/pch.h"
 #include "RearrangeBones.h"
+#include "Clip.h"
 #include "Skeleton.h"
 #include "OD/Graphics/Mesh.h"
 

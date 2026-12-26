@@ -1,6 +1,5 @@
 #pragma once
 #include "OD/Core/AlignedAllocator.h"
-#include "OD/Core/Math.h"
 #include "OD/Graphics/UniformBuffer.h"
 
 namespace OD{

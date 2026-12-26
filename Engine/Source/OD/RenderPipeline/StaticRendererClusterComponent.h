@@ -1,5 +1,4 @@
 #pragma once
-#include "OD/Scene/Scene.h"
 #include "OD/Serialization/SerializationBase.h"
 #include "OD/Graphics/Culling.h"
 #include "OD/RenderPipeline/RendererList.h"

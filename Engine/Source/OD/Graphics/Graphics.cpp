@@ -333,7 +333,7 @@ bool Graphics::SelectGraphicsDevice(const std::string& name){
         return true;
     }
 
-    LogError("Graphics device '{}' is unavailable in this build", name);
+    LogError("Graphics device '%s' is unavailable in this build", name.c_str());
     return false;
 }
 
@@ -1522,7 +1522,7 @@ void Graphics::DrawMesh(Mesh& mesh, Material& mat, Matrix4 modelMatrix, PerDrawD
     }
 
     if(mat.currentShader[mat.currentPass].drawTypes[(int)Shader::DrawType::DefaultDraw]->_pipelines[curFramebufferRenderPassIndex] == Gfx::InvalidID){
-        LogError("Shader: {} dont have RenderPass: {}", mat.shader->Path(), curFramebufferRenderPassName);
+        LogError("Shader: %s dont have RenderPass: %s", mat.shader->Path().c_str(), curFramebufferRenderPassName.c_str());
         return;
     }
     Assert(mat.currentShader[mat.currentPass].drawTypes[(int)Shader::DrawType::DefaultDraw]->_pipelines[curFramebufferRenderPassIndex] != Gfx::InvalidID);
@@ -1591,7 +1591,7 @@ void Graphics::DrawMeshSkinned(Mesh& mesh, Material& mat, Matrix4 model, Matrix4
     }
 
     if(mat.currentShader[mat.currentPass].drawTypes[(int)Shader::DrawType::SkinnedDraw]->_pipelines[curFramebufferRenderPassIndex] == Gfx::InvalidID){
-        LogError("Shader: {} dont have RenderPass: {}", mat.shader->Path(), curFramebufferRenderPassName);
+        LogError("Shader: %s dont have RenderPass: %s", mat.shader->Path().c_str(), curFramebufferRenderPassName.c_str());
         return;
     }
     Assert(mat.currentShader[mat.currentPass].drawTypes[(int)Shader::DrawType::SkinnedDraw]->_pipelines[curFramebufferRenderPassIndex] != Gfx::InvalidID);
@@ -1705,7 +1705,7 @@ void Graphics::DrawMeshInstancing(Mesh& mesh, Material& mat, Matrix4* animMatrix
         }
 
         if(mat.currentShader[mat.currentPass].drawTypes[(int)Shader::DrawType::InstancingDraw]->_pipelines[curFramebufferRenderPassIndex] == Gfx::InvalidID){
-            LogError("Shader: {} dont have RenderPass: {}", mat.shader->Path(), curFramebufferRenderPassName);
+            LogError("Shader: %s dont have RenderPass: %s", mat.shader->Path().c_str(), curFramebufferRenderPassName.c_str());
             return;
         }
         Assert(mat.currentShader[mat.currentPass].drawTypes[(int)Shader::DrawType::InstancingDraw]->_pipelines[curFramebufferRenderPassIndex] != Gfx::InvalidID);
@@ -1770,7 +1770,7 @@ void Graphics::DrawMeshInstancing(Mesh& mesh, Material& mat, InstancingBuffer& b
     }
 
     if(mat.currentShader[mat.currentPass].drawTypes[(int)Shader::DrawType::InstancingDraw]->_pipelines[curFramebufferRenderPassIndex] == Gfx::InvalidID){
-        LogError("Shader: {} dont have RenderPass: {}", mat.shader->Path(), curFramebufferRenderPassName);
+        LogError("Shader: %s dont have RenderPass: %s", mat.shader->Path().c_str(), curFramebufferRenderPassName.c_str());
         return;
     }
     Assert(mat.currentShader[mat.currentPass].drawTypes[(int)Shader::DrawType::InstancingDraw]->_pipelines[curFramebufferRenderPassIndex] != Gfx::InvalidID);

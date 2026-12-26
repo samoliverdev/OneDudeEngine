@@ -9,95 +9,11 @@
 #include <vector>
 
 #include "OD/Core/Log.h"
-//#include <spdlog/spdlog.h>
-
 //#include <new>
 //#include <cstddef>
 
 //OD_API void* __cdecl operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 //OD_API void* __cdecl operator new[](size_t size, size_t alignment, size_t alignmentOffset, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
-
-static const char* LogColors[] = {
-    "\033[\033[0m",    //Reset Info
-    "\033[0;33m",      //Yellow Warning
-    "\033[0;31m",      //Red Error
-    "\033[0;36m",      //Cyan Fatal
-};
-
-// logging macros
-//#if defined(_DEBUG)
-/*#ifdef NDEBUG
-    #define LogWarning
-	#define LogError
-	#define LogInfo
-    #define LogFatal
-
-    #define LogInfoExtra
-	#define LogWarningExtra
-	#define LogErrorExtra
-    #define LogFatalExtra
-#else*/
-#if defined(__EMSCRIPTEN__)
-
-	#define _LOG(level, colorIndex, ...) \
-        printf("%s [%s] ", LogColors[colorIndex], level); \
-        printf(__VA_ARGS__); \
-        printf("\n");
-
-    #define _LOG_Extra(level, colorIndex, ...) \
-        printf("%s [%s] ", LogColors[colorIndex], level); \
-        printf(__VA_ARGS__); \
-        printf(" | %s %d", __FILE__, __LINE__); \
-        printf("\n");
-#else
-
-    #define _LOG(level, colorIndex, ...) \
-        fprintf(stderr, "%s [%s] ", LogColors[colorIndex], level); \
-        fprintf(stderr, __VA_ARGS__); \
-        fprintf(stderr, "\n");
-
-    #define _LOG_Extra(level, colorIndex, ...) \
-        fprintf(stderr, "%s [%s] ", LogColors[colorIndex], level); \
-        fprintf(stderr, __VA_ARGS__); \
-        fprintf(stderr, " | %s %d", __FILE__, __LINE__); \
-        fprintf(stderr, "\n");
-
-#endif
-
-/*
-#ifndef FINAL_BUILD
-    #define LogInfo(...) _LOG("info", 0, __VA_ARGS__)
-	#define LogWarning(...) _LOG("warning", 1, __VA_ARGS__)
-	#define LogError(...) _LOG("error", 2, __VA_ARGS__)
-    #define LogFatal(...) _LOG("fatal", 3, __VA_ARGS__)
-
-    #define LogInfoExtra(...) _LOG_Extra("info", 0, __VA_ARGS__)
-	#define LogWarningExtra(...) _LOG_Extra("warning", 1, __VA_ARGS__)
-	#define LogErrorExtra(...) _LOG_Extra("error", 2, __VA_ARGS__)
-    #define LogFatalExtra(...) _LOG_Extra("fatal", 3, __VA_ARGS__)
-
-    #define LogInfo(...)   ::OD::Log::GetLogger()->info(__VA_ARGS__)
-    #define LogWarning(...)  ::OD::Log::GetLogger()->warn(__VA_ARGS__)
-    #define LogError(...)  ::OD::Log::GetLogger()->error(__VA_ARGS__)
-    #define LogFatal(...)  ::OD::Log::GetLogger()->critical(__VA_ARGS__)
-
-    #define LogInfoExtra(...)   ::OD::Log::GetLogger()->info(__VA_ARGS__)
-    #define LogWarningExtra(...)  ::OD::Log::GetLogger()->warn(__VA_ARGS__)
-    #define LogErrorExtra(...)  ::OD::Log::GetLogger()->error(__VA_ARGS__)
-    #define LogFatalExtra(...)  ::OD::Log::GetLogger()->critical(__VA_ARGS__)
-#else
-    #define LogInfo(...)
-	#define LogWarning(...)
-	#define LogError(...)
-    #define LogFatal(...)
-
-    #define LogInfoExtra(...)
-	#define LogWarningExtra(...)
-	#define LogErrorExtra(...)
-    #define LogFatalExtra(...)
-#endif
-*/
-//#endif
 
 namespace OD {
 

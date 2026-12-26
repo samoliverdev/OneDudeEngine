@@ -120,9 +120,6 @@ protected:
     VTRACK scale;
 };
 
-typedef TTransformTrack<VectorTrack, QuaternionTrack> TransformTrack;
-typedef TTransformTrack<FastVectorTrack, FastQuaternionTrack> FastTransformTrack;
-
 //template<> class TTransformTrack<VectorTrack, QuaternionTrack>;
 //template<> class TTransformTrack<FastVectorTrack, FastQuaternionTrack>;
 

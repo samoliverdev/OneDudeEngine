@@ -22,9 +22,9 @@
 
 #if 0
 
-#define ArchiveDump(archive, data) try{ archive(data); }catch(const cereal::Exception& e){ /*LogWarning("ErrorOnTrySerialize: {}", std::string(e.what()));*/ }
-#define ArchiveDumpNVP(archive, data) try{ archive(CEREAL_NVP(data)); }catch(const cereal::Exception& e){ /*LogWarning("ErrorOnTrySerialize: {}", std::string(e.what()));*/ }
-#define ArchiveDumpNamed(archive, name, data) try{ archive(cereal::make_nvp(name, data)); }catch(const cereal::Exception& e){ /*LogWarning("ErrorOnTrySerialize: {}", std::string(e.what()));*/ }
+#define ArchiveDump(archive, data) try{ archive(data); }catch(const cereal::Exception& e){ /*LogWarning("ErrorOnTrySerialize: %s", std::string(e.what().c_str()));*/ }
+#define ArchiveDumpNVP(archive, data) try{ archive(CEREAL_NVP(data)); }catch(const cereal::Exception& e){ /*LogWarning("ErrorOnTrySerialize: %s", std::string(e.what().c_str()));*/ }
+#define ArchiveDumpNamed(archive, name, data) try{ archive(cereal::make_nvp(name, data)); }catch(const cereal::Exception& e){ /*LogWarning("ErrorOnTrySerialize: %s", std::string(e.what().c_str()));*/ }
 
 #else
 

@@ -45,7 +45,7 @@ void RunBatchRendererGroupPerformanceTest(tf::Executor& executor){
         executor.run(instanceGenerationTaskflow).get();
     }
 
-    LogInfo("BRG performance: generated {} instances in {:.3f} ms",
+    LogInfo("BRG performance: generated %u instances in %.3f ms",
         batchCount * instancesPerBatch, instanceGenerationMs);
 #ifdef OD_BRG_OMIT_BATCH_ID_FROM_COMMAND_KEY
     LogInfo("BRG command key benchmark mode: BatchID omitted (grouping scoped per batch)");
@@ -77,7 +77,7 @@ void RunBatchRendererGroupPerformanceTest(tf::Executor& executor){
         }
     }
     LogInfo(
-        "BRG sync command generation: avg {:.3f} ms over {} iterations; commands={} visible={}",
+        "BRG sync command generation: avg %.3f ms over %d iterations; commands=%zu visible=%zu",
         synchronousTotalMs / measuredIterations, measuredIterations,
         synchronousCommands.commands.size(), synchronousCommands.visibleInstances.size()
     );
@@ -100,7 +100,7 @@ void RunBatchRendererGroupPerformanceTest(tf::Executor& executor){
         }
     }
     LogInfo(
-        "BRG Taskflow command generation: avg {:.3f} ms over {} iterations; commands={} visible={}",
+        "BRG Taskflow command generation: avg %.3f ms over %d iterations; commands=%zu visible=%zu",
         taskflowTotalMs / measuredIterations, measuredIterations,
         taskflowCommands.commands.size(), taskflowCommands.visibleInstances.size()
     );
@@ -139,7 +139,7 @@ void RunBatchRendererGroupParallelAddTest(tf::Executor& executor) {
         }
         executor.run(addTasks).get();
     }
-    LogInfo("BRG parallel AddInstance test: generated {} instances in {:.3f} ms",
+    LogInfo("BRG parallel AddInstance test: generated %u instances in %.3f ms",
         batchCount * instancesPerBatch, parallelAddMs);
 
     bool passed = true;
@@ -149,11 +149,11 @@ void RunBatchRendererGroupParallelAddTest(tf::Executor& executor) {
             && instances->size() == instancesPerBatch
             && addedCounts[batchIndex] == instancesPerBatch;
         passed = passed && batchPassed;
-        LogInfo("BRG parallel AddInstance test: batch={} added={} stored={} result={}",
+        LogInfo("BRG parallel AddInstance test: batch=%u added=%u stored=%zu result=%s",
             batchIds[batchIndex], addedCounts[batchIndex],
             instances ? instances->size() : 0, batchPassed ? "PASS" : "FAIL");
     }
-    LogInfo("BRG parallel AddInstance test overall: {}", passed ? "PASS" : "FAIL");
+    LogInfo("BRG parallel AddInstance test overall: %s", passed ? "PASS" : "FAIL");
 }
 
 }
@@ -195,16 +195,16 @@ void BatchRendererGroupSample::OnInit() {
     );
     executor.run(cullingTaskflow).get();
 
-    LogInfo("Generated draw command count: {}", commands.commands.size());
+    LogInfo("Generated draw command count: %zu", commands.commands.size());
     for (const auto& command : commands.commands) {
         LogInfo(
-            "DrawCommand batch={} mesh={} material={} visibleOffset={} visibleCount={} buffer={}",
+            "DrawCommand batch=%u mesh=%u material=%u visibleOffset=%u visibleCount=%u buffer=%u",
             command.batchId, command.meshId, command.materialId,
             command.visibleInstanceOffset, command.instanceCount, command.instanceBuffer
         );
         const uint32_t visibleEnd = command.visibleInstanceOffset + command.instanceCount;
         for (uint32_t visibleIndex = command.visibleInstanceOffset; visibleIndex < visibleEnd; ++visibleIndex) {
-            LogInfo("  visible batch buffer index={}", commands.visibleInstances[visibleIndex]);
+            LogInfo("  visible batch buffer index=%u", commands.visibleInstances[visibleIndex]);
         }
     }
 

@@ -4,6 +4,7 @@
 #include "OD/Graphics/Geometry.h"
 #include "OD/Graphics/Mesh.h"
 #include "OD/Navmesh/Navmesh.h"
+#include "OD/Scene/Scene.h"
 
 namespace OD{
 void RasterizeTerrainNavigation(Scene& scene,

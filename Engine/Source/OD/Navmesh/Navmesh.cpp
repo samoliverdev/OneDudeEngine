@@ -367,10 +367,10 @@ void Navmesh::RasterizeScene(BakeData& data, Scene& scene, AABB& bounds){
 		//aabb.Expand(Vector3(1.1f));
 		if(aabb.isOnAABB(bounds) == false) continue;
 
-		//LogInfo("Navmesh::RasterizeScene::Entity: {}", info.name);
+		//LogInfo("Navmesh::RasterizeScene::Entity: %s", info.name.c_str());
 
 		if(c.mesh->vertices.size() <= 0){
-			LogWarning("Entity: {}, Navmesh Try RasterizeMesh with Zero Vertices", info.name);
+			LogWarning("Entity: %s, Navmesh Try RasterizeMesh with Zero Vertices", info.name.c_str());
 		}
 
         RasterizeMesh(data, targetMatrix, c.mesh, OverridesRendererArea(scene, e));
@@ -387,7 +387,7 @@ void Navmesh::RasterizeScene(BakeData& data, Scene& scene, AABB& bounds){
         if(c.GetModel() == nullptr) continue;
         //if(c.GetAABB().isOnFrustum(cam.frustum, t) == false) continue;
 
-		//LogInfo("Navmesh::RasterizeScene::Entity: {}", info.name);
+		//LogInfo("Navmesh::RasterizeScene::Entity: %s", info.name.c_str());
         const bool unwalkable = OverridesRendererArea(scene, e);
         for(auto i: c.GetModel()->renderTargets){
             auto targetMesh = c.GetModel()->meshs[i.meshIndex];
@@ -430,7 +430,7 @@ bool Navmesh::RasterizeMesh(BakeData& data, const Matrix4& model, Ref<Mesh>& mes
 	// and array which can hold the max number of triangles you need to process.
 	data.m_triareas = new unsigned char[ntris];
 	if(!data.m_triareas){
-        LogError("buildNavigation: Out of memory 'm_triareas' ({}).", ntris);
+        LogError("buildNavigation: Out of memory 'm_triareas' (%d).", ntris);
 		return false;
 	}
 	
@@ -846,7 +846,7 @@ void Navmesh::InitCrow(){
 	m_crowd->init(5000, buildSettings.agentRadius, m_navMesh);
 
 	auto* i  = m_crowd->getObstacleAvoidanceParams(0);
-	//LogInfo("{}", i->gridSize);
+	//LogInfo("%d", i->gridSize);
 
 	/*struct dtObstacleAvoidanceParams params;
 	memcpy(&params, m_crowd->getObstacleAvoidanceParams(3), sizeof(dtObstacleAvoidanceParams));
@@ -1610,7 +1610,7 @@ unsigned char* Navmesh::BuildTileMesh(BakeData& data, Scene* scene, const int tx
 		if(data.m_pmesh->nverts >= 0xffff){
 			// The vertex indices are ushorts, and cannot point to more than 0xffff vertices.
 			//m_ctx->log(RC_LOG_ERROR, "Too many vertices per tile %d (max: %d).", m_pmesh->nverts, 0xffff);
-			LogError("Too many vertices per tile {} (max: {}).", data.m_pmesh->nverts, 0xffff);
+			LogError("Too many vertices per tile %d (max: %d).", data.m_pmesh->nverts, 0xffff);
 			return 0;
 		}
 		

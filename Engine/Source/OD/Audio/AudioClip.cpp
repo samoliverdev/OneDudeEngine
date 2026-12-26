@@ -20,14 +20,14 @@ AudioClip::~AudioClip(){
         ma_audio_buffer_uninit(&data1.buffer);
     }
     #endif 
-    //LogInfo("DESTROYED: {}", path);
+    //LogInfo("DESTROYED: %s", path.c_str());
 }
 
 bool AudioClip::LoadFromFile(const std::string& path){
     #ifdef AUDIO_BACKEND_SOLOUD
     auto result = sample.load(path.c_str());
     if(result != SoLoud::SO_NO_ERROR){
-        LogError("Erro to load: {}", path);
+        LogError("Erro to load: %s", path.c_str());
         return false;
     }
 
@@ -107,7 +107,7 @@ bool AudioClip::LoadFromPackage(const std::string& path, Package& package){
     #ifdef AUDIO_BACKEND_SOLOUD
     auto result = sample.loadMem((unsigned char*)data, size, true);
     if(result != SoLoud::SO_NO_ERROR){
-        LogError("Erro to load: {}", path);
+        LogError("Erro to load: %s", path.c_str());
         package.FreeFileData(data);
         return false;
     }

@@ -5,6 +5,7 @@
 #include "OD/Graphics/Mesh.h"
 #include "OD/Graphics/Material.h"
 #include "OD/Graphics/Geometry.h"
+#include "OD/Scene/Scene.h"
 #include <chrono>
 #include <cstring>
 

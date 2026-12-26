@@ -1,5 +1,6 @@
 #pragma once
 #include "OD/Defines.h"
+#include "TrackFwd.h"
 #include "OD/Core/Math.h"
 #include "Frame.h"
 #include "Interpolation.h"
@@ -65,10 +66,6 @@ protected:
     T Cast(float* value); // Will be specialized
 };
 
-typedef Track<float, 1> ScalarTrack;
-typedef Track<Vector3, 3> VectorTrack;
-typedef Track<Quaternion, 4> QuaternionTrack;
-
 template<typename T, int N>
 class FastTrack: public Track<T, N>{
 public:
@@ -82,10 +79,6 @@ protected:
 /*template class FastTrack<float, 1>;
 template class FastTrack<Vector3, 3>;
 template class FastTrack<Quaternion, 4>;*/
-
-typedef FastTrack<float, 1> FastScalarTrack;
-typedef FastTrack<Vector3, 3> FastVectorTrack;
-typedef FastTrack<Quaternion, 4> FastQuaternionTrack;
 
 template<typename T, int N>
 FastTrack<T, N> OptimizeTrack(Track<T, N>& input);

@@ -1,5 +1,5 @@
 #pragma once
-#include "OD/Defines.h"
+#include "ClipFwd.h"
 #include "TransfomTrack.h"
 #include "Pose.h"
 #include <vector>
@@ -61,11 +61,6 @@ protected:
 
 };
 
-typedef TClip<TransformTrack> Clip;
-typedef TClip<FastTransformTrack> FastClip;
-
-FastClip OD_API OptimizeClip(Clip& input);
-
 class OD_API BakedClip : public Clip{
 public:
     BakedClip() = default;
@@ -104,16 +99,6 @@ private:
     std::vector<JointChannels> joints;
     AlignedVector<Transform> samples;
 };
-
-BakedClip OD_API BakeClip(const Clip& input, unsigned int sampleRate = 60);
-
-#if 0 //defined(OD_USE_BAKED_CLIP) && OD_USE_BAKED_CLIP
-    #define OptimizeClipT(arg) BakeClip(arg)
-    using ClipT = BakedClip;
-#else
-    #define OptimizeClipT(arg) arg
-    using ClipT = Clip;
-#endif
 
 }
 

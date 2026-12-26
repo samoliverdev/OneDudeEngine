@@ -242,8 +242,8 @@ void DebugCallback(unsigned int source, unsigned int type, unsigned int id, unsi
 
     //if(source == GL_DEBUG_SOURCE_SHADER_COMPILER && type == GL_DEBUG_TYPE_OTHER) return;
 
-    //printf("%s:%s[%s](%d): %s\n", sourceStr, typeStr, sevStr, id, message);
-    LogError("{}:{}[{}]({}): {}\n", sourceStr, typeStr, sevStr, id, message);
+    //printf("%s:%s[%s](%d): %s\n", sourceStr.c_str(), typeStr.c_str(), sevStr.c_str(), id, message);
+    LogError("%s:%s[%s](%u): %s\n", sourceStr.c_str(), typeStr.c_str(), sevStr.c_str(), id, message);
     Assert(false);
 }
 #endif
@@ -419,14 +419,14 @@ void OpenGLGraphicsDevice::Initialize(){
     glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, NULL, GL_TRUE);
     #endif
 
-    LogInfo("Opengl Version: {}", (char*)glGetString(GL_VERSION));
-    LogInfo("GL_VENDOR: {}", (char*)glGetString(GL_VENDOR));
-    LogInfo("GL_RENDERER: {}", (char*)glGetString(GL_RENDERER));
-    LogInfo("GL_SHADING_LANGUAGE_VERSION: {}", (char*)glGetString(GL_SHADING_LANGUAGE_VERSION));
+    LogInfo("Opengl Version: %s", (char*)glGetString(GL_VERSION));
+    LogInfo("GL_VENDOR: %s", (char*)glGetString(GL_VENDOR));
+    LogInfo("GL_RENDERER: %s", (char*)glGetString(GL_RENDERER));
+    LogInfo("GL_SHADING_LANGUAGE_VERSION: %s", (char*)glGetString(GL_SHADING_LANGUAGE_VERSION));
 
     GLint maxBindings = 0;
     glGetIntegerv(GL_MAX_UNIFORM_BUFFER_BINDINGS, &maxBindings);
-    LogInfo("GL_MAX_UNIFORM_BUFFER_BINDINGS: {}", maxBindings);
+    LogInfo("GL_MAX_UNIFORM_BUFFER_BINDINGS: %d", maxBindings);
 
     glEnable(GL_DEPTH_TEST); 
 
@@ -461,29 +461,29 @@ void OpenGLGraphicsDevice::Initialize(){
 
     GLint maxLayers;
     glGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS, &maxLayers);
-    LogInfo("MaxArrayTextureLayers: {}", maxLayers);
+    LogInfo("MaxArrayTextureLayers: %d", maxLayers);
 
     //#if OPENGL_DEBUG
     GLint maxVertexUniformComponents;
     glGetIntegerv(GL_MAX_VERTEX_UNIFORM_COMPONENTS, &maxVertexUniformComponents);
-    LogInfo("MaxVertexUniformComponents: {}", maxVertexUniformComponents);
+    LogInfo("MaxVertexUniformComponents: %d", maxVertexUniformComponents);
     //glGetIntegerv(GL_MAX_VERTEX_UNIFORM_VECTORS, &maxVertexUniformComponents);
     //LogInfo("MaxVertexUniformComponentVectors: %d", maxVertexUniformComponents);
 
     GLint maxFragmentUniformComponents;
     glGetIntegerv(GL_MAX_FRAGMENT_UNIFORM_COMPONENTS, &maxFragmentUniformComponents);
-    LogInfo("MaxFragmentUniformComponents: {}", maxFragmentUniformComponents);
+    LogInfo("MaxFragmentUniformComponents: %d", maxFragmentUniformComponents);
     //glGetIntegerv(GL_MAX_FRAGMENT_UNIFORM_VECTORS, &maxFragmentUniformComponents);
     //LogInfo("MaxFragmentUniformComponentVectors: %d", maxFragmentUniformComponents);
     //#endif
 
     GLint maxTextureSize;
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTextureSize);
-    LogInfo("MaxTextureSize: {}", maxTextureSize);
+    LogInfo("MaxTextureSize: %d", maxTextureSize);
 
     GLint maxTextureUnits;
     glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxTextureUnits);
-    LogInfo("MaxTextureUnits: {}", maxTextureUnits);
+    LogInfo("MaxTextureUnits: %d", maxTextureUnits);
 
     #if UseUniformBuffer
     glGenBuffers(1, &cameraDataBuffer);
@@ -583,7 +583,7 @@ void OpenGLGraphicsDevice::Begin(){
 
     glCheckError();
 
-    //LogInfo("CaPerInstancingDrawDataSize: {}MB", CalcPerInstancingDrawDataSize() / (1024*1024));
+    //LogInfo("CaPerInstancingDrawDataSize: %zuMB", CalcPerInstancingDrawDataSize() / (1024*1024));
 }
 
 void OpenGLGraphicsDevice::End(){
@@ -2859,7 +2859,7 @@ bool OpenGLGraphicsDevice::MeshCreateOrSubmit(
     mesh.ramUsage  = mesh.CalculateRamUsage();
     mesh.vramUsage = mesh.CalculateVRamUsage();
     vram.Add(mesh.vramUsage, VRAMTracker::Category::Mesh);
-    //LogInfo("Mesh VRam: {}MB/{}MB", mesh.vramUsage / (1024 * 1024), vram.meshBytes / (1024 * 1024));
+    //LogInfo("Mesh VRam: %zuMB/%zuMB", mesh.vramUsage / (1024 * 1024), vram.meshBytes / (1024 * 1024));
 
     return true;
 }
@@ -3952,7 +3952,7 @@ bool OpenGLGraphicsDevice::FramebufferCreate(Framebuffer& fb){
             total *= 6;
         }
 
-        //LogInfo("VRAM Debug: w={} h={} samples={} mip={} result={} bytes", width, height, samples, mipCount, total);
+        //LogInfo("VRAM Debug: w=%d h=%d samples=%d mip=%d result=%d bytes", width, height, samples, mipCount, total);
 
         return total;
     };
@@ -4301,8 +4301,8 @@ bool OpenGLGraphicsDevice::FramebufferCreate(Framebuffer& fb){
 
     
     vram.Add(fb.vramUsage, VRAMTracker::Category::Framebuffer);
-    //LogInfo("Framebuffer VRam: {}MB/{}MB", fb.vramUsage / (1024 * 1024), vram.framebuffersBytes / (1024 * 1024));
-    //LogInfo("Framebuffer VRam: {:.2f}MB / {:.2f}MB", (double)fb.vramUsage / (1024.0 * 1024.0), (double)vram.framebuffersBytes / (1024.0 * 1024.0));
+    //LogInfo("Framebuffer VRam: %zuMB/%zuMB", fb.vramUsage / (1024 * 1024), vram.framebuffersBytes / (1024 * 1024));
+    //LogInfo("Framebuffer VRam: %.2fMB / %.2fMB", (double)fb.vramUsage / (1024.0 * 1024.0), (double)vram.framebuffersBytes / (1024.0 * 1024.0));
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glCheckError();
@@ -4671,7 +4671,7 @@ bool OpenGLGraphicsDevice::Texture2DCreate(Texture2D& tex, void* data, int width
         case GL_R11F_G11F_B10F:                     bytesPerPixel = 4; break;
         default:
             bytesPerPixel = 4; // conservative fallback
-            LogWarning("Unknown internal format for VRAM estimation: {}", tex.glData.internalFormat);
+            LogWarning("Unknown internal format for VRAM estimation: %u", tex.glData.internalFormat);
     }
     size_t baseBytes = (size_t)tex.width * tex.height * bytesPerPixel;
     size_t totalBytes = baseBytes;
@@ -4679,7 +4679,7 @@ bool OpenGLGraphicsDevice::Texture2DCreate(Texture2D& tex, void* data, int width
 
     vram.Add(totalBytes, VRAMTracker::Category::Texture);
     tex.vramUsage = totalBytes;
-    //LogInfo("Textures VRam: {}MB/{}MB", tex.vramUsage / (1024 * 1024) ,vram.texturesBytes / (1024 * 1024));
+    //LogInfo("Textures VRam: %zuMB/%zuMB", tex.vramUsage / (1024 * 1024) ,vram.texturesBytes / (1024 * 1024));
 
     return true;
 }
@@ -4775,7 +4775,7 @@ bool OpenGLGraphicsDevice::Texture2DArrayCreate(Texture2DArray& tex, const std::
         unsigned char* data = stbi_load(i.c_str(), &width, &height, &nrComponents, 0);   // Load the first Image of size 512   X   512  (RGB))
 
         if(!data){
-            LogError("Cannot load file image {}\nSTB Reason: {}\n", tex.path, stbi_failure_reason());
+            LogError("Cannot load file image %s\nSTB Reason: %s\n", tex.path.c_str(), stbi_failure_reason());
         }
 
         if(nrComponents > 3){
@@ -4928,12 +4928,12 @@ bool OpenGLGraphicsDevice::CubemapCreateFromFile(
             glCheckError();
             stbi_image_free(data);
         } else {
-            LogError("Cubemap tex failed to load at path: {}", faces[i]);
+            LogError("Cubemap tex failed to load at path: %s", faces[i]);
             //std::cout << "Cubemap tex failed to load at path: " << faces[i] << std::endl;
             stbi_image_free(data);
         }
 
-        LogInfo("Loading Cubemap: {}", faces[i]);
+        LogInfo("Loading Cubemap: %s", faces[i]);
     }
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, cubemap.mipmap ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
     glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -5549,7 +5549,7 @@ bool getUniformInfo(GLuint program, const char* blockName, UniformBufferDef& out
     GLuint blockIndex = glGetUniformBlockIndex(program, blockName);
     if(blockIndex == GL_INVALID_INDEX){
         //std::cerr << "Uniform block '" << blockName << "' not found.\n";
-        LogWarning("Uniform block {} not found.", blockName);
+        LogWarning("Uniform block %s not found.", blockName);
         return false;
     }
 
@@ -5559,7 +5559,7 @@ bool getUniformInfo(GLuint program, const char* blockName, UniformBufferDef& out
 
     if(numUniforms == 0){
         //std::cerr << "Uniform block '" << blockName << "' has no active uniforms.\n";
-        LogWarning("Uniform block {} has no active uniforms.", blockName);
+        LogWarning("Uniform block %s has no active uniforms.", blockName);
         return false;
     }
 
@@ -5704,7 +5704,7 @@ bool OpenGLGraphicsDevice::SubShaderCreateFromBaseSource(
             //printf("%s", infoLog.data());
             //Assert(false && "Shader compilation failure!");
             LogError("Shader compilation failure!");
-            LogError("{}", infoLog.data());
+            LogError("%s", infoLog.data());
             baseSource.erase(0, toInsert.size());
             return false;
         }
@@ -5910,7 +5910,7 @@ void OpenGLGraphicsDevice::MaterialOnSetShader(Material& mat){
            LogInfo("Size: %zd", i.second.size);
         }*/
     } else {
-        //LogWarning("No Uniform Buffer Main on: {}", mat.shader->Path());
+        //LogWarning("No Uniform Buffer Main on: %s", mat.shader->Path().c_str());
     }
     #endif
 }
@@ -6035,7 +6035,7 @@ bool OpenGLGraphicsDevice::ComputeShaderCreate(ComputeShader& shader, const std:
         char infoLog[1024];
         glGetShaderInfoLog(_shader, 1024, nullptr, infoLog);
 
-        LogError("Compute shader compile error:\n{}", infoLog);
+        LogError("Compute shader compile error:\n%s", infoLog);
         glDeleteShader(_shader);
         return false;
     }
@@ -6049,7 +6049,7 @@ bool OpenGLGraphicsDevice::ComputeShaderCreate(ComputeShader& shader, const std:
     if(!success){
         char infoLog[1024];
         glGetProgramInfoLog(program, sizeof(infoLog), nullptr, infoLog);
-        LogError("Compute shader link error:\n{}", infoLog);
+        LogError("Compute shader link error:\n%s", infoLog);
         glDeleteProgram(program);
         return false;
     }

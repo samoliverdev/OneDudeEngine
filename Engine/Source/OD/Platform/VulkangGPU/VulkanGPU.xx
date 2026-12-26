@@ -179,7 +179,7 @@ std::vector<uint32_t> CompileGLSL(const std::string& source, VkShaderStageFlagBi
         error += shader.getInfoLog();
         error += "\n";
         error += shader.getInfoDebugLog();
-        LogInfo("Error: {}", error);
+        LogInfo("Error: %s", error.c_str());
         throw std::runtime_error(error);
     }
 
@@ -192,7 +192,7 @@ std::vector<uint32_t> CompileGLSL(const std::string& source, VkShaderStageFlagBi
         error += program.getInfoLog();
         error += "\n";
         error += program.getInfoDebugLog();
-        LogInfo("Error: {}", error);
+        LogInfo("Error: %s", error.c_str());
         throw std::runtime_error(error);
     }
 

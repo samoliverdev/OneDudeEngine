@@ -1,6 +1,6 @@
 #pragma once
 #include "OD/Core/Resource.h"
-#include "OD/Core/Math.h"
+#include "OD/Core/MathFwd.h"
 #include <map>
 #if defined(__clang__) && defined(_MSC_VER)
 #pragma clang diagnostic push

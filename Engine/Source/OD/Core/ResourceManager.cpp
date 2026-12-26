@@ -41,7 +41,7 @@ void ResourceManager::UnMount(Package* p){
 void ResourceManager::UnloadAll(){
     //for(auto& [type, db]: data){
         /*for(auto& [path, asset]: db){
-            LogWarning("Unload Asset: %s %d", asset->Path().c_str(), asset.use_count());
+            LogWarning("Unload Asset: %s %ld", asset->Path().c_str(), asset.use_count());
             Assert(asset.use_count() == 1);
             asset.reset();  // Explicitly release shared_ptr
         }*/
@@ -102,7 +102,7 @@ public:
         std::string fullPath = dir + filename;
         fullPath = removeBasePath(fullPath, std::filesystem::current_path().string() + "\\");
         fullPath = convertToForwardSlashes(fullPath);
-        LogInfo("FileWatching: {}", fullPath);
+        LogInfo("FileWatching: %s", fullPath.c_str());
 
         if(action == efsw::Actions::Modified){
             for(auto& i: assetManager->data){
@@ -122,7 +122,7 @@ void ResourceManager::StartHotReload(){
     efsw::FileWatcher* fileWatcher = new efsw::FileWatcher();
     ResourceManagerFileUpdateListener* listener = new ResourceManagerFileUpdateListener();
     listener->assetManager = this;
-    LogInfo("Start Filewatch on: {}", std::filesystem::current_path().string());
+    LogInfo("Start Filewatch on: %s", std::filesystem::current_path().string().c_str());
     efsw::WatchID watchID = fileWatcher->addWatch(std::filesystem::current_path().string(), listener, true);
     fileWatcher->watch();
 }
@@ -146,7 +146,7 @@ void ResourceManager::RefreshPrefab(const std::string& path){
 void ResourceManager::ApplyHotReload(){
     std::lock_guard<std::mutex> lock(toApplyHotReloadMutex);
     for(auto& i: toApplyHotReload){
-        LogInfo("Apply HotReload: {}", i->Path());
+        LogInfo("Apply HotReload: %s", i->Path().c_str());
         i->Reload();
     }
     toApplyHotReload.clear();

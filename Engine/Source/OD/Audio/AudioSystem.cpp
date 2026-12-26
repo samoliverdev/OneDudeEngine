@@ -77,10 +77,10 @@ void AudioSourceComponent::Play(){
             volume, 
             false //true
         );
-        LogInfo("Handle: {}", handle);
+        LogInfo("Handle: %u", handle);
     } else {
         handle = soloud->play(clip->sample); // Som 2D sem posição
-        LogInfo("Handle: {}", handle);
+        LogInfo("Handle: %u", handle);
     }
     
     soloud->setLooping(handle, loop);
@@ -334,7 +334,7 @@ void AudioSystem::Update(Scene& scene){
     }
 
     /*std::this_thread::yield(); 
-    LogInfo("Active voices: {}", globalSoloud.getActiveVoiceCount());
+    LogInfo("Active voices: %d", globalSoloud.getActiveVoiceCount());
     LogInfo("Inside mutex? (can't check directly, but watch for crash here)");*/
     
     globalSoloud.update3dAudio();
@@ -352,7 +352,7 @@ void AudioSystem::Update(Scene& scene){
         m_3dUpdateTimer = 0.0f;
     }*/
 
-    //LogInfo("Active voices: {}", soloud.getActiveVoiceCount());
+    //LogInfo("Active voices: %d", soloud.getActiveVoiceCount());
 }
 
 }

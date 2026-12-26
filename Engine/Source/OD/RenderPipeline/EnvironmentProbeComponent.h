@@ -1,7 +1,7 @@
 #pragma once
 #include "OD/Defines.h"
 #include "OD/Serialization/SerializationBase.h"
-#include "OD/Scene/Scene.h"
+#include "OD/Scene/Layers.h"
 #include "RenderingPath.h"
 #include "PassRenderSettings.h"
 

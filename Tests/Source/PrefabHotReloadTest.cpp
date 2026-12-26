@@ -8,15 +8,12 @@ namespace OD{
 
 TEST(PrefabHotReload, SavingRefreshesCachedAssetAndExistingInstance){
     struct TestResources{
-        std::shared_ptr<spdlog::logger> logger = Log::GetLogger();
         std::filesystem::path path = std::filesystem::temp_directory_path() / "OneDudePrefabHotReload.prefab";
         ~TestResources(){
-            Log::GetLogger() = logger;
             std::error_code error;
             std::filesystem::remove(path, error);
         }
     } resources;
-    if(!Log::GetLogger()) Log::GetLogger() = std::make_shared<spdlog::logger>("PrefabHotReload");
 
     auto path = resources.path.generic_string();
     Scene scene(true);
@@ -51,17 +48,14 @@ TEST(PrefabHotReload, SavingRefreshesCachedAssetAndExistingInstance){
 
 TEST(PrefabHotReload, EditingASeparateHierarchyPreservesNestedPrefabLinks){
     struct TestResources{
-        std::shared_ptr<spdlog::logger> logger = Log::GetLogger();
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "OneDudePrefabEditMode";
         ~TestResources(){
-            Log::GetLogger() = logger;
             std::error_code error;
             std::filesystem::remove(folder / "Nested.prefab", error);
             std::filesystem::remove(folder / "Outer.prefab", error);
             std::filesystem::remove(folder, error);
         }
     } resources;
-    if(!Log::GetLogger()) Log::GetLogger() = std::make_shared<spdlog::logger>("PrefabEditMode");
     std::filesystem::create_directories(resources.folder);
     auto nestedPath = (resources.folder / "Nested.prefab").generic_string();
     auto outerPath = (resources.folder / "Outer.prefab").generic_string();

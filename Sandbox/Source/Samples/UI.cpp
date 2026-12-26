@@ -478,7 +478,7 @@ struct UIContext{
         bool clicked = index == pressedElement; //hovered && Input::IsMouseButtonDown(MouseButton::Left);
 
         if(clicked){
-            LogInfo("Clicked on: {}", index);
+            LogInfo("Clicked on: %d", index);
         }
             
         Renderer2D::DrawPanel(

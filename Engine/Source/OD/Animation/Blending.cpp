@@ -1,6 +1,7 @@
 #include "OD/pch.h"
 #include "OD/Core/Instrumentor.h"
 #include "Blending.h"
+#include "Clip.h"
 
 namespace OD{
 

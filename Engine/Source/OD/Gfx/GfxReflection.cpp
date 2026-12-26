@@ -414,7 +414,7 @@ bool CompileGLSL(const std::string& source, EShLanguage stage, std::vector<uint3
 
     if(!shader.parse(resources, 450, false, messages)){
         std::string error = "GLSL compilation failed:\n" + std::string(shader.getInfoLog()) + "\n" + shader.getInfoDebugLog();
-        LogInfo("Error: {}", error);
+        LogInfo("Error: %s", error.c_str());
         return false;
         throw std::runtime_error(error);
     }
@@ -424,7 +424,7 @@ bool CompileGLSL(const std::string& source, EShLanguage stage, std::vector<uint3
 
     if(!program.link(messages)){
         std::string error = "GLSL linking failed:\n" + std::string(program.getInfoLog()) + "\n" + program.getInfoDebugLog();
-        LogInfo("Error: {}", error);
+        LogInfo("Error: %s", error.c_str());
         return false;
         throw std::runtime_error(error);
     }

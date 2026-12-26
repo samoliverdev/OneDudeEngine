@@ -4,13 +4,11 @@
 #include "OD/Graphics/Culling.h"
 #include "OD/Graphics/Model.h"
 #include "OD/Serialization/SerializationBase.h"
-#include "OD/Scene/ECS.h"
+#include "OD/Scene/SceneFwd.h"
 #include "OD/Core/Color.h"
 
 namespace OD{
 
-class Model;
-class Scene;
 class UniformBuffer;
 
 class StandRenderPipeline;

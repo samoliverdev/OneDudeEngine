@@ -1,13 +1,13 @@
 #pragma once
 #include "OD/Defines.h"
-#include "OD/Core/Math.h"
+#include "OD/Core/MathFwd.h"
 #include "Gfx.h"
 
 namespace OD{
 namespace Gfx{   
 
 struct OD_API ShaderVariable {
-    enum class OD_API_IMPORT Type{
+    enum class Type{
         None = 0, Int, Float, Vector2, Vector3, Vector4, Matrix4, FloatList, Vector4List, Matrix4List, Buffer
     };
 

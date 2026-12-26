@@ -1,5 +1,5 @@
 #pragma once
-#include "OD/Scene/Scene.h"
+#include "OD/Scene/System.h"
 #include "OD/Core/ResourceManager.h"
 
 struct OD_API MeshBorders{

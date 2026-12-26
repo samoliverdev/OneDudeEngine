@@ -1,10 +1,11 @@
 #pragma once
 #include "OD/Defines.h"
-#include "OD/Core/Math.h"
+#include "OD/Core/MathFwd.h"
 #include "OD/Core/Resource.h"
 #include "OD/Core/ResourceManager.h"
 #include "OD/Graphics/Culling.h"
-#include "OD/Scene/Scene.h"
+#include "OD/Scene/System.h"
+#include "OD/Scene/Layers.h"
 #include "OD/Serialization/SerializationBase.h"
 #include <DetourNavMesh.h>
 #include <Recast.h>

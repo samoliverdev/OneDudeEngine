@@ -208,7 +208,7 @@ bool ArchiveDumpField(Serializer& archive, const char* name, T& value){
         archive.Field(name, value);
         return true;
     } catch(const std::exception& e){
-        LogWarning("Serialization error '{}': {}", name ? name : "(positional)", e.what());
+        LogWarning("Serialization error '%s': %s", name ? name : "(positional)", e.what());
         return false;
     }
 }

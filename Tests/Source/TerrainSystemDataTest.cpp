@@ -242,19 +242,6 @@ TEST(TerrainSystemDataTest, SupportsResident8kHeightmapAcross32Km){
 }
 
 TEST(TerrainSystemDataTest, SaveAsThenAssetSaveAndSharedEditingPersistOnSceneReload){
-    // Scene::Load logs its result; this fixture also runs without engine startup.
-    struct RestoreLogger{
-        std::shared_ptr<spdlog::logger> previous = Log::GetLogger();
-
-        ~RestoreLogger(){
-            Log::GetLogger() = previous;
-        }
-    } restoreLogger;
-
-    if(!Log::GetLogger()){
-        Log::GetLogger() = std::make_shared<spdlog::logger>("TerrainSaveTest");
-    }
-
     auto dir = std::filesystem::temp_directory_path() / "OneDudeTerrainSceneSaveTest";
     std::filesystem::create_directories(dir);
     auto sceneFile = (dir / "Prototype2.scene").generic_string();

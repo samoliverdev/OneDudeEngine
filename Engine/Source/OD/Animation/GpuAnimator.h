@@ -1,10 +1,10 @@
 #pragma once
 
 #include "OD/Defines.h"
-#include "OD/Animation/Clip.h"
-#include "OD/Core/Math.h"
-#include "OD/Scene/Scene.h"
-#include "OD/RenderPipeline/ModelRendererComponent.h"
+#include "OD/Animation/ClipFwd.h"
+#include "OD/Core/MathFwd.h"
+#include "OD/Scene/System.h"
+#include "OD/Serialization/SerializationBase.h"
 
 namespace OD{
 

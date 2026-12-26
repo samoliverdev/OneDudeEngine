@@ -120,7 +120,7 @@ struct MultithreadRendererContext{
 
             //RunRender(*renderFrame);
             {
-                //SimpleTimer s([](float t){ LogInfo("GpuTime: {}", t); });
+                //SimpleTimer s([](float t){ LogInfo("GpuTime: %g", t); });
                 runRender(*renderFrame);
             }
 

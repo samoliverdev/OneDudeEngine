@@ -1,7 +1,7 @@
 #pragma once
 #include "OD/Defines.h"
 #include "OD/Base.h"
-#include "OD/Core/Math.h"
+#include "OD/Core/MathFwd.h"
 #include "OD/Core/AlignedAllocator.h"
 #include "OD/Core/Resource.h"
 #include "RenderPipelineUtils.h"

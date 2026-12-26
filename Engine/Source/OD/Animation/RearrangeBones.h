@@ -1,7 +1,7 @@
 #pragma once
 #include "OD/Defines.h"
 #include <map>
-#include "Clip.h"
+#include "ClipFwd.h"
 
 namespace OD{
 

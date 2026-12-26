@@ -876,7 +876,7 @@ bool AssimpLoadModel_Internal(
         double fbxUnitScale = 1.0;
         if (scene->mMetaData->Get("UnitScaleFactor", fbxUnitScale)) {
             scale *= static_cast<float>(fbxUnitScale);
-            LogInfo("Applying automatic FBX scale: {:.4f}", scale);
+            LogInfo("Applying automatic FBX scale: %.4f", scale);
         }
     }
 
@@ -928,7 +928,7 @@ bool AssimpLoadModel_Internal(
     for(unsigned int i = 0; i < scene->mNumMaterials; ++i){
         aiString name;
         scene->mMaterials[i]->Get(AI_MATKEY_NAME, name);
-        //LogInfo(("Material[" + std::to_string(i) + "]: " + std::string(name.C_Str())).c_str());
+        //LogInfo("Material[%u]: %s", i, name.C_Str());
 
         if(usedMaterialIndices.count(i) > 0){
             loadData.model->materials.push_back(LoadMaterial(loadData, scene->mMaterials[i], loadSettings));
@@ -997,7 +997,7 @@ bool AssimpLoadModel(Model& out, std::string const &path, ModelLoadSettings load
     );
 
     if(!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode){
-        LogError("ERROR::ASSIMP:: {}", importer.GetErrorString());
+        LogError("ERROR::ASSIMP:: %s", importer.GetErrorString());
         return false;
     }
 
@@ -1026,7 +1026,7 @@ bool OD_API AssimpLoadModel(
     );
 
     if(!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode){
-        LogError("ERROR::ASSIMP:: {}", importer.GetErrorString());
+        LogError("ERROR::ASSIMP:: %s", importer.GetErrorString());
         return false;
     }
 
@@ -1048,7 +1048,7 @@ bool OD_API AssimpLoadModel(
     );
 
     if(!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode){
-        LogError("ERROR::ASSIMP:: {}", importer.GetErrorString());
+        LogError("ERROR::ASSIMP:: %s", importer.GetErrorString());
         return false;
     }
 
@@ -1057,7 +1057,7 @@ bool OD_API AssimpLoadModel(
         double fbxUnitScale = 1.0;
         if (scene->mMetaData->Get("UnitScaleFactor", fbxUnitScale)) {
             scale *= static_cast<float>(fbxUnitScale);
-            LogInfo("Applying automatic FBX scale: {:.4f}", scale);
+            LogInfo("Applying automatic FBX scale: %.4f", scale);
         }
     }
 
@@ -1090,7 +1090,7 @@ bool OD_API AssimpLoadModel(
     for(unsigned int i = 0; i < scene->mNumMaterials; ++i){
         aiString name;
         scene->mMaterials[i]->Get(AI_MATKEY_NAME, name);
-        LogInfo(("Material[" + std::to_string(i) + "]: " + std::string(name.C_Str())).c_str());
+        LogInfo("Material[%u]: %s", i, name.C_Str());
 
         if(usedMaterialIndices.count(i) > 0){
             Ref<Material> m = LoadMaterial(loadData, scene->mMaterials[i], loadSettings);

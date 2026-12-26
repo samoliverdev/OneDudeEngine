@@ -97,7 +97,7 @@ bool Shader::LoadFromFile(const std::string& path){
         return (dotPos != std::string::npos) ? path.substr(dotPos + 1) : "";
     };
 
-    //LogInfo("Load Shader: {}", path);
+    //LogInfo("Load Shader: %s", path.c_str());
 
     std::string fileType = getExtension(path);
     if(fileType == "shaderbin"){
@@ -122,7 +122,7 @@ bool Shader::LoadFromFile(const std::string& path){
         }
 
         if(isComplete == false){
-            LogError("Error To Compile Shader: {}", path);
+            LogError("Error To Compile Shader: %s", path.c_str());
             Destroy();
             return false;
         } 
@@ -146,7 +146,7 @@ bool Shader::LoadFromFile(const std::string& path){
         }
 
         if(isComplete == false){
-            LogError("Error To Compile Shader: {}", path);
+            LogError("Error To Compile Shader: %s", path.c_str());
             Destroy();
             return false;
         } 
@@ -195,7 +195,7 @@ bool Shader::LoadFromPackage(const std::string& path, Package& package){
         if(r == false) break;
     }
     if(isComplete == false){
-        LogError("Error To Compile Shader: {}", path);
+        LogError("Error To Compile Shader: %s", path.c_str());
         Destroy();
         return false;
     } 
@@ -242,7 +242,7 @@ bool Shader::Create(std::string inPath){
     }
 
     if(isComplete == false){
-        LogError("Error To Compile Shader: {}", path);
+        LogError("Error To Compile Shader: %s", path.c_str());
         Destroy();
         return false;
     } 

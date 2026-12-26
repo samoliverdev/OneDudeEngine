@@ -41,7 +41,7 @@ void CheckVRAM_AMD()
         GLint usedIncrease = std::max(0, previousFreeKB - freeKB);
         if (usedIncrease > 4000 * 1024) // 1000 MB
         {
-            //LogFatal("VRAM increased by >1000MB! {} MB", usedIncrease / 1024);
+            //LogFatal("VRAM increased by >1000MB! %zu MB", usedIncrease / 1024);
             //Assert(false);
         }
     }
@@ -66,7 +66,7 @@ int glCheckError_(const char *file, int line/*, std::function<void()> callback*/
         }
 
         //std::cout << error << " | " << file << " (" << line << ")" << std::endl;
-        LogFatal("OpenGL:ERROR: {}({}) | {} ({})\n", error.c_str(), errorCode, file, line);
+        LogFatal("OpenGL:ERROR: %s(%u) | %s (%d)\n", error.c_str(), errorCode, file, line);
         //Assert(false);
         //if(callback != nullptr) callback();
 

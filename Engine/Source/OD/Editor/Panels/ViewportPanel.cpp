@@ -157,7 +157,7 @@ void ViewportPanel::OnGui(){
         if(insideViewport){
             uint32_t encodedId = static_cast<uint32_t>(renderPipeline->ReadEntityId(mouseX, mouseY));
             uint32_t entityId = encodedId - 1u;
-            LogInfo("ReadPixel(1): {}", (unsigned int)entityId);
+            LogInfo("ReadPixel(1): %u", (unsigned int)entityId);
 
             if(encodedId != 0){
                 bool holdMultSelection = Input::IsKey(KeyCode::LShift);
@@ -214,7 +214,7 @@ void ViewportPanel::OnGui(){
 
         if(payload != nullptr){
             std::filesystem::path* path = (std::filesystem::path*)payload->Data;
-            LogInfo("{}", path->generic_string());
+            LogInfo("%s", path->generic_string().c_str());
         }
 
         const ImGuiPayload* payload2 = ImGui::AcceptDragDropPayload("FILE_MOVE_PAYLOAD");
@@ -237,7 +237,7 @@ void ViewportPanel::OnGui(){
                 if(editor->IsEditingPrefab()) scene->SetParent(editor->prefabEditRoot, mEntity);
             }
 
-            LogInfo("Reciving File: {}", path->string());
+            LogInfo("Reciving File: %s", path->string().c_str());
         }
         
         ImGui::EndDragDropTarget();

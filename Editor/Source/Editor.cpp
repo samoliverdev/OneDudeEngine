@@ -375,7 +375,7 @@ class Editor: public OD::Module{
         std::string modulePath = ProjectManager::GetActiveProject()->scriptModulePath; //Application::GetProjectSettings().scriptModulePath;
         currentModule = nullptr;
         currentDll = nullptr;
-        LogInfo("DLL Path: {}", modulePath);
+        LogInfo("DLL Path: %s", modulePath.c_str());
 
         if(FileExists(modulePath + ".dll") == false){
             LogError("Load Dynamic Module");
@@ -386,7 +386,7 @@ class Editor: public OD::Module{
         std::filesystem::copy_file(modulePath + ".dll", modulePathCopy, std::filesystem::copy_options::overwrite_existing);
 
         typedef Module* (*CreateInstanceFunc)();
-        currentDll = OD::Platform::LoadDynamicLibrary(modulePathCopy.c_str()); LogInfo("Loading DLL: {}", modulePathCopy);
+        currentDll = OD::Platform::LoadDynamicLibrary(modulePathCopy.c_str()); LogInfo("Loading DLL: %s", modulePathCopy.c_str());
 
         /*auto dllModule = new FuncModule();
         dllModule->onInit = (OD::_OnInit)OD::Platform::LoadDynamicFunction(currentDll, "GameOnInit");
@@ -441,7 +441,7 @@ class Editor: public OD::Module{
             std::filesystem::copy_file(pdb, pdb + "_Copy", std::filesystem::copy_options::overwrite_existing);*/
 
         typedef Module* (*CreateInstanceFunc)();
-        currentDll = Platform::LoadDynamicLibrary(modulePathCopy.c_str()); LogInfo("Loading DLL: {}", modulePathCopy);
+        currentDll = Platform::LoadDynamicLibrary(modulePathCopy.c_str()); LogInfo("Loading DLL: %s", modulePathCopy.c_str());
 
         /*auto c = new OD::FuncModule();
         c->onInit = (OD::_OnInit)OD::Platform::LoadDynamicFunction(currentDll, "GameOnInit");
@@ -506,7 +506,7 @@ class Editor: public OD::Module{
     void OnInit() override {
         //LogWarning("Cur Path: %s", std::filesystem::current_path().string().c_str());
         //LogWarning("Cur Path2: %s", Application::GetArgs()[0].c_str());
-        LogInfo("Editor Init %s", "\033[0;32m", "\033[0m");
+        LogInfo("%sEditor Init %s", "\033[0;32m", "\033[0m");
         
         LoadProjectDLL();
         AddDefaultScene();
@@ -583,7 +583,7 @@ class Editor: public OD::Module{
             char buffer[512];
             if(fgets(buffer, sizeof(buffer), pipe) != NULL){
                 strcat_s(con, buffer);
-                LogWarning("{}", buffer);
+                LogWarning("%s", buffer);
             }
             ImGui::InputTextMultiline("Info", con, sizeof(con), {600, 250});
 

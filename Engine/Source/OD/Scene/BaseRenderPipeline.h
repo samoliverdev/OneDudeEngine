@@ -1,9 +1,9 @@
 #pragma once
-#include "Scene.h"
+#include "System.h"
+#include "OD/Core/Ref.h"
 
 namespace OD{
 
-struct Camera;
 class Framebuffer;
 class Transform;
 

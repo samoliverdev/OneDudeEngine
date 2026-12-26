@@ -26,7 +26,7 @@ void PhysFS::Init(){
     if(code == PHYSFS_ERR_OK){
         LogWarning("PhysFS unavailable: initialization failed and the library did not retain an error code");
     }else{
-        LogWarning("PhysFS unavailable: initialization failed (code {}): {}", static_cast<int>(code), PHYSFS_getErrorByCode(code));
+        LogWarning("PhysFS unavailable: initialization failed (code %d): %s", static_cast<int>(code), PHYSFS_getErrorByCode(code));
     }
 }
 
@@ -35,7 +35,7 @@ bool PhysFS::Mount(const char* path, bool highPriority){
     if(PHYSFS_mount(path, "/", highPriority ? 0 : 1)) return true;
 
     const char* err = PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode());
-    LogWarning("PhysFS mount error: {}", err);
+    LogWarning("PhysFS mount error: %s", err);
     return false;
 }
 
@@ -184,7 +184,7 @@ std::vector<std::string> PhysFSPackage::ListFilesRecursive(const char* directory
     }
 
     PHYSFS_freeList(rc);
-    //LogInfo("Count: {}", result.size());
+    //LogInfo("Count: %zu", result.size());
     return result;
 }
 

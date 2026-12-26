@@ -1,5 +1,5 @@
 #pragma once
-#include "OD/Core/Math.h"
+#include "OD/Core/MathFwd.h"
 #include <memory>
 
 namespace OD{

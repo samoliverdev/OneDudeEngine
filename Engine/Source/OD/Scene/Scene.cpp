@@ -1070,7 +1070,7 @@ void Scene::Update(){
         }
 
         /*LogInfo(
-            "dt={} accumulator={} steps={}",
+            "dt=%g accumulator=%g steps=%d",
             _delta,
             fixedUpdateAccumulator,
             physicsSteps
@@ -1183,14 +1183,14 @@ bool Scene::Save(const char* path, Entity root){
             const auto& info = registry.get<InfoComponent>(entity);
             if(entity != root && info.Type() == EntityType::PrefabRoot &&
                SamePrefabFile(info.PrefabPath(), savedPath) && IsChildOf(root, entity)){
-                LogError("Cannot save a prefab containing an instance of itself: {}", savedPath);
+                LogError("Cannot save a prefab containing an instance of itself: %s", savedPath.c_str());
                 return false;
             }
         }
     }
 
     std::ofstream os(savedPath);
-    if(!os){LogError("Could not save scene: {}",savedPath);return false;}
+    if(!os){LogError("Could not save scene: %s",savedPath.c_str());return false;}
     {
     //os << std::setprecision(std::numeric_limits<float>::max_digits10);
     ODOutputArchive archive(os, cereal::JSONOutputArchive::Options(9)); //TODO: Add this option for all cereal::JSONOutputArchive usages in all the engine
@@ -1247,7 +1247,7 @@ bool Scene::Save(const char* path, Entity root){
     }
     }
     os.close();
-    if(!os){LogError("Could not finish saving scene: {}",savedPath);return false;}
+    if(!os){LogError("Could not finish saving scene: %s",savedPath.c_str());return false;}
     if(root == EntityNull){
         this->path = savedPath;
     } else {
@@ -1364,13 +1364,13 @@ void Scene::Load(const char* path){
 
     this->path = path;
 
-    LogWarning("LoadingScene: {} Succefu", path);
+    LogWarning("LoadingScene: %s Succefu", path);
 
     TransformComponent::UpdateAllTransformMatrix(*this);
 }
 
 void Scene::_Load(const char* path, entt::entity prefab){
-    LogInfo("LoadingPrefab: {}", path);
+    LogInfo("LoadingPrefab: %s", path);
     //Assert(false);
 
     ResourceStream as(path, ResourceManager::Get().GetPackages());

@@ -1,7 +1,11 @@
 #pragma once
-#include "OD/Scene/Scene.h"
+#include "OD/Scene/System.h"
 #include "OD/Serialization/SerializationBase.h"
 #include "OD/Core/Lua.h"
+#include "OD/Core/Ref.h"
+#include "OD/Core/Math.h"
+#include <map>
+#include <variant>
 #include "OD/Core/Module.h"
 
 namespace OD{

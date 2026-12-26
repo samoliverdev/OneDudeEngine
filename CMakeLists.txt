@@ -345,8 +345,10 @@ endif()
 
 if(OD_ENGINE_SHARED_LIBRARY)
     add_library(Engine SHARED ${ENGINE_SOURCE_FILES})
+    target_compile_definitions(Engine PRIVATE OD_BUILD_DLL)
 else()
     add_library(Engine STATIC ${ENGINE_SOURCE_FILES})
+    target_compile_definitions(Engine PUBLIC OD_STATIC)
 endif()
 #set_target_properties(Engine PROPERTIES UNITY_BUILD ON)#Thi is to compile fast, but has some erro on compile engine
 #set_target_properties(Engine PROPERTIES
@@ -384,7 +386,6 @@ if(NOT EMSCRIPTEN AND NOT ANDROID AND CMAKE_SIZEOF_VOID_P EQUAL 8
     target_compile_definitions(Engine PRIVATE OD_HAS_MOC=1)
 endif()
 
-target_compile_definitions(Engine PUBLIC OD_BUILD_DLL)
 target_compile_definitions(Engine PUBLIC OPENGL_SUPPORT)
 if(OD_SUPPORT_WEBGPU)
     target_compile_definitions(Engine PUBLIC WEBGPU_SUPPORT)
@@ -427,7 +428,6 @@ target_include_directories(Engine PUBLIC
 
     C:/VulkanSDK/1.4.357.0/Include/
 
-    #Engine/ThirdParty/spdlog-1.17.0/include/
     #Engine/ThirdParty/tinygltf/
     #Engine/ThirdParty/SPIRV-Cross/
     #Engine/ThirdParty/EASTL/include/
@@ -472,8 +472,7 @@ set(Vulkan_ROOT "C:/VulkanSDK/1.4.357.0")
 find_package(Vulkan REQUIRED)
 target_link_libraries(Engine PRIVATE Vulkan::Vulkan)
 
-target_link_libraries(Engine PUBLIC spdlog::spdlog $<$<BOOL:${MINGW}>:ws2_32>)
-#target_link_libraries(Engine PUBLIC spdlog::spdlog_header_only)
+target_link_libraries(Engine PRIVATE spdlog::spdlog $<$<BOOL:${MINGW}>:ws2_32>)
 if(WIN32)
     target_link_libraries(Engine PRIVATE comctl32)
 endif()

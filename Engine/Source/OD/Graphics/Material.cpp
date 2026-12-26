@@ -490,7 +490,7 @@ void Material::UpdateCurrentShader(){
         if(shader->passes[pass].shaders.count(key)){
             currentShader[pass] = shader->passes[pass].shaders[key];
         } else {
-            LogError("No Key: {}", key);
+            LogError("No Key: %s", key.c_str());
             Assert(false);
         }
     }
@@ -691,7 +691,7 @@ void Material::OnGui(){
 
             ImGui::AcceptFileMovePayload([&](std::filesystem::path* path){
                 if(path->string().empty() == false && (path->extension() == ".png" || path->extension() == ".jpg")){
-                    //LogInfo("Dragdrop Path: {}", path->generic_string());
+                    //LogInfo("Dragdrop Path: %s", path->generic_string().c_str());
                     //TODO: Maybe check if AssetManager::Get().LoadAsset<Texture2D> is valid
                     keepAlive = map.texture; // Avoid opengl crach on imgui becose text was deleted
                     auto texture = ResourceManager::Get().LoadByPath<Texture2D>(path->generic_string());
@@ -758,7 +758,7 @@ void Material::Save(const std::string& path){
     //return;
     //Assert(false && "Not Implemented");
 
-    LogInfo("Saving: {}", path);
+    LogInfo("Saving: %s", path.c_str());
 
     std::ofstream os(path);
     //cereal::JSONOutputArchive archive{os};

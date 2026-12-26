@@ -2,7 +2,7 @@
 //#include "OD/Defines.h"
 #include "OD/Core/Resource.h"
 #include "OD/Core/ResourceManager.h"
-#include "OD/Core/Math.h"
+#include "OD/Core/MathFwd.h"
 #include "OD/Animation/Skeleton.h"
 #include "OD/Animation/Clip.h"
 //#include "Mesh.h"

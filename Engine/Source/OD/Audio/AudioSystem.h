@@ -1,7 +1,8 @@
 #pragma once
 #include "OD/Defines.h"
+#include "OD/Core/Math.h"
 #include "OD/Serialization/SerializationBase.h"
-#include "OD/Scene/Scene.h"
+#include "OD/Scene/System.h"
 #include "OD/Core/ResourceManager.h"
 #include "AudioClip.h"
 #include "AudioDef.h"

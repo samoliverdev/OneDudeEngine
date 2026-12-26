@@ -1,5 +1,6 @@
 #include "OD/pch.h"
 #include "TerrainPhysics.h"
+#include "OD/Scene/Scene.h"
 #include "TerrainComponents.h"
 #include "OD/Physics/PhysicsSystem.h"
 

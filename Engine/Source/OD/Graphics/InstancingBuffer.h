@@ -1,7 +1,7 @@
 #pragma once
 #include "OD/Core/Resource.h"
 #include "OD/Platform/OpenGL/GL.h"
-#include "OD/Core/Math.h"
+#include "OD/Core/MathFwd.h"
 #include "OD/Gfx/Gfx.h"
 
 namespace OD{

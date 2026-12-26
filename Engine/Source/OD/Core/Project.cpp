@@ -18,8 +18,8 @@ Ref<Project> ProjectManager::NewProject(const char* path, const char* name, cons
 Ref<Project> ProjectManager::LoadProject(const char* path){
     activeProject = CreateRef<Project>();
 
-    LogInfo("Loading Project Path: {}", path);
-    LogWarning("Cur Path: {}", std::filesystem::current_path().string());
+    LogInfo("Loading Project Path: %s", path);
+    LogWarning("Cur Path: %s", std::filesystem::current_path().string().c_str());
 
     #if !defined(__EMSCRIPTEN__)
     
@@ -38,7 +38,7 @@ Ref<Project> ProjectManager::LoadProject(const char* path){
 
     std::filesystem::current_path(_projectPath + "Content");
 
-    LogWarning("Loaded Cur Path: {}", std::filesystem::current_path().string());
+    LogWarning("Loaded Cur Path: %s", std::filesystem::current_path().string().c_str());
 
     #endif
 
@@ -48,14 +48,14 @@ Ref<Project> ProjectManager::LoadProject(const char* path){
 Ref<Project> ProjectManager::LoadProject(const char* path, Ref<Project> proj){
     activeProject = proj;
 
-    LogInfo("Loading Project Path: {}", path);
-    LogWarning("Cur Path: {}", std::filesystem::current_path().string());
+    LogInfo("Loading Project Path: %s", path);
+    LogWarning("Cur Path: %s", std::filesystem::current_path().string().c_str());
 
     #if !defined(__EMSCRIPTEN__)
 
     std::string _projectPath(path);
     std::filesystem::current_path(_projectPath + "Content");
-    LogWarning("Loaded Cur Path: {}", std::filesystem::current_path().string());
+    LogWarning("Loaded Cur Path: %s", std::filesystem::current_path().string().c_str());
 
     #endif
 

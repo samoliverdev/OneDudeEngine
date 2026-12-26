@@ -13,11 +13,11 @@ namespace OD{
 
 class SubShader;
 
-enum class OD_API_IMPORT FramebufferTextureFormat{
+enum class FramebufferTextureFormat{
     None = 0, RGB, RGBA8, RGB11B10F, RGB16F, RGBA16F, RGB32F, RGBA32F, RED_INTEGER, DEPTH24_STENCIL8, DEPTH32F_STENCIL8, DEPTH_COMPONENT16, DEPTH_COMPONENT24, DEPTH_COMPONENT32, DEPTH_COMPONENT32F
 };
 
-enum class OD_API_IMPORT FramebufferAttachmentType{
+enum class FramebufferAttachmentType{
     TEXTURE_2D,
     TEXTURE_2D_MULTISAMPLE,
     TEXTURE_2D_ARRAY,
@@ -62,7 +62,7 @@ public:
     static Gfx::FrameBufferLayout GetRenderPassLayout(const int index);
 };
 
-enum class OD_API_IMPORT FramebufferType{
+enum class FramebufferType{
     Stand = 0, 
     Deffered,
     Shadowmap,

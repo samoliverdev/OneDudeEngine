@@ -1,6 +1,5 @@
 #pragma once
 #include "OD/Defines.h"
-#include "OD/Scene/Scene.h"
 #include "EditorPanel.h"
 
 namespace OD{

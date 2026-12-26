@@ -1,6 +1,6 @@
 #pragma once
 #include "OD/Defines.h"
-#include "OD/Scene/Scene.h"
+#include "OD/Scene/SceneFwd.h"
 #include "OD/Serialization/SerializationBase.h"
 #include "ToneMappingPostFX.h"
 #include "ColorGradingPostFX.h"

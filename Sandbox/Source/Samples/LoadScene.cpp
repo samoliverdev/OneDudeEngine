@@ -8,7 +8,7 @@
 
 void LoadSceneSample::OnInit(){
     if(!startupError.empty()){
-        LogError("{}", startupError);
+        LogError("%s", startupError.c_str());
         Application::SetExitCode(1);
         Application::Quit();
         return;
@@ -19,8 +19,8 @@ void LoadSceneSample::OnInit(){
 
     Standard::ModuleInit();
 
-    LogInfo("Game Texture2D TypeId: {}", GetType<Texture2D>());
-    //LogInfo("Game Texture2D EnttTypeId: {}", entt::type_id<Texture2D>().index());
+    LogInfo("Game Texture2D TypeId: %llu", static_cast<unsigned long long>(GetType<Texture2D>()));
+    //LogInfo("Game Texture2D EnttTypeId: %u", entt::type_id<Texture2D>().index());
 
     auto& SceneManager = SceneManager::Get();
     OD::Ref<OD::Scene> scene = SceneManager.NewScene();
@@ -29,7 +29,7 @@ void LoadSceneSample::OnInit(){
     try{
         scene->Load(path.c_str());
     } catch(const std::exception& error){
-        LogError("Failed to load scene '{}': {}", path, error.what());
+        LogError("Failed to load scene '%s': %s", path.c_str(), error.what());
         SceneManager.SetActiveScene(nullptr);
         Application::SetExitCode(1);
         Application::Quit();

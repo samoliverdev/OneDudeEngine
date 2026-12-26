@@ -21,8 +21,6 @@ public:
 }
 
 TEST(ResourceManagerCache, ReusesResolvedPackagePath){
-    const auto logger = Log::GetLogger();
-    if(!logger) Log::GetLogger() = std::make_shared<spdlog::logger>("ResourceManagerCache");
     CacheTestPackage package;
     ResourceManager manager;
     manager.Mount(&package);
@@ -32,7 +30,6 @@ TEST(ResourceManagerCache, ReusesResolvedPackagePath){
     EXPECT_EQ(manager.LoadByPath<CacheTestResource>("CacheTest"), explicitPath);
     EXPECT_EQ(manager.LoadByPath<CacheTestResource>("CacheTest"), explicitPath);
     EXPECT_EQ(manager.LoadByPath<CacheTestResource>("CacheTest.shaderbin"), explicitPath);
-    Log::GetLogger() = logger;
 }
 
 class TestResource: public Resource{

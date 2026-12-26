@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <vector>
 #include "OD/Defines.h"
-#include "OD/Core/Math.h"
+#include "OD/Core/MathFwd.h"
 #include "OD/Gfx/Gfx.h"
 
 namespace sol{ class state; }
@@ -119,7 +119,7 @@ struct GPUMemoryStats{
 
 enum class GraphicsMemoryCategory : uint8_t { Texture, Mesh, Framebuffer, Buffer };
   
-enum class OD_API_IMPORT RenderMode{SHADED, WIREFRAME};
+enum class RenderMode{SHADED, WIREFRAME};
 
 struct OD_API alignas(16) PerDrawData {
     //std::vector<int> int_0;

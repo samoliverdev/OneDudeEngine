@@ -17,7 +17,7 @@
 #define Assert(expr) \
     do { \
         if(!(expr)){ \
-            LogFatal("Assertion failed: {}, file {}, line {}", #expr, __FILE__, __LINE__); \
+            LogFatal("Assertion failed: %s, file %s, line %d", #expr, __FILE__, __LINE__); \
             DEBUG_BREAK(); \
         } \
     } while (0)

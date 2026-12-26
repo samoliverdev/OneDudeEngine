@@ -7,7 +7,7 @@
 
 namespace OD{
 
-enum OD_API_IMPORT Layers: uint32_t{
+enum Layers: uint32_t{
     Layer0 = 0,
     Layer1,
     Layer2,

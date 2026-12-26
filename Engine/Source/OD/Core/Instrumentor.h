@@ -87,8 +87,8 @@ private:
 #if OD_PROFILE
     #define OD_PROFILE_SCOPE(name) ::OD::InstrumentationTimer timer##__LINE__(name);
     #define OD_PROFILE_FUNCTION() OD_PROFILE_SCOPE(__FUNCSIG__)
-    #define OD_LOG_PROFILE(name) ::OD::SimpleTimer timer##__LINE__([](float duration){ LogWarning("{}: {:.3f}.ms", name, duration);})
-    #define OD_LOG_PROFILE2(name, str) ::OD::SimpleTimer timer##__LINE__([](float duration){ LogWarning("{}: {:.3f}.ms", str, duration);})
+    #define OD_LOG_PROFILE(name) ::OD::SimpleTimer timer##__LINE__([](float duration){ LogWarning("%s: %.3f.ms", name, duration);})
+    #define OD_LOG_PROFILE2(name, str) ::OD::SimpleTimer timer##__LINE__([](float duration){ LogWarning("%s: %.3f.ms", str, duration);})
 
     #define OD_GPU_PROFILE_SCOPE(name) ::OD::GpuInstrumentationTimer gpuTimer##__LINE__(name);
     #define OD_CAPTURE_PROFILE_SCOPE(name) ::OD::CaptureProfileTimer captureTimer##__LINE__(name);

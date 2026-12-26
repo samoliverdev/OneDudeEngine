@@ -1,6 +1,7 @@
 #include "OD/pch.h"
 #include "DecalRendererComponent.h"
 #include "OD/Core/ImGui.h"
+#include "OD/Scene/Scene.h"
 
 namespace OD{
 

@@ -1,6 +1,7 @@
 #include "OD/pch.h"
 #include "TerrainEditor.h"
 #include "OD/Core/ImGui.h"
+#include "OD/Scene/Scene.h"
 #include <cstdio>
 
 namespace OD{

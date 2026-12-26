@@ -20,7 +20,7 @@ ComputeShader::~ComputeShader(){
 bool ComputeShader::LoadFromFile(const std::string& path){
     std::ifstream file(path);
     if(!file.is_open()){
-        LogError("ComputeShader: Failed to open {}", path);
+        LogError("ComputeShader: Failed to open %s", path.c_str());
         return false;
     }
 

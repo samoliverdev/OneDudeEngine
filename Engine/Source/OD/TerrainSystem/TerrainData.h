@@ -1,5 +1,5 @@
 #pragma once
-#include "OD/Scene/Scene.h"
+#include "OD/Scene/SceneFwd.h"
 #include "OD/Core/ResourceManager.h"
 #include "OD/Terrain/Heightmap.h"
 #include "TerrainAlgorithms.h"

@@ -1,7 +1,7 @@
 #pragma once
 #include "OD/Defines.h"
 #include "Pose.h"
-#include "Clip.h"
+#include "ClipFwd.h"
 #include "Skeleton.h"
 
 namespace OD{

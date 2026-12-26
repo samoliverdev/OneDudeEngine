@@ -1,5 +1,6 @@
 #pragma once
-#include "OD/Scene/Scene.h"
+#include "OD/Scene/System.h"
+#include "OD/Scene/Layers.h"
 #include "OD/Serialization/SerializationBase.h"
 #include "OD/Graphics/Model.h"
 #include "OD/Animation/Pose.h"

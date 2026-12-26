@@ -521,9 +521,9 @@ void Editor::FinishViewportCapture(){
     }
     if(saved){
         message = "Captured viewport: " + viewportCapturePath;
-        LogInfo("{} ({}x{})", message, image.width, image.height);
+        LogInfo("%s (%dx%d)", message.c_str(), image.width, image.height);
     } else {
-        LogError("{}", message);
+        LogError("%s", message.c_str());
     }
 
     viewportCapturePath.clear();
@@ -685,7 +685,7 @@ void Editor::OpenScene(){
     try{
         OpenScenePath(path);
     } catch(const std::exception& error){
-        LogError("Could not open scene '{}': {}", path, error.what());
+        LogError("Could not open scene '%s': %s", path.c_str(), error.what());
     }
 }
 
@@ -740,7 +740,7 @@ void Editor::EnterPrefabEditMode(std::string path){
         auto stage = CreateRef<Scene>(true);
         Entity root = stage->InstantiatePrefab(path.c_str());
         if(root == EntityNull){
-            LogError("Could not open prefab for editing: {}", path);
+            LogError("Could not open prefab for editing: %s", path.c_str());
             return;
         }
         stage->UnpackPrefab(root);
@@ -774,7 +774,7 @@ void Editor::EnterPrefabEditMode(std::string path){
         editorCam.pitch = angles.x;
         editorCam.yaw = angles.y;
     } catch(const std::exception& error){
-        LogError("Could not edit prefab '{}': {}", path, error.what());
+        LogError("Could not edit prefab '%s': %s", path.c_str(), error.what());
     }
 }
 
@@ -795,7 +795,7 @@ bool Editor::SavePrefabEdits(){
             prefabSaveFailed = false;
         }
     } catch(const std::exception& error){
-        LogError("Could not save prefab '{}': {}", prefabEditPath, error.what());
+        LogError("Could not save prefab '%s': %s", prefabEditPath.c_str(), error.what());
     }
     // Saving marks the hierarchy as a prefab instance. Keep the stage editable.
     stage->UnpackPrefab(prefabEditRoot);
@@ -905,8 +905,8 @@ void Editor::DrawMainMenuBar(){
                 std::string path = Platform::OpenFolder(); 
                 if(path.empty() == false){
                     auto exe = GetAbsExePath();
-                    LogInfo("Project Dir: {}", path);
-                    LogInfo("EditorPath: {}", exe.string());
+                    LogInfo("Project Dir: %s", path.c_str());
+                    LogInfo("EditorPath: %s", exe.string().c_str());
 
                     std::string cmd = exe.string() + " " + path.c_str();
                     //ExecultCmd(cmd.c_str());

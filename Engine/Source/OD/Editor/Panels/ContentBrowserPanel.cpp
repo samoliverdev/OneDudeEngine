@@ -17,7 +17,7 @@ ContentBrowserPanel::ContentBrowserPanel() {
     _assetsDirectory = std::filesystem::current_path();
     _curDirectory = _assetsDirectory;
 
-    LogInfo("ContentBrowserPanel CurDirectory: {}", _curDirectory.string());
+    LogInfo("ContentBrowserPanel CurDirectory: %s", _curDirectory.string().c_str());
 
     UpdateFileCache();
 }
@@ -32,7 +32,7 @@ void ContentBrowserPanel::GoTo(const std::string& path) {
     try {
         targetPath = std::filesystem::canonical(targetPath).lexically_normal();
     } catch (const std::exception& e) {
-        //LogError("GoTo: Failed to canonicalize path %s: {}", path.c_str(), e.what());
+        //LogError("GoTo: Failed to canonicalize path %s: %s", path.c_str(), e.what());
         return;
     }
 
@@ -131,7 +131,7 @@ void ContentBrowserPanel::OnGui() {
     // Background context menu only if no other menu is open
     if (!contextMenuOpen && ImGui::BeginPopupContextWindow("BackgroundContext")) {
         contextMenuOpen = true;
-        LogInfo("Opening background context menu for {}", _curDirectory.string());
+        LogInfo("Opening background context menu for %s", _curDirectory.string().c_str());
         HandleContextMenu(_curDirectory, true, true);
         ImGui::EndPopup();
     }
@@ -147,7 +147,7 @@ void ContentBrowserPanel::OnGui() {
         pendingDeleteIsDirectory = isDirectory;
         ImGui::OpenPopup("Confirm Delete");
         popupActive = true;
-        LogInfo("Opened delete confirmation popup for {}", path.string());
+        LogInfo("Opened delete confirmation popup for %s", path.string().c_str());
     }
 
     if (ImGui::BeginPopupModal("Confirm Delete", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
@@ -163,16 +163,16 @@ void ContentBrowserPanel::OnGui() {
                 // Perform deletion
                 if (pendingDeleteIsDirectory) {
                     std::filesystem::remove_all(pendingDeletePath);
-                    LogInfo("Deleted directory: {}", pendingDeletePath.string());
+                    LogInfo("Deleted directory: %s", pendingDeletePath.string().c_str());
                 } else {
                     std::filesystem::remove(pendingDeletePath);
-                    LogInfo("Deleted file: {}", pendingDeletePath.string());
+                    LogInfo("Deleted file: %s", pendingDeletePath.string().c_str());
                 }
 
                 // Update current directory if needed
                 if (affectsCurrentDir) {
                     _curDirectory = _assetsDirectory;
-                    LogInfo("Reset _curDirectory to {} after deletion", _curDirectory.string());
+                    LogInfo("Reset _curDirectory to %s after deletion", _curDirectory.string().c_str());
                 }
 
                 // Update caches: avoid processing deleted directory
@@ -182,26 +182,26 @@ void ContentBrowserPanel::OnGui() {
                     _fileCache.clear();
                     _filteredFiles.clear();
                     UpdateFileCache(); // Full rebuild
-                    LogInfo("Rebuilt full cache after deleting {}", pendingDeletePath.string());
+                    LogInfo("Rebuilt full cache after deleting %s", pendingDeletePath.string().c_str());
                 } else {
                     UpdateFileCache(pendingDeletePath.parent_path());
                     UpdateFilteredFiles();
-                    LogInfo("Updated cache for parent {}", pendingDeletePath.parent_path().string());
+                    LogInfo("Updated cache for parent %s", pendingDeletePath.parent_path().string().c_str());
                 }
 
                 if (_selectedFile == pendingDeletePath) _selectedFile.clear();
             } catch (const std::exception& e) {
-                LogError("Error deleting {}: {}", pendingDeletePath.string(), e.what());
+                LogError("Error deleting %s: %s", pendingDeletePath.string().c_str(), e.what());
             }
             ImGui::CloseCurrentPopup();
             popupActive = false;
-            LogInfo("Confirmed deletion for {}", pendingDeletePath.string());
+            LogInfo("Confirmed deletion for %s", pendingDeletePath.string().c_str());
         }
         ImGui::SameLine();
         if (ImGui::Button("No")) {
             ImGui::CloseCurrentPopup();
             popupActive = false;
-            LogInfo("Canceled deletion for {}", pendingDeletePath.string());
+            LogInfo("Canceled deletion for %s", pendingDeletePath.string().c_str());
         }
         ImGui::EndPopup();
     }
@@ -224,7 +224,7 @@ std::string ContentBrowserPanel::GenerateUniqueName(const std::filesystem::path&
 bool ContentBrowserPanel::CacheDirectory(const std::filesystem::path& path) {
     // Skip if path doesn't exist
     if (!std::filesystem::exists(path)) {
-        LogWarning("Skipping cache for non-existent path: {}", path.string());
+        LogWarning("Skipping cache for non-existent path: %s", path.string().c_str());
         return false;
     }
 
@@ -238,7 +238,7 @@ bool ContentBrowserPanel::CacheDirectory(const std::filesystem::path& path) {
                 needsUpdate = false;
             }
         } catch (const std::exception& e) {
-            LogError("Failed to get last write time for {}: {}", path.string(), e.what());
+            LogError("Failed to get last write time for %s: %s", path.string().c_str(), e.what());
             needsUpdate = true;
         }
     }
@@ -249,7 +249,7 @@ bool ContentBrowserPanel::CacheDirectory(const std::filesystem::path& path) {
     try {
         cache.lastModified = std::filesystem::last_write_time(path);
     } catch (const std::exception& e) {
-        LogError("Failed to set cache last write time for {}: {}", path.string(), e.what());
+        LogError("Failed to set cache last write time for %s: %s", path.string().c_str(), e.what());
         return false;
     }
 
@@ -280,10 +280,10 @@ bool ContentBrowserPanel::CacheDirectory(const std::filesystem::path& path) {
 
         cache.valid = true;
         _dirCache[path] = std::move(cache);
-        //LogInfo("Cached directory: {}", path.string().c_str());
+        //LogInfo("Cached directory: %s", path.string().c_str());
         return true;
     } catch (const std::exception& e){
-        LogError("Failed to cache directory {}: {}", path.string(), e.what());
+        LogError("Failed to cache directory %s: %s", path.string().c_str(), e.what());
         return false;
     }
 }
@@ -293,8 +293,8 @@ void ContentBrowserPanel::HandleContextMenu(const std::filesystem::path& path, b
     if (frameCount != ImGui::GetFrameCount()) {
         frameCount = ImGui::GetFrameCount();
         LogInfo(
-            "Context menu opened for {} (isDirectory: {}, skipDelete: {}, frame: {})",
-            path.string(), isDirectory, skipDelete, frameCount
+            "Context menu opened for %s (isDirectory: %s, skipDelete: %s, frame: %d)",
+            path.string().c_str(), isDirectory ? "true" : "false", skipDelete ? "true" : "false", frameCount
         );
     }
 
@@ -306,12 +306,12 @@ void ContentBrowserPanel::HandleContextMenu(const std::filesystem::path& path, b
             std::ofstream file(newFilePath);
             if (!file) throw std::runtime_error("Failed to open file for writing");
             file.close();
-            LogInfo("Created file: {}", newFilePath.string());
+            LogInfo("Created file: %s", newFilePath.string().c_str());
             _dirCache.erase(targetDir);
             UpdateFileCache(targetDir);
             UpdateFilteredFiles();
         } catch (const std::exception& e) {
-            LogError("Failed to create file {}: {}", newFilePath.string(), e.what());
+            LogError("Failed to create file %s: %s", newFilePath.string().c_str(), e.what());
         }
     }
     if (ImGui::MenuItem("Create Material")) {
@@ -327,17 +327,17 @@ void ContentBrowserPanel::HandleContextMenu(const std::filesystem::path& path, b
         std::filesystem::path newFolderPath = targetDir / GenerateUniqueName(targetDir, "NewFolder", "");
         try {
             std::filesystem::create_directory(newFolderPath);
-            LogInfo("Created folder: {}", newFolderPath.string());
+            LogInfo("Created folder: %s", newFolderPath.string().c_str());
             _dirCache.erase(targetDir);
             UpdateFileCache(targetDir);
             UpdateFilteredFiles();
         } catch (const std::filesystem::filesystem_error& e) {
-            LogError("Failed to create folder {}: {}", newFolderPath.string(), e.what());
+            LogError("Failed to create folder %s: %s", newFolderPath.string().c_str(), e.what());
         }
     }
     if (!skipDelete && ImGui::MenuItem("Delete")) {
         toDelete.emplace_back(path, isDirectory);
-        LogInfo("Added to delete queue: {}", path.string());
+        LogInfo("Added to delete queue: %s", path.string().c_str());
     }
 }
 
@@ -369,16 +369,16 @@ void ContentBrowserPanel::UpdateFileCache(const std::filesystem::path& path) {
         _fileCache.clear();
         try {
             CollectAllFiles(_assetsDirectory, _fileCache);
-            LogInfo("Full file cache updated with {} files", _fileCache.size());
+            LogInfo("Full file cache updated with %zu files", _fileCache.size());
         } catch (const std::exception& e) {
-            LogError("Failed to update full file cache: {}", e.what());
+            LogError("Failed to update full file cache: %s", e.what());
         }
         return;
     }
 
     // Skip if path doesn't exist
     if (!std::filesystem::exists(path)) {
-        LogWarning("Skipping cache update for non-existent path: {}", path.string());
+        LogWarning("Skipping cache update for non-existent path: %s", path.string().c_str());
         return;
     }
 
@@ -391,16 +391,16 @@ void ContentBrowserPanel::UpdateFileCache(const std::filesystem::path& path) {
         std::vector<FileEntry> newFiles;
         CollectAllFiles(path, newFiles);
         _fileCache.insert(_fileCache.end(), newFiles.begin(), newFiles.end());
-        LogInfo("Incremental file cache updated for {} with {} total files", path.string(), _fileCache.size());
+        LogInfo("Incremental file cache updated for %s with %zu total files", path.string().c_str(), _fileCache.size());
     } catch (const std::exception& e) {
-        LogError("Failed to update file cache for {}: {}", path.string(), e.what());
+        LogError("Failed to update file cache for %s: %s", path.string().c_str(), e.what());
     }
 }
 
 void ContentBrowserPanel::CollectAllFiles(const std::filesystem::path& path, std::vector<FileEntry>& outFiles) {
     // Skip if path doesn't exist
     if (!std::filesystem::exists(path)) {
-        LogWarning("Skipping collect files for non-existent path: {}", path.string());
+        LogWarning("Skipping collect files for non-existent path: %s", path.string().c_str());
         return;
     }
 
@@ -420,7 +420,7 @@ void ContentBrowserPanel::CollectAllFiles(const std::filesystem::path& path, std
             CollectAllFiles(dir.path(), outFiles);
         }
     } catch (const std::exception& e) {
-        LogError("Failed to collect files for {}: {}", path.string(), e.what());
+        LogError("Failed to collect files for %s: %s", path.string().c_str(), e.what());
     }
 }
 
@@ -444,8 +444,8 @@ void ContentBrowserPanel::UpdateFilteredFiles() {
               });
     auto end = std::chrono::high_resolution_clock::now();
     LogInfo(
-        "Filtered {} files for query '{}' and extension '{}' in {} ms",
-        _filteredFiles.size(), searchQuery, extensionFilter,
+        "Filtered %zu files for query '%s' and extension '%s' in %.3f ms",
+        _filteredFiles.size(), searchQuery.c_str(), extensionFilter.c_str(),
         std::chrono::duration<double, std::milli>(end - start).count()
     );
 }
@@ -476,7 +476,7 @@ void ContentBrowserPanel::DrawMatchingFiles(const std::filesystem::path& rootPat
 
         if (!contextMenuOpen && ImGui::BeginPopupContextItem(label.c_str())) {
             contextMenuOpen = true;
-            LogInfo("Opening file context menu for {}", filePath.string().c_str());
+            LogInfo("Opening file context menu for %s", filePath.string().c_str());
             HandleContextMenu(filePath, false);
             ImGui::EndPopup();
         }
@@ -527,7 +527,7 @@ void ContentBrowserPanel::DrawDir(const std::filesystem::path& path, const std::
             //LogInfo("GoTo check: %s, rel=%s, parent=%d", dirPath.c_str(), rel.c_str(), isParent);
             return isParent;
         } catch (const std::exception& e) {
-            //LogError("GoTo error: %s: {}", dirPath.c_str(), e.what());
+            //LogError("GoTo error: %s: %s", dirPath.c_str(), e.what());
             return false;
         }
     };
@@ -560,7 +560,7 @@ void ContentBrowserPanel::DrawDir(const std::filesystem::path& path, const std::
 
         if (!contextMenuOpen && ImGui::BeginPopupContextItem(label.c_str())) {
             contextMenuOpen = true;
-            LogInfo("Opening directory context menu for {}", dirPath.string());
+            LogInfo("Opening directory context menu for %s", dirPath.string().c_str());
             HandleContextMenu(dirPath, true);
             ImGui::EndPopup();
         }
@@ -604,7 +604,7 @@ void ContentBrowserPanel::DrawDir(const std::filesystem::path& path, const std::
 
         if (!contextMenuOpen && ImGui::BeginPopupContextItem(label.c_str())) {
             contextMenuOpen = true;
-            LogInfo("Opening file context menu for {}", filePath.string());
+            LogInfo("Opening file context menu for %s", filePath.string().c_str());
             HandleContextMenu(filePath, false);
             ImGui::EndPopup();
         }

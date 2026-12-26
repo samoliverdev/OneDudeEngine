@@ -1,6 +1,6 @@
 #pragma once
 #include "OD/Core/Resource.h"
-#include "OD/Core/Math.h"
+#include "OD/Core/MathFwd.h"
 #include "OD/Serialization/SerializationBase.h"
 #include "RendererTypes.h"
 #include "OD/Platform/OpenGL/GL.h"
@@ -8,7 +8,7 @@
 
 namespace OD {
 
-enum class OD_API_IMPORT DepthTest{
+enum class DepthTest{
     DISABLE         = 0,
     LESS            = 1,
     LESS_EQUAL      = 2,
@@ -20,14 +20,14 @@ enum class OD_API_IMPORT DepthTest{
     ALWAYS          = 8
 };
 
-enum class OD_API_IMPORT CullFace{
+enum class CullFace{
     NONE            = 0,
     BACK            = 1,
     FRONT           = 2,
     FRONT_AND_BACK  = 3
 };
 
-enum class OD_API_IMPORT BlendMode{
+enum class BlendMode{
     ZERO,
     ONE,
     SRC_COLOR,
@@ -44,7 +44,7 @@ enum class OD_API_IMPORT BlendMode{
     ONE_MINUS_CONSTANT_ALPHA	
 };
 
-enum class OD_API_IMPORT BlendOp{
+enum class BlendOp{
     FUNC_ADD,
     FUNC_SUBTRACT,
     FUNC_REVERSE_SUBTRACT,

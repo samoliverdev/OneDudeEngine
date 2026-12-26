@@ -57,7 +57,7 @@ void CharacterMovement::OnFixedUpdate(Scene& scene, Entity entity, TransformComp
     CastGroundRay(rb.Position() + Vector3Up * 0.1f, Vector3Down * 0.25f);
 
     bool onSlop = math::dot(groundNormal, Vector3Up) < 0.9f;
-    //LogInfo("onSlop: {} Normal: ({}, {}, {}), Dot: {}", onSlop, groundNormal.x, groundNormal.y, groundNormal.z, math::dot(groundNormal, Vector3Up));
+    //LogInfo("onSlop: %s Normal: (%g, %g, %g), Dot: %g", onSlop ? "true" : "false", groundNormal.x, groundNormal.y, groundNormal.z, math::dot(groundNormal, Vector3Up));
 
     if(groundRaysCount > 0) CastGroundRay((rb.Position() + trans.Forward() * 0.5f) + Vector3Up, Vector3Down * 2.0f);
 
