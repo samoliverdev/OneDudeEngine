@@ -26,17 +26,31 @@ layout(location = 2) in vec3 normal;
 layout(location = 4) in vec3 tangents;
 
 
-//#ifdef OpenGL_API
-layout(location = 10) in mat4 modelInstancing;
-/*#else   
-layout(location = 5) in vec4 a_ModelMatrix_0;
-layout(location = 6) in vec4 a_ModelMatrix_1;
-layout(location = 7) in vec4 a_ModelMatrix_2;
-layout(location = 8) in vec4 a_ModelMatrix_3;
-#endif*/
-
+// Three affine rows, RGBA16F and two R32F values, 64 bytes per particle.
+layout(location = 10) in mat3x4 modelInstancing;
+#if defined(GFX_API) && __VERSION__ >= 420
+// The experimental GLSL 450/460 pipeline binds four float4 attributes.
+layout(location = 13) in vec4 packedParticle;
 vec4 GetColor(){
-    return modelInstancing[3];
+    return vec4(unpackHalf2x16(floatBitsToUint(packedParticle.x)),
+                unpackHalf2x16(floatBitsToUint(packedParticle.y)));
+}
+float GetParticleFrame(){ return packedParticle.z; }
+float GetParticleCustomData(){ return packedParticle.w; }
+#else
+layout(location = 13) in vec4 particleColor;
+layout(location = 14) in vec2 particleData;
+
+vec4 GetColor(){ return particleColor; }
+float GetParticleFrame(){ return particleData.x; }
+float GetParticleCustomData(){ return particleData.y; }
+#endif
+
+// Row-major sheet, starting at the top left. Frame numbers can span multiple cycles.
+vec2 ParticleFrameUV(vec2 uv, vec2 grid, float frame){
+    float tile = mod(floor(frame), grid.x * grid.y);
+    vec2 cell = vec2(mod(tile, grid.x), grid.y - 1.0 - floor(tile / grid.x));
+    return (uv + cell) / grid;
 }
 
 mat4 GetModelMatrix(){

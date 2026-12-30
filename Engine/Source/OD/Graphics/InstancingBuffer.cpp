@@ -75,7 +75,15 @@ bool InstancingBuffer::IsValid(){
     glCheckError();*/ 
 //}
 
+void InstancingBuffer::SetParticleData(const ParticleInstanceData* data, unsigned int incount){
+    // The existing 64-byte upload path only copies bytes, never dereferences a matrix.
+    static_assert(sizeof(Matrix4) == sizeof(ParticleInstanceData));
+    SetData(reinterpret_cast<const Matrix4*>(data), incount);
+    isParticle = true;
+}
+
 void InstancingBuffer::SetData(const Matrix4* data, unsigned int incount){
+    isParticle = false;
     if(incount == 0){
         count = 0;
         return;
@@ -101,6 +109,7 @@ void InstancingBuffer::SetData(const Matrix4* data, unsigned int incount){
 }
 
 void InstancingBuffer::SetData(const Matrix4x3* data, unsigned int incount){
+    isParticle = false;
     if(incount == 0){
         count = 0;
         return;

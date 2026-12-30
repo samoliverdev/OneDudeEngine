@@ -2083,7 +2083,14 @@ void OpenGLGraphicsDevice::DrawMeshInstancing(Mesh& mesh, Material& mat, Instanc
         glEnableVertexAttribArray(12);
         glVertexAttribPointer(12, 4, GL_FLOAT, GL_FALSE, sizeof(Matrix4), (void*)(2 * vec4Size));
         glEnableVertexAttribArray(13);
-        glVertexAttribPointer(13, 4, GL_FLOAT, GL_FALSE, sizeof(Matrix4), (void*)(3 * vec4Size));
+        if(buffer.isParticle){
+            glVertexAttribPointer(13, 4, GL_HALF_FLOAT, GL_FALSE, sizeof(ParticleInstanceData), (void*)offsetof(ParticleInstanceData, color));
+            glEnableVertexAttribArray(14);
+            glVertexAttribPointer(14, 2, GL_FLOAT, GL_FALSE, sizeof(ParticleInstanceData), (void*)offsetof(ParticleInstanceData, frame));
+            glVertexAttribDivisor(14, 1);
+        }else{
+            glVertexAttribPointer(13, 4, GL_FLOAT, GL_FALSE, sizeof(Matrix4), (void*)(3 * vec4Size));
+        }
         glCheckError();
 
         glVertexAttribDivisor(10, 1);
@@ -2106,6 +2113,10 @@ void OpenGLGraphicsDevice::DrawMeshInstancing(Mesh& mesh, Material& mat, Instanc
         glCheckError();
     }
 
+    if(buffer.isParticle){
+        glDisableVertexAttribArray(14);
+        glVertexAttribDivisor(14, 0);
+    }
     #ifdef USE_VAO
     glBindVertexArray(0);
     glCheckError();

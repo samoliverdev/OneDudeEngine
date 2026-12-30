@@ -9,6 +9,7 @@
 #include <OD/Core/ImGui.h>
 #include <OD/Serialization/ImGuiArchive.h>
 #include <glm/gtc/constants.hpp>
+#include <glm/gtc/packing.hpp>
 #include <glm/gtc/random.hpp> // glm::linearRand, glm::sphericalRand
 #include <algorithm>
 #include <cmath>
@@ -345,6 +346,12 @@ void ParticleEmiter::OnGui(){
     limitVelocityOverLifetimeModule.OnGui();
     collisionPhysicModule.OnGui();
     
+    if(ImGui::CollapsingHeader("Texture Sheet Animation")){
+        ImGui::DragInt("Frames", &flipbookFrames, 1, 1, 65536, "%d", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat("Cycles over lifetime", &flipbookCycles, 0.01f, 0, 100, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::Checkbox("Random start frame", &randomStartFrame);
+        ImGui::DragFloat("Custom data", &customData, 0.01f);
+    }
     rendererModule.OnGui();
 
     /*ImGui::Separator();
@@ -461,6 +468,8 @@ void ParticleEmiter::SpawnNewParticle(std::mt19937* random){
     for(auto* i: initParticleModules) i->OnInitParticle(p, random);
     p.startSize = p.size;
     p.startLife = p.life;
+    if(randomStartFrame && flipbookFrames > 1)
+        p.frameOffset = std::floor(SampleParticleRange(random, 0.0f, float(flipbookFrames)));
     if(simulationSpace == SimulationSpace::WorldSpace){
         //p.pos += currentGlobalTrans.Position();
         p.pos = currentGlobalTrans.TransformPoint(p.pos); 
@@ -627,7 +636,7 @@ glm::mat4 MakeBillboardViewPlusVelocity(
     return model;
 }
 
-void SortDrawDataByParticleDistance(std::vector<Matrix4>& drawData,const std::vector<ParticleData>& particles){
+void SortDrawDataByParticleDistance(std::vector<ParticleInstanceData>& drawData,const std::vector<ParticleData>& particles){
     size_t N = drawData.size();
     if(N != particles.size()) return; // sanity check
 
@@ -641,7 +650,7 @@ void SortDrawDataByParticleDistance(std::vector<Matrix4>& drawData,const std::ve
     });
 
     // rearrange drawData according to sorted indices
-    std::vector<Matrix4> tmp = drawData;
+    std::vector<ParticleInstanceData> tmp = drawData;
     for(size_t i = 0; i < N; i++) {
         drawData[i] = tmp[indices[i]];
     }
@@ -680,20 +689,28 @@ void ParticleEmiter::SubmitDrawData(InstancingBuffer& buffer, const Matrix4& roo
             targetModelMatrix = model * glm::scale(glm::mat4(1.0f), scale);
         }
         
-        if(simulationSpace == SimulationSpace::Local){
-            auto m = root * targetModelMatrix;
-            drawData[i] = Matrix4(math::row(m, 0), math::row(m, 1), math::row(m, 2), ToLinear((Vector4)particles[_i].color));
-        } else {
-            auto m = targetModelMatrix;
-            drawData[i] = Matrix4(math::row(m, 0), math::row(m, 1), math::row(m, 2), ToLinear((Vector4)particles[_i].color));
+        auto& particle = particles[_i];
+        const auto m = simulationSpace == SimulationSpace::Local ? root * targetModelMatrix : targetModelMatrix;
+        const Vector4 color = ToLinear((Vector4)particle.color);
+        float frame = 0;
+        if(flipbookFrames > 1 && particle.startLife > 0){
+            const float age = std::clamp(1.0f - particle.life / particle.startLife, 0.0f, 1.0f);
+            frame = particle.frameOffset + age * flipbookCycles * flipbookFrames;
         }
-
+        auto& instance = drawData[i];
+        instance.row0 = math::row(m, 0);
+        instance.row1 = math::row(m, 1);
+        instance.row2 = math::row(m, 2);
+        for(int c = 0; c < 4; ++c)
+            instance.color[c] = glm::packHalf1x16(std::clamp(color[c], -65504.0f, 65504.0f));
+        instance.frame = frame;
+        instance.customData = customData;
         i += 1;
     }
 
     SortDrawDataByParticleDistance(drawData, particles);
 
-    buffer.SetData(drawData.data(), particlesCount);
+    buffer.SetParticleData(drawData.data(), particlesCount);
 
     glm::mat4 m(1.0f);
     m[3] = glm::vec4(10.0f, 20.0f, 30.0f, 1.0f);

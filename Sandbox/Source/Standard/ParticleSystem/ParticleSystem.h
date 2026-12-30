@@ -284,6 +284,7 @@ struct ParticleData{
     Vector3 startSize = Vector3One;
     Vector3 size = Vector3One;
     Color color = Color(1, 1, 1, 1);
+    float frameOffset = 0;
     float startLife = 0;
     float life = 0;
     float cameradistance;
@@ -354,6 +355,10 @@ public:
         ArchiveDumpNVP(ar, collisionPhysicModule);
 
         ArchiveDumpNVP(ar, rendererModule);
+        ArchiveDumpNVP(ar, flipbookFrames);
+        ArchiveDumpNVP(ar, flipbookCycles);
+        ArchiveDumpNVP(ar, randomStartFrame);
+        ArchiveDumpNVP(ar, customData);
     }
     
     ParticleEmiter() = default;
@@ -381,6 +386,10 @@ public:
         COPY_OR_MOVE(collisionPhysicModule);
 
         COPY_OR_MOVE(rendererModule);
+        COPY_OR_MOVE(flipbookFrames);
+        COPY_OR_MOVE(flipbookCycles);
+        COPY_OR_MOVE(randomStartFrame);
+        COPY_OR_MOVE(customData);
     });
 
 private:    
@@ -399,7 +408,11 @@ private:
     Transform currentGlobalTrans;
 
     std::vector<ParticleData> particles;
-    std::vector<Matrix4> drawData;
+    int flipbookFrames = 1;
+    float flipbookCycles = 1.0f;
+    bool randomStartFrame = false;
+    float customData = 0.0f;
+    std::vector<ParticleInstanceData> drawData;
     std::vector<int> freeParticles;
     int currentParticleIndex = 0;
     int particlesCount = 0;
@@ -439,6 +452,7 @@ public:
 
     void OnGui();
     bool IsPlaying();
+    float PlaybackTime() const { return currentTime; }
     void Play();
     void Stop();
 
