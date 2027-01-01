@@ -30,6 +30,7 @@
 #include "OD/RenderPipeline/UIComponents.h"
 #include "OD/RenderPipeline/Text3DRendererComponent.h"
 #include "OD/RenderPipeline/StaticRendererClusterComponent.h"
+#include "BatchRendererGroup.h"
 #include "OD/RenderPipeline/DecalRendererComponent.h"
 #include "OD/RenderPipeline/EnvironmentProbeComponent.h"
 #include "EnvironmentComponent.h"
@@ -808,14 +809,14 @@ void CameraRenderer::RenderPassNew(CameraRenderPass& inpass, RenderContext* rend
         opaqueDrawSettings.enableIntancing = true;
         opaqueDrawSettings.renderQueueRange = RenderQueueRange::Opaue;
         opaqueDrawSettings.sortType = SortType::CommonOpaque;
-        opaqueDrawSettings.excludedTags.push_back(Hash::StringToHash("ForwardOnly"));
+        opaqueDrawSettings.excludedTags.assign(1, Hash::StringToHash("ForwardOnly"));
         opaqueDrawTarget.name = "OpaqueDrawTarget";
         opaqueDrawTarget.sortType = RendererList::SortType::None; //RendererList::SortType::CommonOpaque;
         
         opaqueForwardOnlyDrawSettings.enableIntancing = true;
         opaqueForwardOnlyDrawSettings.renderQueueRange = RenderQueueRange::Opaue;
         opaqueForwardOnlyDrawSettings.sortType = SortType::CommonOpaque;
-        opaqueForwardOnlyDrawSettings.requiredTags.push_back(Hash::StringToHash("ForwardOnly"));
+        opaqueForwardOnlyDrawSettings.requiredTags.assign(1, Hash::StringToHash("ForwardOnly"));
         opaqueForwardOnlyDrawTarget.sortType = RendererList::SortType::None; //RendererList::SortType::CommonOpaque;
 
         //----------Transparent Settings-----------
@@ -842,6 +843,8 @@ void CameraRenderer::RenderPassNew(CameraRenderPass& inpass, RenderContext* rend
         };
 
         gpuDrivenRenderer.Prepare(pass, shadows.GetDefaultShadowMaterial());
+        std::vector<RenderData> batchFallback;
+        gpuDrivenRenderer.PrepareGroups(*scene, pass, shadows.GetDefaultShadowMaterial(), batchFallback);
         cameraOccluders.clear();
         const bool collectGpuOccluders = camera.gpuHiZOcclusionCulling && !context->GetSettings().enableWireframe &&
             gpuDrivenRenderer.HasCameraDraws();
@@ -909,7 +912,7 @@ void CameraRenderer::RenderPassNew(CameraRenderPass& inpass, RenderContext* rend
         }
         {
             OD_PROFILE_SCOPE("CameraRenderer::CollectFeatureDraws");
-            std::vector<RenderData> cameraFeatureData;
+            auto& cameraFeatureData = batchFallback;
             for(auto* feature:passCtx->cachedRenderFeatures){
                 if(feature->enable) if(auto* cameraFeature=dynamic_cast<CameraRenderDataFeature*>(feature))
                     cameraFeature->OnCollectCameraRenderData(*scene,*context,camera,cameraFeatureData);
@@ -962,13 +965,13 @@ void CameraRenderer::RunRenderDataLoop(int lodBiasPercent){
     opaqueDrawSettings.enableIntancing = true;
     opaqueDrawSettings.renderQueueRange = RenderQueueRange::Opaue;
     opaqueDrawSettings.sortType = SortType::CommonOpaque;
-    opaqueDrawSettings.excludedTags.push_back(Hash::StringToHash("ForwardOnly"));
+    opaqueDrawSettings.excludedTags.assign(1, Hash::StringToHash("ForwardOnly"));
     opaqueDrawTarget.sortType = RendererList::SortType::None; //RendererList::SortType::CommonOpaque;
     
     opaqueForwardOnlyDrawSettings.enableIntancing = true;
     opaqueForwardOnlyDrawSettings.renderQueueRange = RenderQueueRange::Opaue;
     opaqueForwardOnlyDrawSettings.sortType = SortType::CommonOpaque;
-    opaqueForwardOnlyDrawSettings.requiredTags.push_back(Hash::StringToHash("ForwardOnly"));
+    opaqueForwardOnlyDrawSettings.requiredTags.assign(1, Hash::StringToHash("ForwardOnly"));
     opaqueForwardOnlyDrawTarget.sortType = RendererList::SortType::None; //RendererList::SortType::CommonOpaque;
 
     //----------Transparent Settings-----------
@@ -2134,7 +2137,25 @@ void StandRenderPipeline::Update(Scene& scene){
                 scene.AddTagComponent<SkipDraw>(entity2);
             }
             
-            staticRendererCluster.CreateIntancingCommands();
+            // Attaching a group before auto-collection opts this cluster into BRG.
+            auto* component = scene.GetRegistry().try_get<BatchRendererGroupComponent>(entity);
+            if(component && component->group){
+                auto& group = *component->group;
+                const auto batch = group.AddBatch();
+                uint32_t chunkId = 0;
+                for(auto& chunk : staticRendererCluster.chunks){
+                    for(auto& sub : chunk.subchunks){
+                        auto& targets = sub.targets;
+                        targets.erase(std::remove_if(targets.begin(), targets.end(), [&](const auto& target){
+                            return group.AddInstance(batch, target.targetMesh, target.targetMaterial, chunkId,
+                                target.targetMatrix, target.aabb) != INVALID_RESOURCE_ID;
+                        }), targets.end());
+                        ++chunkId;
+                    }
+                }
+            }else{
+                staticRendererCluster.CreateIntancingCommands();
+            }
         }
     }
 }
@@ -2382,7 +2403,7 @@ void StandRenderPipeline::RenderNew(Scene& scene){
 }
 
 void StandRenderPipeline::Render(Scene& scene){
-    OD_PROFILE_SCOPE("StandRenderPipeline2::Update");
+    OD_PROFILE_SCOPE("StandRenderPipeline::Render");
 
     RenderNew(scene);
     return;

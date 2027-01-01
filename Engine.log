@@ -1,95 +1,111 @@
-[16:17:03] [info] Engine Texture2D TypeId: 17280249800387042021
-[16:17:03] [info] Loading Project Path: C:/Users/sam/Desktop/cpp/OneDudeEngine/Sandbox/
-[16:17:03] [warning] Cur Path: C:\Users\sam\Desktop\cpp\OneDudeEngine
-[16:17:03] [warning] Loaded Cur Path: C:\Users\sam\Desktop\cpp\OneDudeEngine\Sandbox\Content
-[16:17:03] [info] Glfw creationg windows: Game1 800 600
-[16:17:03] [info] OpenGLGraphicsDevice::LoadContext
-[16:17:03] [info] OpenGLGraphicsDevice::Initialize
-[16:17:03] [info] OpenGLGraphicsDevice::Initialize2
-[16:17:03] [info] Opengl Version: 4.6.0 Core Profile Context 26.10.1.261008
-[16:17:03] [info] GL_VENDOR: ATI Technologies Inc.
-[16:17:03] [info] GL_RENDERER: AMD Radeon RX 6600
-[16:17:03] [info] GL_SHADING_LANGUAGE_VERSION: 4.60
-[16:17:03] [info] GL_MAX_UNIFORM_BUFFER_BINDINGS: 84
-[16:17:03] [info] Loading Cubemap: Engine/Textures/Skybox/right.jpg
-[16:17:03] [info] Loading Cubemap: Engine/Textures/Skybox/left.jpg
-[16:17:03] [info] Loading Cubemap: Engine/Textures/Skybox/top.jpg
-[16:17:03] [info] Loading Cubemap: Engine/Textures/Skybox/bottom.jpg
-[16:17:03] [info] Loading Cubemap: Engine/Textures/Skybox/front.jpg
-[16:17:03] [info] Loading Cubemap: Engine/Textures/Skybox/back.jpg
-[16:17:03] [info] AddAsset: DefaultSkyboxCubemap
-[16:17:04] [info] Loaded asset Engine/Shaders/Gizmos.glsl in 96.349 ms
-[16:17:04] [warning] Uniform block Main not found.
-[16:17:04] [info] MaxArrayTextureLayers: 8192
-[16:17:04] [info] MaxVertexUniformComponents: 8000
-[16:17:04] [info] MaxFragmentUniformComponents: 8000
-[16:17:04] [info] MaxTextureSize: 16384
-[16:17:04] [info] MaxTextureUnits: 32
-[16:17:04] [info] Loaded asset Engine/Shaders/IrradianceConvolution.glsl in 3.477 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/Prefilter.glsl in 11.695 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/brdf.glsl in 3.384 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/EquirectangularToCubemap.glsl in 2.620 ms
-[16:17:04] [info] CoreModulesInit
-[16:17:04] [info] Loaded asset Engine/ComputeShader/BendSssGpu2.compute in 3.445 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/ScreenSpaceShadow2.glsl in 6.823 ms
-[16:17:04] [info] Loaded asset Engine/Textures/White.jpg in 1.936 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/EntityId.glsl in 12.294 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/Blit.glsl in 4.418 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/DeferredLightPassLit.glsl in 16.979 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/DeferredLightPassSingleLit.glsl in 127.990 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/DeferredLightPassSingleOtherLit.glsl in 19.401 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/Model.glsl in 28.286 ms
-[16:17:04] [info] miniaudio initialized successfully
-[16:17:04] [info] Main Lua Run
-[16:17:04] [warning] Main Lua Run
-[16:17:04] [info] Game Init
-[16:17:04] [info] RenderData Size: 160
-[16:17:04] [info] Loaded asset Engine/Shaders/ShadowMap.glsl in 24.547 ms
-[16:17:04] [warning] Uniform block Main not found.
-[16:17:04] [info] Loaded asset Engine/Shaders/ToneMappingReinhardPostFX.glsl in 4.313 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/ToneMappingNeutralPostFX.glsl in 4.692 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/ToneMappingACESPostFX.glsl in 4.371 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/ToneMappingAgXPostFX.glsl in 5.256 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/ColorGradingPostFX.glsl in 6.077 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/BloomPostFX.glsl in 24.213 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/BloomHorizontalPostFX.glsl in 7.251 ms
-[16:17:04] [warning] Uniform block Main not found.
-[16:17:04] [info] Loaded asset Engine/Shaders/BloomVerticalPostFX.glsl in 4.704 ms
-[16:17:04] [warning] Uniform block Main not found.
-[16:17:04] [info] Loaded asset Engine/Shaders/BloomCombinePostFX.glsl in 3.791 ms
-[16:17:04] [warning] Uniform block Main not found.
-[16:17:04] [info] Loaded asset Engine/Shaders/BloomPrefilterPostFX.glsl in 3.997 ms
-[16:17:04] [warning] Uniform block Main not found.
-[16:17:04] [info] Loaded asset Engine/Shaders/SSAOPostFX.glsl in 75.524 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/SSGIPostFX4.glsl in 10.575 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/SSGIBlurPostFX4.glsl in 6.903 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/SSGIComposePostFX.glsl in 5.380 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/SSGIUpsample.glsl in 19.636 ms
-[16:17:04] [info] Loaded asset Engine/Textures/LDR_RG01_47.png in 0.512 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/SSGIBlitPostFX.glsl in 4.972 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/SSGITemporalFilter.glsl in 6.002 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/SkyboxCubemap.glsl in 4.826 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/GamaCorrectionPP.glsl in 4.797 ms
-[16:17:04] [info] Loaded asset Engine/Shaders/Sprite.glsl in 4.360 ms
-[16:17:05] [info] Loaded asset Engine/Fonts/OpenSans/static/OpenSans-Regular.ttf in 895.236 ms
-[16:17:05] [info] Loaded asset Engine/Shaders/FontMSDF.glsl in 10.545 ms
-[16:17:05] [warning] Uniform block Main not found.
-[16:17:05] [warning] Uniform block Main not found.
-[16:17:05] [warning] Uniform block Main not found.
-[16:17:05] [warning] Uniform block Main not found.
-[16:17:05] [warning] Uniform block Main not found.
-[16:17:05] [warning] Uniform block Main not found.
-[16:17:05] [warning] Uniform block Main not found.
-[16:17:05] [warning] Uniform block Main not found.
-[16:17:05] [info] Loaded asset Sandbox/Models/plane.glb in 1.135 ms
-[16:17:05] [info] Loaded asset Sandbox/Models/Cube.glb in 0.670 ms
-[16:17:05] [info] Loaded asset Engine/Shaders/LitGfx.glsl in 184.230 ms
-[16:17:05] [info] Loaded asset Engine/Textures/Normal.jpg in 1.716 ms
-[16:17:05] [info] Loaded asset Engine/Textures/Black.jpg in 1.548 ms
-[16:17:05] [info] Loaded asset Sandbox/Textures/floor.jpg in 1.918 ms
-[16:17:05] [info] Loaded asset Sandbox/Animations/RumbaDancing3.glb in 3.295 ms
-[16:17:05] [info] Characters Count: 2401
-[16:17:05] [info] ContentBrowserPanel CurDirectory: C:\Users\sam\Desktop\cpp\OneDudeEngine\Sandbox\Content
-[16:17:05] [info] Full file cache updated with 595 files
-[16:17:05] [info] Animation Count: 1
-[16:17:16] [info] Glfw shutdown
+[15:20:12] [info] Engine Texture2D TypeId: 17280249800387042021
+[15:20:12] [info] Loading Project Path: C:/Users/sam/Desktop/cpp/OneDudeEngine/Sandbox/
+[15:20:12] [warning] Cur Path: C:\Users\sam\Desktop\cpp\OneDudeEngine
+[15:20:12] [warning] Loaded Cur Path: C:\Users\sam\Desktop\cpp\OneDudeEngine\Sandbox\Content
+[15:20:12] [info] Glfw creationg windows: Game1 800 600
+[15:20:12] [info] OpenGLGraphicsDevice::LoadContext
+[15:20:12] [info] OpenGLGraphicsDevice::Initialize
+[15:20:12] [info] OpenGLGraphicsDevice::Initialize2
+[15:20:12] [info] Opengl Version: 4.6.0 Core Profile Context 26.10.1.261008
+[15:20:12] [info] GL_VENDOR: ATI Technologies Inc.
+[15:20:12] [info] GL_RENDERER: AMD Radeon RX 6600
+[15:20:12] [info] GL_SHADING_LANGUAGE_VERSION: 4.60
+[15:20:12] [info] GL_MAX_UNIFORM_BUFFER_BINDINGS: 84
+[15:20:12] [info] Loading Cubemap: Engine/Textures/Skybox/right.jpg
+[15:20:12] [info] Loading Cubemap: Engine/Textures/Skybox/left.jpg
+[15:20:13] [info] Loading Cubemap: Engine/Textures/Skybox/top.jpg
+[15:20:13] [info] Loading Cubemap: Engine/Textures/Skybox/bottom.jpg
+[15:20:13] [info] Loading Cubemap: Engine/Textures/Skybox/front.jpg
+[15:20:13] [info] Loading Cubemap: Engine/Textures/Skybox/back.jpg
+[15:20:13] [info] AddAsset: DefaultSkyboxCubemap
+[15:20:13] [info] Loaded asset Engine/Shaders/Gizmos.glsl in 94.500 ms
+[15:20:13] [warning] Uniform block Main not found.
+[15:20:13] [info] MaxArrayTextureLayers: 8192
+[15:20:13] [info] MaxVertexUniformComponents: 8000
+[15:20:13] [info] MaxFragmentUniformComponents: 8000
+[15:20:13] [info] MaxTextureSize: 16384
+[15:20:13] [info] MaxTextureUnits: 32
+[15:20:13] [info] Loaded asset Engine/Shaders/IrradianceConvolution.glsl in 4.569 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/Prefilter.glsl in 18.276 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/brdf.glsl in 5.004 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/EquirectangularToCubemap.glsl in 3.508 ms
+[15:20:13] [info] CoreModulesInit
+[15:20:13] [info] Loaded asset Engine/ComputeShader/BendSssGpu2.compute in 3.667 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/ScreenSpaceShadow2.glsl in 8.931 ms
+[15:20:13] [info] Loaded asset Engine/Textures/White.jpg in 2.373 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/EntityId.glsl in 13.789 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/Blit.glsl in 6.848 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/DeferredLightPassLit.glsl in 21.430 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/DeferredLightPassSingleLit.glsl in 154.317 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/DeferredLightPassSingleOtherLit.glsl in 18.990 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/Model.glsl in 26.321 ms
+[15:20:13] [info] miniaudio initialized successfully
+[15:20:13] [info] Main Lua Run
+[15:20:13] [warning] Main Lua Run
+[15:20:13] [info] BatchRendererGroup sample: generating CPU draw commands
+[15:20:13] [info] Generated draw command count: 4
+[15:20:13] [info] DrawCommand batch=0 mesh=10 material=20 visibleOffset=0 visibleCount=3 buffer=1000
+[15:20:13] [info]   visible batch buffer index=0
+[15:20:13] [info]   visible batch buffer index=2
+[15:20:13] [info]   visible batch buffer index=4
+[15:20:13] [info] DrawCommand batch=0 mesh=11 material=20 visibleOffset=3 visibleCount=1 buffer=1000
+[15:20:13] [info]   visible batch buffer index=3
+[15:20:13] [info] DrawCommand batch=1 mesh=10 material=20 visibleOffset=4 visibleCount=1 buffer=2000
+[15:20:13] [info]   visible batch buffer index=0
+[15:20:13] [info] DrawCommand batch=2 mesh=10 material=20 visibleOffset=5 visibleCount=1 buffer=3000
+[15:20:13] [info]   visible batch buffer index=0
+[15:20:13] [info] BRG parallel AddInstance test: generated 2048 instances in 0.365 ms
+[15:20:13] [info] BRG parallel AddInstance test: batch=0 added=512 stored=512 result=PASS
+[15:20:13] [info] BRG parallel AddInstance test: batch=1 added=512 stored=512 result=PASS
+[15:20:13] [info] BRG parallel AddInstance test: batch=2 added=512 stored=512 result=PASS
+[15:20:13] [info] BRG parallel AddInstance test: batch=3 added=512 stored=512 result=PASS
+[15:20:13] [info] BRG parallel AddInstance test overall: PASS
+[15:20:13] [info] BRG performance: generated 32768 instances in 1.944 ms
+[15:20:13] [info] BRG command key benchmark mode: BatchID omitted (grouping scoped per batch)
+[15:20:13] [info] BRG sync command generation: avg 0.502 ms over 25 iterations; commands=256 visible=4096
+[15:20:13] [info] BRG Taskflow command generation: avg 0.254 ms over 25 iterations; commands=256 visible=4096
+[15:20:13] [info] Loaded asset Engine/Shaders/ShadowMap.glsl in 30.320 ms
+[15:20:13] [warning] Uniform block Main not found.
+[15:20:13] [info] Loaded asset Engine/Shaders/ToneMappingReinhardPostFX.glsl in 5.426 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/ToneMappingNeutralPostFX.glsl in 4.906 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/ToneMappingACESPostFX.glsl in 4.590 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/ToneMappingAgXPostFX.glsl in 6.455 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/ColorGradingPostFX.glsl in 5.087 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/BloomPostFX.glsl in 20.212 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/BloomHorizontalPostFX.glsl in 4.612 ms
+[15:20:13] [warning] Uniform block Main not found.
+[15:20:13] [info] Loaded asset Engine/Shaders/BloomVerticalPostFX.glsl in 5.315 ms
+[15:20:13] [warning] Uniform block Main not found.
+[15:20:13] [info] Loaded asset Engine/Shaders/BloomCombinePostFX.glsl in 3.326 ms
+[15:20:13] [warning] Uniform block Main not found.
+[15:20:13] [info] Loaded asset Engine/Shaders/BloomPrefilterPostFX.glsl in 2.886 ms
+[15:20:13] [warning] Uniform block Main not found.
+[15:20:13] [info] Loaded asset Engine/Shaders/SSAOPostFX.glsl in 68.084 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/SSGIPostFX4.glsl in 9.311 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/SSGIBlurPostFX4.glsl in 4.950 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/SSGIComposePostFX.glsl in 5.178 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/SSGIUpsample.glsl in 24.599 ms
+[15:20:13] [info] Loaded asset Engine/Textures/LDR_RG01_47.png in 0.531 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/SSGIBlitPostFX.glsl in 7.782 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/SSGITemporalFilter.glsl in 8.912 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/SkyboxCubemap.glsl in 5.422 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/GamaCorrectionPP.glsl in 5.446 ms
+[15:20:13] [info] Loaded asset Engine/Shaders/Sprite.glsl in 5.010 ms
+[15:20:14] [info] Loaded asset Engine/Fonts/OpenSans/static/OpenSans-Regular.ttf in 777.511 ms
+[15:20:14] [info] Loaded asset Engine/Shaders/FontMSDF.glsl in 11.263 ms
+[15:20:14] [warning] Uniform block Main not found.
+[15:20:14] [warning] Uniform block Main not found.
+[15:20:14] [warning] Uniform block Main not found.
+[15:20:14] [warning] Uniform block Main not found.
+[15:20:14] [warning] Uniform block Main not found.
+[15:20:14] [warning] Uniform block Main not found.
+[15:20:14] [warning] Uniform block Main not found.
+[15:20:14] [warning] Uniform block Main not found.
+[15:20:14] [info] Loaded asset Sandbox/Models/Cube.glb in 1.285 ms
+[15:20:16] [info] Loaded asset Engine/Shaders/Lit.glsl in 1356.743 ms
+[15:20:16] [info] Loaded asset Engine/Textures/Normal.jpg in 1.655 ms
+[15:20:16] [info] Loaded asset Engine/Textures/Black.jpg in 1.396 ms
+[15:20:16] [info] ContentBrowserPanel CurDirectory: C:\Users\sam\Desktop\cpp\OneDudeEngine\Sandbox\Content
+[15:20:16] [info] Full file cache updated with 596 files
+[15:20:16] [info] BRG frame camera=4 shadow=16 CPU-visible=2374 GPU-candidates=0 fallback=0 transform-bytes=41472
+[15:21:03] [info] Glfw shutdown

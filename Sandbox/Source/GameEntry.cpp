@@ -32,6 +32,7 @@
 #include "Samples/SSGI.h"
 #include "Samples/UI.h"
 #include "Samples/BatchRendererGroup.h"
+#include "Samples/RenderBenchmarkSample.h"
 
 #include "Samples/GPUSample1.h"
 #include "Samples/GPUSample2.h"
@@ -62,7 +63,13 @@ OD::ApplicationConfig GetStartAppConfig(){
 
 OD::Module* CreateMainModule(){
     const auto& args = OD::Application::GetArgs();
-    if(args.size() > 2 && args[1] == "10"){
+    const bool renderSample = args.size() > 1 && args[1] == "40";
+    size_t firstOption = 2;
+    // Sample 40 accepts a workload and camera path before the profile options.
+    while(renderSample && firstOption < args.size() && args[firstOption].compare(0, 2, "--") != 0)
+        ++firstOption;
+    if(args.size() > firstOption && (args[1] == "10" ||
+       (renderSample && args[firstOption].compare(0, 2, "--") == 0))){
         std::string path, frameText, warmupText, error;
         OD::CommandLineOptions profileOptions;
         profileOptions.Add("--capture-profile", path);
@@ -75,9 +82,9 @@ OD::Module* CreateMainModule(){
             const auto result = std::from_chars(text.data(), end, value);
             return result.ec == std::errc{} && result.ptr == end && value <= 10000;
         };
-        if(profileOptions.Parse({args.begin() + 1, args.end()}, error)){
+        if(profileOptions.Parse({args.begin() + firstOption - 1, args.end()}, error)){
             if(path.empty() || !parseCount(frameText, frames) || frames == 0 || !parseCount(warmupText, warmup))
-                error = "Usage: Sandbox 10 --capture-profile <path> [--profile-frames 1..10000] [--profile-warmup 0..10000]";
+                error = "Usage: Sandbox <10|40> --capture-profile <path> [--profile-frames 1..10000] [--profile-warmup 0..10000]";
         }
         if(error.empty()){
             std::error_code pathError;
@@ -89,6 +96,7 @@ OD::Module* CreateMainModule(){
                 OD::Application::Quit();
             })){
                 OD::Application::SetExitCode(1);
+                if(renderSample) return new RenderBenchmarkSample(true);
                 return new AnimatorSample();
             }
             error = "Could not start CPU profile capture";
@@ -126,7 +134,7 @@ OD::Module* CreateMainModule(){
         return sceneSample.release();
     }
 
-    int i = 10; //10; //-1; //35;
+    int i = 36; //10; //-1; //35;
 
     #ifdef TestNewGPU_API
     i = 10; //34; //22; //10; //-4; //-3; //-2;
@@ -177,6 +185,7 @@ OD::Module* CreateMainModule(){
     if(i == 34) return new SSGISample();
     if(i == 35) return new UISample();
     if(i == 36) return new BatchRendererGroupSample();
+    if(i == 40) return new RenderBenchmarkSample();
 
     return new BaseMeshSample();
 }

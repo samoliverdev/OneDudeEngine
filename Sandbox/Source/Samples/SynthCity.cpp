@@ -1,6 +1,5 @@
 #include "OD/pch.h"
 #include "SynthCity.h"
-//#include <OD/RenderPipeline/StandRenderPipeline2.h>
 #include <OD/Scene/SceneManager.h>
 #include "OD/Scene/SceneManagerRegistration.h"
 #include <OD/RenderPipeline/CameraComponent.h>
@@ -25,7 +24,6 @@ void SynthCitySample::OnInit(){
 
     Ref<Scene> scene = SceneManager::Get().NewScene();
     //scene->RemoveSystem<StandRenderPipeline>();
-    //scene->AddSystem<StandRenderPipeline2>();
 
     Entity env = scene->AddEntity("Env");
     EnvironmentComponent& envComp = scene->AddComponent<EnvironmentComponent>(env);

@@ -525,7 +525,7 @@ endif()
 #----------------Sandbox------------------
 if(OD_BUILD_SANDBOX)
     project(Sandbox)
-    file(GLOB_RECURSE SANDBOX_SOURCE_FILES Sandbox/Source/*.cpp)
+    file(GLOB_RECURSE SANDBOX_SOURCE_FILES CONFIGURE_DEPENDS Sandbox/Source/*.cpp)
     add_executable(Sandbox ${SANDBOX_SOURCE_FILES})
     target_precompile_headers(Sandbox PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/Engine/Source/OD/pch.h>)
     target_include_directories(Sandbox PRIVATE Engine/Source/)
@@ -612,4 +612,12 @@ if(On)
         COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${CMAKE_CURRENT_SOURCE_DIR}/Engine/Content/ ${CMAKE_CURRENT_BINARY_DIR}/terrain-system-runtime/Content
     )
     add_dependencies(Tests CopyTerrainTestRuntimeContent)
+
+    add_executable(BatchRendererTests EXCLUDE_FROM_ALL Tests/Source/Test1.cpp Tests/BatchRendererGroupTest.cpp)
+    target_include_directories(BatchRendererTests PRIVATE Engine/Source/)
+    target_link_libraries(BatchRendererTests PRIVATE GTest::GTest Engine)
+    target_compile_definitions(BatchRendererTests PRIVATE
+        RESOURCES_PATH="${CMAKE_CURRENT_BINARY_DIR}/terrain-system-runtime/"
+        TERRAIN_TEST_PROJECT_PATH="${CMAKE_CURRENT_BINARY_DIR}/terrain-system-runtime/")
+    add_dependencies(BatchRendererTests CopyTerrainTestRuntimeContent)
 endif()

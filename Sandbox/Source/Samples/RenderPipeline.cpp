@@ -45,7 +45,6 @@ void RenderPipelineSample::OnInit(){
 
     OD::Ref<OD::Scene> scene = SceneManager::Get().NewScene();
     //scene->RemoveSystem<StandRenderPipeline>();
-    //scene->AddSystem<StandRenderPipeline2>();
 
     std::string defaultShaderPath = "Engine/Shaders/Lit3.glsl";
 

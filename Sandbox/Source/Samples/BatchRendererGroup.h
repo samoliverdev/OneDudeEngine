@@ -1,6 +1,8 @@
 #pragma once
 #include <OD/Core/Module.h>
-#include "Others/BatchRendererGroup.h"
+#include <OD/RenderPipeline/BatchRendererGroup.h>
+
+namespace OD { class Editor; }
 
 struct BatchRendererGroupSample : public OD::Module {
     BatchRendererGroupSample() : batch() { name = "BatchRendererGroupSample"; }
@@ -13,4 +15,12 @@ struct BatchRendererGroupSample : public OD::Module {
 
 private:
     OD::BatchRendererGroup batch;
+    OD::Ref<OD::BatchRendererGroup> group;
+    OD::BatchID grid = 0;
+    OD::Entity camera = EntityNull;
+    float time = 0;
+    bool animate = true;
+    int frames = 0;
+    std::string capture;
+    OD::Editor* editor = nullptr;
 };

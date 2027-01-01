@@ -37,8 +37,13 @@ OD::Module* CreateMainModule(){
 int main(int argc, char** argv){
     ::testing::InitGoogleTest(&argc, argv);
 
+    const auto& filter = ::testing::GTEST_FLAG(filter);
+    // A combined BRG filter also runs the OpenGL fixture and needs engine startup.
+    const bool batchCpuOnly = filter.rfind("BatchRendererGroupTest.", 0) == 0 &&
+        filter.find(':') == std::string::npos;
     // IMPORTANT: skip engine boot when CMake is discovering tests
     if(::testing::GTEST_FLAG(list_tests) ||
+        batchCpuOnly ||
         ::testing::GTEST_FLAG(filter).find("GfxCommandDispatch.") != std::string::npos ||
         ::testing::GTEST_FLAG(filter).find("ResourceManagerCache.") != std::string::npos ||
         ::testing::GTEST_FLAG(filter).find("TerrainSystemDataTest.") != std::string::npos ||
@@ -54,8 +59,8 @@ int main(int argc, char** argv){
 
     printf("Booting engine for tests...\n");
 
-    const auto& filter = ::testing::GTEST_FLAG(filter);
-    const bool isolatedGraphics = filter.find("ModelLodImportTest.") != std::string::npos ||
+    const bool isolatedGraphics = filter.find("BatchRendererGraphicsTest.") != std::string::npos ||
+        filter.find("ModelLodImportTest.") != std::string::npos ||
         filter.find("TerrainSystemRenderTest.") != std::string::npos ||
         filter.find("ShaderKeywordTest.") != std::string::npos;
     std::string testProjectPath = isolatedGraphics ? TERRAIN_TEST_PROJECT_PATH : RESOURCES_PATH;

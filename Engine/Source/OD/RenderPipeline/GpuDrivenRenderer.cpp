@@ -1,5 +1,7 @@
 #include "OD/pch.h"
 #include "GpuDrivenRenderer.h"
+#include "BatchRendererGroup.h"
+#include "OD/Scene/Scene.h"
 #include "RenderContext.h"
 #include "OD/Core/Hash.h"
 #include "OD/Core/Instrumentor.h"
@@ -20,7 +22,130 @@
 #include <map>
 #include <array>
 
+#include "InstanceCulling.h"
 namespace OD{
+
+Ref<ComputeShader> CreateInstanceCullShader(GraphicsDevice* device){
+        auto cullShader = CreateRef<ComputeShader>();
+        if(!device->ComputeShaderCreate(*cullShader, R"GLSL(#version 460 core
+layout(local_size_x = 64) in;
+
+struct Instance {
+    mat4 model;
+    vec4 center;
+    vec4 extents;
+};
+struct Command {
+    uint indexCount;
+    uint instanceCount;
+    uint firstIndex;
+    int baseVertex;
+    uint baseInstance;
+};
+
+layout(std430, binding = 0) readonly buffer Instances { Instance instances[]; };
+layout(std430, binding = 1) readonly buffer Candidates { uvec2 candidates[]; };
+layout(std430, binding = 2) buffer Commands { Command commands[]; };
+layout(std430, binding = 3) writeonly buffer VisibleIndices { uint visibleIndices[]; };
+
+layout(location = 0) uniform int candidateCount;
+layout(location = 1) uniform vec4 planes[6];
+layout(location = 7) uniform bool useHiZ;
+layout(location = 8) uniform vec4 viewProjectionColumns[4];
+layout(location = 12) uniform bool zeroToOne;
+layout(binding = 0) uniform sampler2D depthPyramid;
+
+bool Occluded(vec3 center, vec3 extents){
+    if(any(lessThanEqual(extents, vec3(0.0)))) return false;
+    vec2 minNdc = vec2(1.0);
+    vec2 maxNdc = vec2(-1.0);
+    float nearest = 1.0;
+    for(int corner = 0; corner < 8; ++corner){
+        vec3 signs = vec3((corner & 1) != 0 ? 1.0 : -1.0,
+                          (corner & 2) != 0 ? 1.0 : -1.0,
+                          (corner & 4) != 0 ? 1.0 : -1.0);
+        vec4 clip = mat4(viewProjectionColumns[0], viewProjectionColumns[1], viewProjectionColumns[2], viewProjectionColumns[3]) * vec4(center + signs * extents, 1.0);
+        float nearZ = zeroToOne ? 0.0 : -clip.w;
+        // Projection of an unclipped box is conservative only when it clears the near plane.
+        if(any(isnan(clip)) || any(isinf(clip)) || clip.w <= 0.00001 || clip.z <= nearZ) return false;
+        vec3 ndc = clip.xyz / clip.w;
+        minNdc = min(minNdc, ndc.xy);
+        maxNdc = max(maxNdc, ndc.xy);
+        nearest = min(nearest, zeroToOne ? ndc.z : ndc.z * 0.5 + 0.5);
+    }
+
+    vec2 size = vec2(textureSize(depthPyramid, 0));
+    vec2 expand = 1.0 / size;
+    vec2 minUv = clamp(minNdc * 0.5 + 0.5 - expand, 0.0, 1.0);
+    vec2 maxUv = clamp(maxNdc * 0.5 + 0.5 + expand, 0.0, 1.0);
+    vec2 span = (maxUv - minUv) * size;
+    int level = clamp(int(ceil(log2(max(1.0, max(span.x, span.y))))), 0, textureQueryLevels(depthPyramid) - 1);
+    ivec2 levelSize = textureSize(depthPyramid, level);
+    ivec2 first = clamp(ivec2(minUv * vec2(levelSize)), ivec2(0), levelSize - 1);
+    ivec2 last = clamp(ivec2(maxUv * vec2(levelSize)), ivec2(0), levelSize - 1);
+    float farthestOccluder = 0.0;
+    for(int y = first.y; y <= last.y; ++y){
+        for(int x = first.x; x <= last.x; ++x){
+            farthestOccluder = max(farthestOccluder, texelFetch(depthPyramid, ivec2(x, y), level).r);
+        }
+    }
+    return nearest > farthestOccluder + 0.0001;
+}
+
+void main(){
+    uint index = gl_GlobalInvocationID.x;
+    if(index >= uint(candidateCount)) return;
+
+    uvec2 candidate = candidates[index];
+    vec3 center = instances[candidate.x].center.xyz;
+    vec3 extents = instances[candidate.x].extents.xyz;
+    bool alwaysDraw = instances[candidate.x].center.w != 0.0;
+    for(int i = 0; !alwaysDraw && i < 6; ++i){
+        vec3 normal = planes[i].xyz;
+        if(dot(normal, center) + planes[i].w < -dot(abs(normal), extents)) return;
+    }
+
+    bool skipHiZ = (candidate.y & 0x80000000u) != 0u;
+    if(useHiZ && !alwaysDraw && !skipHiZ && Occluded(center, extents)) return;
+
+    uint command = candidate.y & 0x7fffffffu;
+    uint localIndex = atomicAdd(commands[command].instanceCount, 1u);
+    uint visibleIndex = commands[command].baseInstance + localIndex;
+    visibleIndices[visibleIndex] = candidate.x;
+}
+)GLSL")){
+            return {};
+        }
+
+        return cullShader;
+}
+
+void DispatchInstanceCull(GraphicsDevice* device, const Ref<ComputeShader>& cullShader,
+    const Ref<ComputeBuffer>& instances, const Ref<ComputeBuffer>& candidates, const Ref<ComputeBuffer>& commands,
+    const Ref<ComputeBuffer>& visible, size_t count, const std::array<Vector4, 6>& planes,
+    const Ref<ComputeTexture>& depth, bool zeroToOne){
+        cullShader->SetBuffer("Instances", instances);
+        cullShader->SetBuffer("Candidates", candidates);
+        cullShader->SetBuffer("Commands", commands);
+        cullShader->SetBuffer("VisibleIndices", visible);
+        cullShader->SetTexture("depthPyramid", depth);
+        cullShader->SetInt("candidateCount", static_cast<int>(count));
+        const char* planeNames[] = {"planes[0]", "planes[1]", "planes[2]", "planes[3]", "planes[4]", "planes[5]"};
+        for(size_t i = 0; i < 6; ++i) cullShader->SetVector4(planeNames[i], planes[i]);
+        cullShader->SetInt("useHiZ", depth != nullptr);
+        if(depth){
+            const auto camera = device->GetCamera();
+            const Matrix4 matrix = camera.projection * camera.view;
+            const char* names[] = {"viewProjectionColumns[0]", "viewProjectionColumns[1]",
+                "viewProjectionColumns[2]", "viewProjectionColumns[3]"};
+            for(size_t i = 0; i < 4; ++i) cullShader->SetVector4(names[i], matrix[i]);
+            cullShader->SetInt("zeroToOne", zeroToOne);
+        }
+        Graphics::MemoryBarrier(Barrier::ShaderStorage);
+        cullShader->Dispatch((static_cast<uint32_t>(count) + 63) / 64, 1, 1);
+        Graphics::MemoryBarrier(Barrier::IndirectCommand | Barrier::ShaderStorage | Barrier::BufferUpdate);
+        cullShader->SetTexture("depthPyramid", Ref<ComputeTexture>{});
+}
 
 namespace {
 struct DepthPyramid{
@@ -92,11 +217,7 @@ void main(){
 constexpr uint32_t MaxInstances = 16384;
 constexpr uint32_t SkipHiZBit = 1u << 31;
 
-struct alignas(16) Instance{
-    Matrix4 model;
-    Vector4 center;
-    Vector4 extents;
-};
+using Instance = BatchRendererGroup::InstanceData;
 static_assert(sizeof(Instance) == 96 && offsetof(Instance, center) == 64 && offsetof(Instance, extents) == 80);
 
 struct Candidate{
@@ -271,97 +392,8 @@ struct GpuBatchStorage{
     bool Initialize(){
         meshView = ResourceManager::Get().GetAllocatorView<Mesh>();
         materialView = ResourceManager::Get().GetAllocatorView<Material>();
-        cullShader = CreateRef<ComputeShader>();
-        if(!device->ComputeShaderCreate(*cullShader, R"GLSL(#version 460 core
-layout(local_size_x = 64) in;
-
-struct Instance {
-    mat4 model;
-    vec4 center;
-    vec4 extents;
-};
-struct Command {
-    uint indexCount;
-    uint instanceCount;
-    uint firstIndex;
-    int baseVertex;
-    uint baseInstance;
-};
-
-layout(std430, binding = 0) readonly buffer Instances { Instance instances[]; };
-layout(std430, binding = 1) readonly buffer Candidates { uvec2 candidates[]; };
-layout(std430, binding = 2) buffer Commands { Command commands[]; };
-layout(std430, binding = 3) writeonly buffer VisibleIndices { uint visibleIndices[]; };
-
-layout(location = 0) uniform int candidateCount;
-layout(location = 1) uniform vec4 planes[6];
-layout(location = 7) uniform bool useHiZ;
-layout(location = 8) uniform vec4 viewProjectionColumns[4];
-layout(location = 12) uniform bool zeroToOne;
-layout(binding = 0) uniform sampler2D depthPyramid;
-
-bool Occluded(vec3 center, vec3 extents){
-    if(any(lessThanEqual(extents, vec3(0.0)))) return false;
-    vec2 minNdc = vec2(1.0);
-    vec2 maxNdc = vec2(-1.0);
-    float nearest = 1.0;
-    for(int corner = 0; corner < 8; ++corner){
-        vec3 signs = vec3((corner & 1) != 0 ? 1.0 : -1.0,
-                          (corner & 2) != 0 ? 1.0 : -1.0,
-                          (corner & 4) != 0 ? 1.0 : -1.0);
-        vec4 clip = mat4(viewProjectionColumns[0], viewProjectionColumns[1], viewProjectionColumns[2], viewProjectionColumns[3]) * vec4(center + signs * extents, 1.0);
-        float nearZ = zeroToOne ? 0.0 : -clip.w;
-        // Projection of an unclipped box is conservative only when it clears the near plane.
-        if(any(isnan(clip)) || any(isinf(clip)) || clip.w <= 0.00001 || clip.z <= nearZ) return false;
-        vec3 ndc = clip.xyz / clip.w;
-        minNdc = min(minNdc, ndc.xy);
-        maxNdc = max(maxNdc, ndc.xy);
-        nearest = min(nearest, zeroToOne ? ndc.z : ndc.z * 0.5 + 0.5);
-    }
-
-    vec2 size = vec2(textureSize(depthPyramid, 0));
-    vec2 expand = 1.0 / size;
-    vec2 minUv = clamp(minNdc * 0.5 + 0.5 - expand, 0.0, 1.0);
-    vec2 maxUv = clamp(maxNdc * 0.5 + 0.5 + expand, 0.0, 1.0);
-    vec2 span = (maxUv - minUv) * size;
-    int level = clamp(int(ceil(log2(max(1.0, max(span.x, span.y))))), 0, textureQueryLevels(depthPyramid) - 1);
-    ivec2 levelSize = textureSize(depthPyramid, level);
-    ivec2 first = clamp(ivec2(minUv * vec2(levelSize)), ivec2(0), levelSize - 1);
-    ivec2 last = clamp(ivec2(maxUv * vec2(levelSize)), ivec2(0), levelSize - 1);
-    float farthestOccluder = 0.0;
-    for(int y = first.y; y <= last.y; ++y){
-        for(int x = first.x; x <= last.x; ++x){
-            farthestOccluder = max(farthestOccluder, texelFetch(depthPyramid, ivec2(x, y), level).r);
-        }
-    }
-    return nearest > farthestOccluder + 0.0001;
-}
-
-void main(){
-    uint index = gl_GlobalInvocationID.x;
-    if(index >= uint(candidateCount)) return;
-
-    uvec2 candidate = candidates[index];
-    vec3 center = instances[candidate.x].center.xyz;
-    vec3 extents = instances[candidate.x].extents.xyz;
-    bool alwaysDraw = instances[candidate.x].center.w != 0.0;
-    for(int i = 0; !alwaysDraw && i < 6; ++i){
-        vec3 normal = planes[i].xyz;
-        if(dot(normal, center) + planes[i].w < -dot(abs(normal), extents)) return;
-    }
-
-    bool skipHiZ = (candidate.y & 0x80000000u) != 0u;
-    if(useHiZ && !alwaysDraw && !skipHiZ && Occluded(center, extents)) return;
-
-    uint command = candidate.y & 0x7fffffffu;
-    uint localIndex = atomicAdd(commands[command].instanceCount, 1u);
-    uint visibleIndex = commands[command].baseInstance + localIndex;
-    visibleIndices[visibleIndex] = candidate.x;
-}
-)GLSL")){
-            cullShader.reset();
-            return false;
-        }
+        cullShader = CreateInstanceCullShader(device);
+        if(!cullShader) return false;
 
         const size_t strides[] = {sizeof(Instance), sizeof(Candidate), sizeof(IndexedIndirectCommand), sizeof(uint32_t),
             sizeof(Candidate), sizeof(IndexedIndirectCommand), sizeof(uint32_t)};
@@ -697,6 +729,7 @@ void main(){
     bool Cull(const Frustum& frustum, bool shadow = false, const DepthPyramid* occlusion = nullptr){
         if((shadow ? shadowAccepted : accepted).empty()) return false;
         auto& layout = shadow ? shadowBatches : batches;
+        if(layout.empty()) return false;
         auto& inputs = shadow ? shadowCandidates : candidates;
         auto& drawCommands = shadow ? shadowCommands : commands;
         bool& dirty = shadow ? shadowLayoutDirty : layoutDirty;
@@ -738,32 +771,15 @@ void main(){
         }
 
         OD_PROFILE_SCOPE("GpuDrivenRenderer::SubmitCull");
-        cullShader->SetBuffer("Instances", buffers[0]);
-        cullShader->SetBuffer("Candidates", buffers[firstBuffer]);
-        cullShader->SetBuffer("Commands", buffers[firstBuffer + 1]);
-        cullShader->SetBuffer("VisibleIndices", buffers[firstBuffer + 2]);
-        cullShader->SetTexture("depthPyramid", occlusion ? occlusion->texture : nullptr);
-        cullShader->SetInt("candidateCount", static_cast<int>(inputs.size()));
-        const char* planeNames[] = {"planes[0]", "planes[1]", "planes[2]", "planes[3]", "planes[4]", "planes[5]"};
-        for(size_t i = 0; i < 6; ++i) cullShader->SetVector4(planeNames[i], planes[i]);
-        cullShader->SetInt("useHiZ", occlusion != nullptr);
-        if(occlusion){
-            const auto camera = device->GetCamera();
-            const Matrix4 matrix = camera.projection * camera.view;
-            const char* names[] = {"viewProjectionColumns[0]", "viewProjectionColumns[1]",
-                "viewProjectionColumns[2]", "viewProjectionColumns[3]"};
-            for(size_t i = 0; i < 4; ++i) cullShader->SetVector4(names[i], matrix[i]);
-            cullShader->SetInt("zeroToOne", occlusion->zeroToOne);
-        }
-        Graphics::MemoryBarrier(Barrier::ShaderStorage);
-        cullShader->Dispatch((static_cast<uint32_t>(inputs.size()) + 63) / 64, 1, 1);
-        Graphics::MemoryBarrier(Barrier::IndirectCommand | Barrier::ShaderStorage | Barrier::BufferUpdate);
-        cullShader->SetTexture("depthPyramid", Ref<ComputeTexture>{});
+        DispatchInstanceCull(device, cullShader, buffers[0], buffers[firstBuffer], buffers[firstBuffer + 1],
+            buffers[firstBuffer + 2], inputs.size(), planes, occlusion ? occlusion->texture : nullptr,
+            occlusion && occlusion->zeroToOne);
         return true;
     }
 };
 
 struct GpuDrivenRenderer::State{
+    std::vector<Ref<BatchRendererGroup>> groups;
     BonePaletteAtlas palettes;
     std::vector<const RenderData*> skinnedSources;
     GpuBatchStorage staticBatches;
@@ -821,7 +837,10 @@ void GpuDrivenRenderer::UpdateSources(const RenderContext& context){
 
 void GpuDrivenRenderer::Prepare(const CameraRenderPass& pass, const Ref<Material>& shadowMaterial){
     OD_PROFILE_SCOPE("GpuDrivenRenderer::Prepare");
-    if(state) state->staticActive = state->dynamicActive = false;
+    if(state){
+        state->groups.clear();
+        state->staticActive = state->dynamicActive = false;
+    }
     auto* device = Graphics::GetGraphicsDevice();
     if(device == nullptr || !device->SupportCompute()) return;
     if(!state) return;
@@ -841,6 +860,17 @@ void GpuDrivenRenderer::Prepare(const CameraRenderPass& pass, const Ref<Material
     };
     if(pass.collectSettings.collectStatic) state->staticActive = prepare(state->staticBatches);
     if(pass.collectSettings.collectDynamic) state->dynamicActive = prepare(state->dynamicBatches);
+}
+
+void GpuDrivenRenderer::PrepareGroups(Scene& scene, const CameraRenderPass& pass,
+    const Ref<Material>& shadowMaterial, std::vector<RenderData>& fallback){
+    auto view = scene.GetRegistry().view<BatchRendererGroupComponent>(entt::exclude<HideInEditor, SelfDisable, SkipDraw>);
+    for(auto [entity, component] : view.each()){
+        if(!component.group) continue;
+        if(!state) state = std::make_unique<State>();
+        state->groups.push_back(component.group);
+        component.group->Prepare(scene, pass, shadowMaterial, fallback);
+    }
 }
 
 bool GpuDrivenRenderer::OwnsOpaqueDraw(const RenderData& data) const{
@@ -879,18 +909,22 @@ static void SubmitIndirect(GpuBatchStorage& storage, bool shadow, bool forwardOn
 void GpuDrivenRenderer::DrawShadows(const Frustum& frustum){
     if(!state) return;
     OD_PROFILE_SCOPE("GpuDrivenRenderer::DrawIndirectShadows");
+    for(auto& group : state->groups) group->DrawShadow(frustum);
     if(state->staticActive && state->staticBatches.Cull(frustum, true)) SubmitIndirect(state->staticBatches, true);
     if(state->dynamicActive && state->dynamicBatches.Cull(frustum, true)) SubmitIndirect(state->dynamicBatches, true);
 }
 
 void GpuDrivenRenderer::Draw(bool forwardOnly){
-    if(!state || (!state->staticActive && !state->dynamicActive)) return;
+    if(!state) return;
+    for(auto& group : state->groups) group->Draw(forwardOnly);
+    if(!state->staticActive && !state->dynamicActive) return;
     OD_PROFILE_SCOPE("GpuDrivenRenderer::SubmitIndirectDraws");
     if(state->staticActive && !state->staticBatches.accepted.empty()) SubmitIndirect(state->staticBatches, false, forwardOnly);
     if(state->dynamicActive && !state->dynamicBatches.accepted.empty()) SubmitIndirect(state->dynamicBatches, false, forwardOnly);
 }
 
 bool GpuDrivenRenderer::HasCameraDraws() const{
+    if(state) for(auto& group : state->groups) if(group->GetStats().gpuCandidates) return true;
     return state && ((state->staticActive && state->staticBatches.visibleBatches && !state->staticBatches.accepted.empty()) ||
                      (state->dynamicActive && state->dynamicBatches.visibleBatches && !state->dynamicBatches.accepted.empty()));
 }
@@ -902,6 +936,7 @@ void GpuDrivenRenderer::CullWithHiZ(const Ref<Framebuffer>& depthSource, const C
         if(!state->depthPyramid.Build(*Graphics::GetGraphicsDevice(), depthSource)) return;
     }
     OD_PROFILE_SCOPE("GpuDrivenRenderer::CullHiZ");
+    for(auto& group : state->groups) group->CullHiZ(state->depthPyramid.texture, state->depthPyramid.zeroToOne);
     if(state->staticActive) state->staticBatches.Cull(camera.frustum, false, &state->depthPyramid);
     if(state->dynamicActive) state->dynamicBatches.Cull(camera.frustum, false, &state->depthPyramid);
 }

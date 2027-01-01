@@ -1,6 +1,7 @@
 #pragma once
 
 #include <OD/Core/Module.h>
+#include <OD/Core/Ref.h>
 
 namespace OD{
     class Model;

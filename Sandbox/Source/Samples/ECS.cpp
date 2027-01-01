@@ -62,7 +62,6 @@ void ECSSample::OnInit(){
 
     OD::Scene& scene = *SceneManager::Get().NewScene();
     //scene->RemoveSystem<StandRenderPipeline>();
-    //scene->AddSystem<StandRenderPipeline2>();
 
     //scene->GetSystem<StandRendererSystem>()->sceneLightSettings.ambient = Vector3(0.11f,0.16f,0.25f) * 1.0f;
     //scene->Start();
