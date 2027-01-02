@@ -255,6 +255,10 @@ public:
     Ref<Material> irradianceMat = nullptr;
     Ref<Material> prefilterMat = nullptr;
     Ref<Material> equirectangularToCubemapMat = nullptr;
+    void SetReversedZ(bool enabled);
+    bool reversedZ = false;
+    bool depthWrite = true;
+    DepthTest currentDepthTest = DepthTest::LESS;
     Camera camera;
     GraphicsStats stats;
     GraphicsDebug debugData;

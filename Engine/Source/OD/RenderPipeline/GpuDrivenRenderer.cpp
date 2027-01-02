@@ -59,19 +59,33 @@ bool Occluded(vec3 center, vec3 extents){
     if(any(lessThanEqual(extents, vec3(0.0)))) return false;
     vec2 minNdc = vec2(1.0);
     vec2 maxNdc = vec2(-1.0);
+#ifdef OD_REVERSED_Z
+    float nearest = 0.0;
+    float farthestOccluder = 1.0;
+#else
     float nearest = 1.0;
+    float farthestOccluder = 0.0;
+#endif
     for(int corner = 0; corner < 8; ++corner){
         vec3 signs = vec3((corner & 1) != 0 ? 1.0 : -1.0,
                           (corner & 2) != 0 ? 1.0 : -1.0,
                           (corner & 4) != 0 ? 1.0 : -1.0);
         vec4 clip = mat4(viewProjectionColumns[0], viewProjectionColumns[1], viewProjectionColumns[2], viewProjectionColumns[3]) * vec4(center + signs * extents, 1.0);
-        float nearZ = zeroToOne ? 0.0 : -clip.w;
+#ifdef OD_REVERSED_Z
+        bool touchesNear = clip.z >= clip.w;
+#else
+        bool touchesNear = clip.z <= (zeroToOne ? 0.0 : -clip.w);
+#endif
         // Projection of an unclipped box is conservative only when it clears the near plane.
-        if(any(isnan(clip)) || any(isinf(clip)) || clip.w <= 0.00001 || clip.z <= nearZ) return false;
+        if(any(isnan(clip)) || any(isinf(clip)) || clip.w <= 0.00001 || touchesNear) return false;
         vec3 ndc = clip.xyz / clip.w;
         minNdc = min(minNdc, ndc.xy);
         maxNdc = max(maxNdc, ndc.xy);
+#ifdef OD_REVERSED_Z
+        nearest = max(nearest, ndc.z);
+#else
         nearest = min(nearest, zeroToOne ? ndc.z : ndc.z * 0.5 + 0.5);
+#endif
     }
 
     vec2 size = vec2(textureSize(depthPyramid, 0));
@@ -83,13 +97,22 @@ bool Occluded(vec3 center, vec3 extents){
     ivec2 levelSize = textureSize(depthPyramid, level);
     ivec2 first = clamp(ivec2(minUv * vec2(levelSize)), ivec2(0), levelSize - 1);
     ivec2 last = clamp(ivec2(maxUv * vec2(levelSize)), ivec2(0), levelSize - 1);
-    float farthestOccluder = 0.0;
     for(int y = first.y; y <= last.y; ++y){
         for(int x = first.x; x <= last.x; ++x){
-            farthestOccluder = max(farthestOccluder, texelFetch(depthPyramid, ivec2(x, y), level).r);
+            float sampleZ = texelFetch(depthPyramid, ivec2(x, y), level).r;
+#ifdef OD_REVERSED_Z
+            farthestOccluder = min(farthestOccluder, sampleZ);
+#else
+            farthestOccluder = max(farthestOccluder, sampleZ);
+#endif
         }
     }
+#ifdef OD_REVERSED_Z
+    // Empty pixels clear to zero and must never hide an object.
+    return nearest > 0.0 && nearest < farthestOccluder * 0.9999;
+#else
     return nearest > farthestOccluder + 0.0001;
+#endif
 }
 
 void main(){
@@ -172,7 +195,11 @@ void main(){
     ivec2 dst = ivec2(gl_GlobalInvocationID.xy);
     ivec2 dstSize = imageSize(destination);
     if(any(greaterThanEqual(dst, dstSize))) return;
+#ifdef OD_REVERSED_Z
+    float depth = 1.0;
+#else
     float depth = 0.0;
+#endif
     if(sourceLevel < 0){
         depth = texelFetch(sourceDepth, dst, 0).r;
     }else{
@@ -182,7 +209,12 @@ void main(){
         ivec2 hi = ((dst + 1) * srcSize + dstSize - 1) / dstSize;
         for(int y = lo.y; y < hi.y; ++y){
             for(int x = lo.x; x < hi.x; ++x){
-                depth = max(depth, texelFetch(sourceDepth, ivec2(x, y), sourceLevel).r);
+                float child = texelFetch(sourceDepth, ivec2(x, y), sourceLevel).r;
+#ifdef OD_REVERSED_Z
+                depth = min(depth, child);
+#else
+                depth = max(depth, child);
+#endif
             }
         }
     }

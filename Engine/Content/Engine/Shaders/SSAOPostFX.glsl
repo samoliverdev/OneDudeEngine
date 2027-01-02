@@ -129,7 +129,7 @@ Texture2D(0, 14, guidedIntercept, guidedInterceptSampler)
     vec4 EvaluateAO(vec2 uv, bool snapDepth, int sampleStride, vec2 sampleNoiseScale){
         vec2 surfaceUV = snapDepth ? DepthTexelUV(uv) : uv;
         float depth = texture(gDepth, surfaceUV).r;
-        if(snapDepth && depth >= 1.0) return vec4(1.0, 0.0, 0.0, 0.0);
+        if(snapDepth && IsCameraSky(depth)) return vec4(1.0, 0.0, 0.0, 0.0);
 
         vec3 worldPosition = reconstructWorldPos(surfaceUV, depth, invProjection, invView);
         vec3 fragPos = (view * vec4(worldPosition, 1)).xyz;
@@ -163,7 +163,7 @@ Texture2D(0, 14, guidedIntercept, guidedInterceptSampler)
             float surfaceDepth = -sampleSurface.z;// Actual geometry depth
             float isInsideRadius = abs(sampleDepth - surfaceDepth) < radius ? 1.0 : 0.0;// Make sure sampled geometry is actually within radius
 
-            if(rawDepth >= 1.0) // Ignore sky
+            if(IsCameraSky(rawDepth)) // Ignore sky
                 isInsideRadius = 0.0;
 
             // Vector from center pixel to sampled geometry
@@ -377,11 +377,7 @@ Texture2D(0, 14, guidedIntercept, guidedInterceptSampler)
 
 #if defined(FRAGMENT) && (defined(SSAOBilateralUpsample) || defined(SSAOGuidedFit) || defined(SSAOGuidedUpsample))
     vec3 ViewPosition(vec2 uv, float depth){
-        #ifdef Vulkan_API
-        float ndcDepth = depth;
-        #else
-        float ndcDepth = depth * 2.0 - 1.0;
-        #endif
+        float ndcDepth = CameraDepthToNDC(depth);
         vec4 viewPosition = invProjection * vec4(uv * 2.0 - 1.0, ndcDepth, 1.0);
         return viewPosition.xyz / viewPosition.w;
     }
@@ -394,7 +390,7 @@ Texture2D(0, 14, guidedIntercept, guidedInterceptSampler)
     float SurfaceWeight(ivec2 tap, ivec2 lowSize, vec3 centerPosition, vec3 centerNormal, vec3 viewNormal, float tolerance){
         vec2 tapUV = DepthTexelUV((vec2(tap) + 0.5) / vec2(lowSize));
         float tapDepth = texture(gDepth, tapUV).r;
-        if(tapDepth >= 1.0) return 0.0;
+        if(IsCameraSky(tapDepth)) return 0.0;
 
         vec3 tapPosition = ViewPosition(tapUV, tapDepth);
         vec3 tapNormal = unpack_normal_octahedron(texture(gNormal, tapUV).rg);
@@ -408,7 +404,7 @@ Texture2D(0, 14, guidedIntercept, guidedInterceptSampler)
     void main(){
         fragColor = vec4(1.0, 0.0, 0.0, 0.0);
         float rawDepth = texture(gDepth, texCoord).r;
-        if(rawDepth >= 1.0) return;
+        if(IsCameraSky(rawDepth)) return;
 
         vec3 centerPosition = ViewPosition(texCoord, rawDepth);
         vec3 centerNormal = unpack_normal_octahedron(texture(gNormal, texCoord).rg);
@@ -472,7 +468,7 @@ Texture2D(0, 14, guidedIntercept, guidedInterceptSampler)
 #if defined(FRAGMENT) && (defined(SSAOGuidedFit) || defined(SSAOGuidedUpsample))
     float GuidedDepth(vec2 uv, float depth){
         // Log depth makes regularization respond to relative depth changes.
-        return log2(max(-ViewPosition(uv, min(depth, 0.999999)).z, 0.0001));
+        return log2(max(-ViewPosition(uv, CameraInteriorDepth(depth)).z, 0.0001));
     }
 #endif
 
@@ -496,7 +492,7 @@ Texture2D(0, 14, guidedIntercept, guidedInterceptSampler)
                 vec2 uv = DepthTexelUV((vec2(tap) + 0.5) / vec2(size));
                 float rawDepth = texture(gDepth, uv).r;
                 float depth = GuidedDepth(uv, rawDepth) - centerDepth;
-                vec4 ao = rawDepth < 1.0 ? texelFetch(ssaoTexture, tap, 0) : vec4(1.0, 0.0, 0.0, 0.0);
+                vec4 ao = !IsCameraSky(rawDepth) ? texelFetch(ssaoTexture, tap, 0) : vec4(1.0, 0.0, 0.0, 0.0);
                 meanDepth += depth;
                 meanDepthSquared += depth * depth;
                 meanAO += ao;
@@ -542,7 +538,7 @@ Texture2D(0, 14, guidedIntercept, guidedInterceptSampler)
 
     void main(){
         float rawDepth = texture(gDepth, texCoord).r;
-        if(rawDepth >= 1.0){
+        if(IsCameraSky(rawDepth)){
             fragColor = vec4(1.0, 0.0, 0.0, 0.0);
             return;
         }
@@ -562,7 +558,7 @@ Texture2D(0, 14, guidedIntercept, guidedInterceptSampler)
     out vec4 fragColor;
 
     void main(){
-        if(texture(gDepth, texCoord).r >= 1.0){
+        if(IsCameraSky(texture(gDepth, texCoord).r)){
             fragColor = vec4(vec3(debugBentNormals == 0 ? 1.0 : 0.0), 1.0);
             return;
         }

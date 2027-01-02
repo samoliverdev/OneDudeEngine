@@ -88,15 +88,51 @@ vec3 unpack_normal_octahedron(vec2 packed_nrm) {
     #endif
 }
 
-vec3 reconstructWorldPos(vec2 uv, float depth, mat4 invProj, mat4 invView){
-    // Convert [0,1] UV to Normalized Device Coordinates [-1,1]
-    //vec4 ndc = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+// Raw camera depth. Shadow atlas samples use the light's own convention.
+#ifdef OD_REVERSED_Z
+const float CameraFarDepth = 0.0;
+bool IsCameraSky(float z){ return z <= 0.0; }
+bool CameraNearerEqual(float a, float b){ return a >= b; }
+float CameraNearest(float a, float b){ return max(a, b); }
+float CameraInteriorDepth(float z){ return max(z, 0.000001); }
+bool CameraSurfaceVisible(float front, float z){ return front <= z * 1.00001; }
+#else
+const float CameraFarDepth = 1.0;
+bool IsCameraSky(float z){ return z >= 1.0; }
+bool CameraNearerEqual(float a, float b){ return a <= b; }
+float CameraNearest(float a, float b){ return min(a, b); }
+float CameraInteriorDepth(float z){ return min(z, 0.999999); }
+bool CameraSurfaceVisible(float front, float z){ return front + 0.000001 >= z; }
+#endif
 
-    #ifdef Vulkan_API
-    float ndcZ = depth;
-    #else
-    float ndcZ = depth * 2.0 - 1.0;
-    #endif
+float CameraDepthToNDC(float z){
+#if defined(Vulkan_API) || defined(OD_REVERSED_Z)
+    return z;
+#else
+    return z * 2.0 - 1.0;
+#endif
+}
+
+float CameraNDCToDepth(float z){
+#if defined(Vulkan_API) || defined(OD_REVERSED_Z)
+    return z;
+#else
+    return z * 0.5 + 0.5;
+#endif
+}
+
+float CameraLinear01(float depth, float nearPlane, float farPlane){
+#ifdef OD_REVERSED_Z
+    return nearPlane / (nearPlane + depth * (farPlane - nearPlane));
+#else
+    float z = depth * 2.0 - 1.0;
+    float linearDepth = (2.0 * nearPlane * farPlane) / (farPlane + nearPlane - z * (farPlane - nearPlane));
+    return linearDepth / farPlane;
+#endif
+}
+
+vec3 reconstructWorldPos(vec2 uv, float depth, mat4 invProj, mat4 invView){
+    float ndcZ = CameraDepthToNDC(depth);
     vec4 ndc = vec4(uv * 2.0 - 1.0, ndcZ, 1.0);
 
     // View space position

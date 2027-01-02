@@ -64,9 +64,7 @@ Texture2D(0, 4, giSurface, giSurfaceSampler)
     #include Engine/ShaderLibrary/Vertex.glsl
 
     float Linear01Depth(float depth){
-        float z = depth * 2.0 - 1.0;
-        float linearDepth = (2.0 * nearPlane * farPlane) / (farPlane + nearPlane - z * (farPlane - nearPlane));
-        return linearDepth / farPlane;
+        return CameraLinear01(depth, nearPlane, farPlane);
     }
 
     vec3 GetNormal(vec2 uv){

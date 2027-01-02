@@ -1,4 +1,5 @@
 #include "OD/pch.h"
+#include "OD/Graphics/DepthConvention.h"
 #include "RenderContext.h"
 #include "GpuDrivenRenderer.h"
 #include "RendererFeature.h"
@@ -179,7 +180,7 @@ RenderContext::RenderContext(){
     framebufferSpecification.colorAttachments = {
         {FramebufferTextureFormat::RED_INTEGER}
     };
-    framebufferSpecification.depthAttachment = {FramebufferTextureFormat::DEPTH_COMPONENT24};
+    framebufferSpecification.depthAttachment = CameraDepthAttachment(FramebufferTextureFormat::DEPTH_COMPONENT24);
     framebufferSpecification.type = FramebufferAttachmentType::TEXTURE_2D; //TEXTURE_2D_MULTISAMPLE
     framebufferSpecification.sample = 1;
     framebufferSpecification.createDepth = true;
@@ -191,7 +192,7 @@ RenderContext::RenderContext(){
         //{FramebufferTextureFormat::RGBA8}//, 
         //{FramebufferTextureFormat::RED_INTEGER}
     };
-    framebufferSpecification.depthAttachment = {FramebufferTextureFormat::DEPTH_COMPONENT24};
+    framebufferSpecification.depthAttachment = CameraDepthAttachment(FramebufferTextureFormat::DEPTH_COMPONENT24);
     framebufferSpecification.type = FramebufferAttachmentType::TEXTURE_2D; //TEXTURE_2D_MULTISAMPLE
     framebufferSpecification.sample = 1;
     framebufferSpecification.createDepth = true;
@@ -208,7 +209,7 @@ RenderContext::RenderContext(){
         {FramebufferTextureFormat::RGB11B10F} //Emission
         //{FramebufferTextureFormat::RED_INTEGER} // Object ID
     };
-    framebufferSpecification.depthAttachment = {FramebufferTextureFormat::DEPTH_COMPONENT24};
+    framebufferSpecification.depthAttachment = CameraDepthAttachment(FramebufferTextureFormat::DEPTH_COMPONENT24);
     framebufferSpecification.type = FramebufferAttachmentType::TEXTURE_2D; //TEXTURE_2D_MULTISAMPLE
     framebufferSpecification.sample = 1;
     framebufferSpecification.createDepth = true;
@@ -592,8 +593,13 @@ void RenderContext::DrawSSS(Vector3 _lightDir, SSS_Settings settings){
     params.DepthBounds[0] = 0;
     params.DepthBounds[1] = 1; 
     #endif
+    #ifdef OD_REVERSED_Z
+    params.NearDepthValue = 1.0f;
+    params.FarDepthValue = 0.0f;
+    #else
     params.NearDepthValue = 0.0f;
     params.FarDepthValue = 1.0f;
+    #endif
 
     #if 1
     params.SurfaceThickness = settings.surfaceThickness;
@@ -943,6 +949,7 @@ void RenderContext::EndUIPass(){
 
 void RenderContext::SetupCameraProperties(Camera inCam){
     cam = inCam;
+    cam.projection = CameraProjection(inCam);
 
     Graphics::SetCamera(cam);
     Graphics::SetViewport(

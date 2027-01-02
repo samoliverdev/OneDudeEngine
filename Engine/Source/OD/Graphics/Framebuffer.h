@@ -28,6 +28,7 @@ struct OD_API FramebufferAttachment{
     FramebufferTextureFormat colorFormat;
     bool genMip = false;
     int mipLevels = 1;
+    bool reversedZ = false;
 };
 
 struct OD_API FrameBufferSpecification{

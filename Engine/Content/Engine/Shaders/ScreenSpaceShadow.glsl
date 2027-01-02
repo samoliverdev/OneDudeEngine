@@ -85,8 +85,7 @@ BeginPass
     }
 
     float LinearEyeDepth(float depth){
-        float z = depth * 2.0 - 1.0;
-        return (2.0 * nearPlane * farPlane) / (farPlane + nearPlane - z * (farPlane - nearPlane));
+        return CameraLinear01(depth, nearPlane, farPlane) * farPlane;
     }
 
     float ContactShadowClipSpace(

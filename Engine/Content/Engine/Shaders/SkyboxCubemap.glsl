@@ -22,7 +22,11 @@ TextureCube(0, 1, mainTex, mainSampler)
     void main() {
         texCoords = pos;
         vec4 _pos = projection * skyboxView * vec4(pos, 1.0);
+        #ifdef OD_REVERSED_Z
+        gl_Position = vec4(_pos.xy, 0.0, _pos.w);
+        #else
         gl_Position = _pos.xyww;
+        #endif
     }
 #endif
 

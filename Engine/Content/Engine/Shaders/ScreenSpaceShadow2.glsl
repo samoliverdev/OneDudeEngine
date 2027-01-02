@@ -65,14 +65,11 @@ BeginPass
     }
 
     float LinearEyeDepth(float depth){
-        float z = depth * 2.0 - 1.0;
-        return (2.0 * nearPlane * farPlane) / (farPlane + nearPlane - z * (farPlane - nearPlane));
+        return CameraLinear01(depth, nearPlane, farPlane) * farPlane;
     }
 
     float Linear01Depth(float depth){
-        float z = depth * 2.0 - 1.0; // Back to NDC
-        float linearDepth = (2.0 * nearPlane * farPlane) / (farPlane + nearPlane - z * (farPlane - nearPlane));
-        return linearDepth / farPlane;
+        return CameraLinear01(depth, nearPlane, farPlane);
     }
 
     #define SSS_MAX_STEPS 64 //32
@@ -82,7 +79,7 @@ BeginPass
     #define SSS_FADE_DISTANCE 500.0
 
     vec3 ReconstructViewPosition(vec2 uv, float depth){
-        vec4 clip = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+        vec4 clip = vec4(uv * 2.0 - 1.0, CameraDepthToNDC(depth), 1.0);
         vec4 viewPos = invProjection * clip;
         return viewPos.xyz / viewPos.w;
     }

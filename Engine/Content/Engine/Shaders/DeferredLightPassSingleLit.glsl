@@ -61,7 +61,7 @@ Texture2D(0, 17, _ScreenSpaceAO, screenSpaceAOSampler)
         //return;
 
         float depth = texture(gDepth, texCoord).r;
-        if(depth >= 1.0) discard;
+        if(IsCameraSky(depth)) discard;
 
         vec3 FragPos = reconstructWorldPos(texCoord, depth, invProjection, invView);
 

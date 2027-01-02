@@ -1,4 +1,5 @@
 #include "OD/pch.h"
+#include "OD/Graphics/DepthConvention.h"
 #include "OD/Graphics/GraphicsDevice.h"
 #include "OD/Core/ResourceManager.h"
 #include "StandRenderPipeline.h"
@@ -99,7 +100,7 @@ public:
 void StandRenderPipelineModuleInit(){
     RenderPassInfo renderPassInfo = {};
     renderPassInfo.colorAttachments = { {FramebufferTextureFormat::RED_INTEGER} };
-    renderPassInfo.depthAttachment = {FramebufferTextureFormat::DEPTH_COMPONENT32};
+    renderPassInfo.depthAttachment = CameraDepthAttachment(FramebufferTextureFormat::DEPTH_COMPONENT32);
     renderPassInfo.type = FramebufferAttachmentType::TEXTURE_2D; 
     renderPassInfo.sample = 1;
     renderPassInfo.createDepth = true;
@@ -107,7 +108,7 @@ void StandRenderPipelineModuleInit(){
 
     renderPassInfo = {};
     renderPassInfo.colorAttachments = { {FramebufferTextureFormat::RGBA16F} };
-    renderPassInfo.depthAttachment = {FramebufferTextureFormat::DEPTH_COMPONENT32};
+    renderPassInfo.depthAttachment = CameraDepthAttachment(FramebufferTextureFormat::DEPTH_COMPONENT32);
     renderPassInfo.type = FramebufferAttachmentType::TEXTURE_2D; 
     renderPassInfo.sample = 1;
     renderPassInfo.createDepth = true;
@@ -115,7 +116,7 @@ void StandRenderPipelineModuleInit(){
 
     renderPassInfo = {};
     renderPassInfo.colorAttachments = { {FramebufferTextureFormat::RGBA16F} };
-    renderPassInfo.depthAttachment = {FramebufferTextureFormat::DEPTH_COMPONENT32};
+    renderPassInfo.depthAttachment = CameraDepthAttachment(FramebufferTextureFormat::DEPTH_COMPONENT32);
     renderPassInfo.type = FramebufferAttachmentType::CUBEMAP; 
     renderPassInfo.sample = 1;
     renderPassInfo.createDepth = true;
@@ -128,7 +129,7 @@ void StandRenderPipelineModuleInit(){
         {FramebufferTextureFormat::RGBA16F},
         {FramebufferTextureFormat::RGB11B10F}
     };
-    renderPassInfo.depthAttachment = {FramebufferTextureFormat::DEPTH_COMPONENT32};
+    renderPassInfo.depthAttachment = CameraDepthAttachment(FramebufferTextureFormat::DEPTH_COMPONENT32);
     renderPassInfo.type = FramebufferAttachmentType::TEXTURE_2D; 
     renderPassInfo.sample = 1;
     renderPassInfo.createDepth = true;
@@ -1139,7 +1140,7 @@ void CameraRenderer::RasterizeGpuOccluders(){
         FrameBufferSpecification spec{};
         spec.width = camera.width;
         spec.height = camera.height;
-        spec.depthAttachment.colorFormat = FramebufferTextureFormat::DEPTH_COMPONENT32F;
+        spec.depthAttachment = CameraDepthAttachment(FramebufferTextureFormat::DEPTH_COMPONENT32F);
         occluderDepth = CreateRef<Framebuffer>(spec);
         occluderDepth->name = "Marked Occluder Depth";
     }else{
@@ -1788,6 +1789,7 @@ void CameraRenderer::RenderUI(){
     };
     uiCamera.width = camera.width;
     uiCamera.height = camera.height;
+    uiCamera.projection = CameraProjection(uiCamera);
     Graphics::SetCamera(uiCamera);
 
     RecalculateUI(*scene, uiCamera);
@@ -1818,6 +1820,7 @@ void CameraRenderer::RenderUI(){
     //Camera cam = {Matrix4Identity, math::ortho(0.0f, (float)Application::ScreenWidth(), 0.0f, (float)Application::ScreenHeight(), -10.0f, 10.0f)};
     Camera cam2d = {Matrix4Identity, math::ortho(0.0f, (float)camera.width, 0.0f, (float)camera.height, -10.0f, 10.0f)};
     
+    cam2d.projection = CameraProjection(cam2d);
     auto textView = context->GetScene()->GetRegistry().view<TransformComponent, TextRendererComponent>();
     for(auto entity: textView){
         TransformComponent& trans = textView.get<TransformComponent>(entity);
@@ -1827,7 +1830,8 @@ void CameraRenderer::RenderUI(){
         if(text.material == nullptr) continue;
 
         if(text.is3d){
-            Graphics::SetCamera(camera);
+            auto renderCamera = context->GetCamera();
+            Graphics::SetCamera(renderCamera);
         } else {
             Graphics::SetCamera(cam2d);
         }

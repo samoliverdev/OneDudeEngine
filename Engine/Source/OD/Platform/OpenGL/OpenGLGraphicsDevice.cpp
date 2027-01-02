@@ -1,5 +1,6 @@
 #ifdef OPENGL_SUPPORT
 #include "OD/pch.h"
+#include "OD/Graphics/DepthConvention.h"
 #include "OD/Core/ResourceManager.h"
 #include "OpenGLGraphicsDevice.h"
 #include "GL.h"
@@ -422,6 +423,11 @@ void OpenGLGraphicsDevice::Initialize(){
     LogInfo("Opengl Version: %s", (char*)glGetString(GL_VERSION));
     LogInfo("GL_VENDOR: %s", (char*)glGetString(GL_VENDOR));
     LogInfo("GL_RENDERER: %s", (char*)glGetString(GL_RENDERER));
+    #ifdef OD_REVERSED_Z
+    LogInfo("Camera depth: reversed-Z (D32F, zero-to-one)");
+    #else
+    LogInfo("Camera depth: standard OpenGL");
+    #endif
     LogInfo("GL_SHADING_LANGUAGE_VERSION: %s", (char*)glGetString(GL_SHADING_LANGUAGE_VERSION));
 
     GLint maxBindings = 0;
@@ -614,6 +620,7 @@ bool OpenGLGraphicsDevice::HasBegin(){
 }
 
 void OpenGLGraphicsDevice::BeginRenderToScreen(Vector4 clearColor){
+    SetReversedZ(false);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     Clean(clearColor.x, clearColor.y, clearColor.z, clearColor.w);
     glCheckError();
@@ -680,6 +687,7 @@ void OpenGLGraphicsDevice::SetRenderMode(RenderMode mode){
 }
 
 void OpenGLGraphicsDevice::SetDepthMask(bool value){
+    depthWrite = value;
     if(value){
         glDepthMask(GL_TRUE);
     } else {
@@ -688,18 +696,30 @@ void OpenGLGraphicsDevice::SetDepthMask(bool value){
     glCheckError();
 }
 
+void OpenGLGraphicsDevice::SetReversedZ(bool enabled){
+    #ifdef OD_REVERSED_Z
+    if(reversedZ == enabled) return;
+    reversedZ = enabled;
+    glClipControl(GL_LOWER_LEFT, enabled ? GL_ZERO_TO_ONE : GL_NEGATIVE_ONE_TO_ONE);
+    glClearDepth(enabled ? 0.0 : 1.0);
+    // A material can remain bound when moving between camera and shadow passes.
+    SetDepthTest(currentDepthTest);
+    #endif
+}
+
 void OpenGLGraphicsDevice::SetDepthTest(DepthTest depthTest){
+    currentDepthTest = depthTest;
     switch(depthTest){
       case DepthTest::DISABLE:
         glDisable(GL_DEPTH_TEST);
         break;
       case DepthTest::LESS:
         glEnable(GL_DEPTH_TEST);
-        glDepthFunc(GL_LESS);  
+        glDepthFunc(reversedZ ? GL_GREATER : GL_LESS);
         break;
       case DepthTest::LESS_EQUAL:
         glEnable(GL_DEPTH_TEST);
-        glDepthFunc(GL_LEQUAL);  
+        glDepthFunc(reversedZ ? GL_GEQUAL : GL_LEQUAL);
         break;
       case DepthTest::EQUAL:
         glEnable(GL_DEPTH_TEST);
@@ -707,11 +727,11 @@ void OpenGLGraphicsDevice::SetDepthTest(DepthTest depthTest){
         break;
       case DepthTest::GREATER:
         glEnable(GL_DEPTH_TEST);
-        glDepthFunc(GL_GREATER);  
+        glDepthFunc(reversedZ ? GL_LESS : GL_GREATER);
         break;
       case DepthTest::GREATER_EQUAL:
         glEnable(GL_DEPTH_TEST);
-        glDepthFunc(GL_GEQUAL);  
+        glDepthFunc(reversedZ ? GL_LEQUAL : GL_GEQUAL);
         break;
       case DepthTest::DIFFERENT:
         glEnable(GL_DEPTH_TEST);
@@ -1677,7 +1697,7 @@ bool OpenGLGraphicsDevice::CanDrawIndexedIndirect(Mesh& mesh){
 
 void OpenGLGraphicsDevice::ClearDepthAttachment(Framebuffer& framebuffer){
     #if defined(OpenGL46) && !defined(TestNewGPU_API)
-    const GLfloat farDepth = 1.0f;
+    const GLfloat farDepth = framebuffer.specification.depthAttachment.reversedZ ? 0.0f : 1.0f;
     glClearTexImage(framebuffer.glData.depthAttachment, 0, GL_DEPTH_COMPONENT, GL_FLOAT, &farDepth);
     #endif
 }
@@ -3587,12 +3607,20 @@ void OpenGLGraphicsDevice::BeginFramebuffer(Framebuffer& frambuffer, bool clean,
         }
     }
 
-    if(clean) Clean(clearColor.x, clearColor.y, clearColor.z, clearColor.w);
+    SetReversedZ(frambuffer.specification.createDepth && frambuffer.specification.depthAttachment.reversedZ);
+    if(clean){
+        // glClear honors the write mask left behind by the preceding material.
+        const bool restoreMask = reversedZ && !depthWrite;
+        if(restoreMask) glDepthMask(GL_TRUE);
+        Clean(clearColor.x, clearColor.y, clearColor.z, clearColor.w);
+        if(restoreMask) glDepthMask(GL_FALSE);
+    }
 
     debugData.BeginPass(&frambuffer);
 }
 
 void OpenGLGraphicsDevice::EndFramebuffer(){
+    SetReversedZ(false);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glCheckError();
     debugData.EndPass();
@@ -4193,7 +4221,8 @@ bool OpenGLGraphicsDevice::FramebufferCreate(Framebuffer& fb){
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
 
-            float borderColor[] = { 1.0f,1.0f,1.0f,1.0f };
+            const float farDepth = spec.reversedZ ? 0.0f : 1.0f;
+            const float borderColor[] = { farDepth, farDepth, farDepth, farDepth };
             glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, borderColor);
 
             glFramebufferTexture2D(GL_FRAMEBUFFER, attachment, GL_TEXTURE_2D, tex, 0);
@@ -4224,7 +4253,8 @@ bool OpenGLGraphicsDevice::FramebufferCreate(Framebuffer& fb){
             glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
             glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
 
-            float borderColor[] = { 1.0f,1.0f,1.0f,1.0f };
+            const float farDepth = spec.reversedZ ? 0.0f : 1.0f;
+            const float borderColor[] = { farDepth, farDepth, farDepth, farDepth };
             glTexParameterfv(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_BORDER_COLOR, borderColor);
 
             glFramebufferTextureLayer(GL_FRAMEBUFFER, attachment, tex, 0, 0);
@@ -5684,6 +5714,11 @@ bool OpenGLGraphicsDevice::SubShaderCreateFromBaseSource(
     std::string fragToInsert = OpenglHeader "\n#define FRAGMENT\n#define OpenGL_API\n";
     #endif
 
+    #ifdef OD_REVERSED_Z
+    vertexToInsert += "#define OD_REVERSED_Z 1\n";
+    fragToInsert += "#define OD_REVERSED_Z 1\n";
+    #endif
+
     auto CompileShader = [&](std::string& baseSource, std::string& toInsert, GLenum type, GLuint program, GLenum& shader) -> bool{
         baseSource.insert(0, toInsert);
         //LogWarning("%s", baseSource.c_str());
@@ -6035,7 +6070,16 @@ bool OpenGLGraphicsDevice::ComputeShaderCreate(ComputeShader& shader, const std:
     #ifdef OpenGL46
     GLuint _shader = glCreateShader(GL_COMPUTE_SHADER);
 
+    #ifdef OD_REVERSED_Z
+    // Compute sources (including the Hi-Z kernels) supply their own #version.
+    std::string code = source;
+    const auto version = code.find("#version");
+    const auto end = code.find('\n', version);
+    code.insert(end == std::string::npos ? 0 : end + 1, "#define OD_REVERSED_Z 1\n");
+    const char* src = code.c_str();
+    #else
     const char* src = source.c_str();
+    #endif
     glShaderSource(_shader, 1, &src, nullptr);
     glCompileShader(_shader);
 
